@@ -22,6 +22,7 @@ import { deleteCardFromDeckAction } from '@/presentation/actions/flashcard.actio
 import { AddCardForm } from '@/presentation/components/features/flashcards/AddCardForm';
 import { BulkImportModal } from '@/presentation/components/features/flashcards/BulkImportModal';
 import { CreateDeckModal } from '@/presentation/components/features/flashcards/CreateDeckModal';
+import { DeckQuickTargetRangeTrigger } from '@/presentation/components/features/games/DeckQuickTargetRangeTrigger';
 import { DeckQuickQuizTrigger } from '@/presentation/components/features/quizzes/DeckQuickQuizTrigger';
 import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
@@ -162,6 +163,11 @@ export function DeckDetailClient({
               />
             )}
             <DeckQuickQuizTrigger
+              deckId={deck.id}
+              deckTitle={deck.title}
+              cardsCount={cards.length}
+            />
+            <DeckQuickTargetRangeTrigger
               deckId={deck.id}
               deckTitle={deck.title}
               cardsCount={cards.length}

@@ -11,6 +11,7 @@ import {
   Check,
   CheckCircle2,
   Compass,
+  Crosshair,
   Flame,
   GitBranch,
   GraduationCap,
@@ -938,6 +939,38 @@ export function DashboardOverview({
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      {/* Vocab Target Range Mini-game Quick Access */}
+      <section className="aurora-keep-banner rounded-3xl border border-orange-200/90 bg-gradient-to-br from-orange-50/80 via-white to-amber-50/70 p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-sm">
+              <Crosshair className="h-5 w-5" />
+            </span>
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-800">
+                <Target className="h-3 w-3" />
+                Mini-game Luyện Phản Xạ Từ Vựng
+              </span>
+              <h2 className="text-base font-extrabold text-slate-900">
+                🎯 Bắn Mục Tiêu Từ Vựng (Vocab Target Range)
+              </h2>
+              <p className="text-xs text-slate-600">
+                Ngắm bắn chuẩn xác trong 45 giây/câu · Thưởng chuỗi +75% điểm · Rương Kho Báu 2X điểm câu cuối!
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href={featureHref('/games/target-range')}
+            className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-orange-700 bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:translate-y-0.5"
+          >
+            <Crosshair className="h-4 w-4" />
+            Chơi Bắn Mục Tiêu ngay
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </section>
 

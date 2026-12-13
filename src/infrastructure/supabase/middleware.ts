@@ -15,6 +15,7 @@ const PROTECTED_PREFIXES = [
   '/mistakes',
   '/review-mistakes',
   '/profile',
+  '/games',
 ];
 
 const AUTH_PAGES = ['/login', '/register'];

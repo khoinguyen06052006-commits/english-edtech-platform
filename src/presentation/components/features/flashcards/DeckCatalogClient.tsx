@@ -9,6 +9,7 @@ import {
   Lock,
   Search,
   Sparkles,
+  Target,
   Zap,
 } from 'lucide-react';
 import { Deck } from '@/core/entities/flashcard.entity';
@@ -103,6 +104,16 @@ export function DeckCatalogClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant="outline"
+            asChild
+            className="border-orange-200 bg-orange-50 font-bold text-orange-700 hover:bg-orange-100"
+          >
+            <Link href="/games/target-range">
+              <Target className="h-4 w-4" />
+              🎯 Bắn Mục Tiêu
+            </Link>
+          </Button>
           <Button
             variant="outline"
             asChild
