@@ -10,110 +10,18 @@ import {
 import {
   generateReadingPassageWithGemini,
   hasValidGeminiApiKey,
+  slugifyReadingTitle,
 } from '../src/infrastructure/ai/ai-reading.service';
 import { Database, Json } from '../src/infrastructure/supabase/database.types';
 import { CURATED_READING_PASSAGES } from '../src/shared/data/graded-reading-passages';
+import { buildOfflineGradedPassage } from '../src/shared/data/offline-reading-builder';
+import {
+  READING_AI_TOPIC_BANK_204,
+  ReadingTopicPromptSpec,
+} from '../src/shared/data/reading-topic-bank-240';
+import { attachGrammarLinksToHighlights } from '../src/shared/utils/grammar-matcher';
 
 const ALL_LEVELS: CEFRLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-
-const AI_TOPIC_BANK: Record<CEFRLevel, Array<{ category: ReadingCategory; topic: string }>> = {
-  A1: [
-    { category: 'short_story', topic: 'A Friendly Stray Cat in Our Neighborhood' },
-    { category: 'culture_travel', topic: 'Buying Fresh Fruit at a Night Market' },
-    { category: 'science_tech', topic: 'How Rainbows Form After Summer Rain' },
-    { category: 'psychology_mindset', topic: 'Why Drinking Water Every Morning Helps' },
-    { category: 'business_economics', topic: 'My First Job at a Small Bakery' },
-    { category: 'exam_prep', topic: 'A Library Welcome Sign and Study Rules' },
-    { category: 'short_story', topic: 'Sunday Cycling Along the River Park' },
-    { category: 'culture_travel', topic: 'Packing a Backpack for a Day Trip' },
-    { category: 'science_tech', topic: 'Why Stars Shine Brighter Outside the City' },
-    { category: 'psychology_mindset', topic: 'Making a Simple To-Do List Before Bed' },
-    { category: 'business_economics', topic: 'Saving Coins in a Jar for a New Bike' },
-    { category: 'exam_prep', topic: 'A Bus Schedule Note for Weekend Visitors' },
-    { category: 'short_story', topic: 'Cooking Vegetable Soup With Grandmother' },
-    { category: 'culture_travel', topic: 'Greeting Neighbors Around the World' },
-  ],
-  A2: [
-    { category: 'short_story', topic: 'Finding a Lost Wallet on the Evening Train' },
-    { category: 'culture_travel', topic: 'Riding a Ferry Across a Coastal Harbor' },
-    { category: 'science_tech', topic: 'How Solar Streetlights Keep Neighborhoods Safe' },
-    { category: 'psychology_mindset', topic: 'Learning Guitar Twenty Minutes Every Evening' },
-    { category: 'business_economics', topic: 'Opening a Weekend Lemonade and Snack Stand' },
-    { category: 'exam_prep', topic: 'Understanding Hotel Check-In Announcements' },
-    { category: 'short_story', topic: 'Volunteering to Plant Trees at a Local School' },
-    { category: 'culture_travel', topic: 'Lantern Festivals in Autumn Across East Asia' },
-    { category: 'science_tech', topic: 'Why Honeybees Navigate Using Sunlight' },
-    { category: 'psychology_mindset', topic: 'Taking a Screen-Free Walk After Dinner' },
-    { category: 'business_economics', topic: 'Why Small Coffee Shops Offer Loyalty Cards' },
-    { category: 'exam_prep', topic: 'Comparing Two Weekend Cooking Workshop Flyers' },
-    { category: 'short_story', topic: 'Borrowing an Old Camera From an Uncle' },
-    { category: 'culture_travel', topic: 'Street Food Etiquette for Curious Travelers' },
-  ],
-  B1: [
-    { category: 'short_story', topic: 'Rebuilding a Community Bookshop After a Flood' },
-    { category: 'culture_travel', topic: 'Slow Train Journeys Through Mountain Villages' },
-    { category: 'science_tech', topic: 'Converting Plastic Waste Into Durable Park Benches' },
-    { category: 'psychology_mindset', topic: 'Overcoming Fear of Speaking Up in Class' },
-    { category: 'business_economics', topic: 'How Zero-Waste Refill Stores Attract Young Shoppers' },
-    { category: 'exam_prep', topic: 'Balanced Schedule Tips for University Freshmen' },
-    { category: 'short_story', topic: 'Preparing a Surprise Cultural Night at Campus' },
-    { category: 'culture_travel', topic: 'Why Traditional Boat Markets Thrive at Dawn' },
-    { category: 'science_tech', topic: 'Smart Irrigation Sensors for Small Family Farms' },
-    { category: 'psychology_mindset', topic: 'The Quiet Benefits of Keeping a Handwritten Journal' },
-    { category: 'business_economics', topic: 'How Fair-Trade Packaging Builds Customer Trust' },
-    { category: 'exam_prep', topic: 'Evaluating Part-Time Internships vs Campus Clubs' },
-    { category: 'short_story', topic: 'Teaching Elderly Neighbors How to Video Call' },
-    { category: 'culture_travel', topic: 'Preserving Historic Wooden Shophouses in Old Towns' },
-  ],
-  B2: [
-    { category: 'short_story', topic: 'An Urban Architect Redesigning Forgotten Alleys' },
-    { category: 'culture_travel', topic: 'Dark-Sky Tourism in Remote Desert Reserves' },
-    { category: 'science_tech', topic: 'Bio-Inspired Cooling Facades in Tropical High-Rises' },
-    { category: 'psychology_mindset', topic: 'Why Boredom Sparks Unexpected Creative Breakthroughs' },
-    { category: 'business_economics', topic: 'The Shift From Ownership to Access in Consumer Goods' },
-    { category: 'exam_prep', topic: 'Urban Wildlife Corridors and Biodiversity Recovery' },
-    { category: 'short_story', topic: 'Two Generations Debating the Sale of a Family Orchard' },
-    { category: 'culture_travel', topic: 'Reviving Endangered Regional Folk Instruments' },
-    { category: 'science_tech', topic: 'Acoustic Monitoring of Coral Reef Restoration' },
-    { category: 'psychology_mindset', topic: 'Distinguishing Productive Perfectionism From Paralysis' },
-    { category: 'business_economics', topic: 'Reshoring Supply Chains vs Regional Specialization' },
-    { category: 'exam_prep', topic: 'Evaluating Micro-Credentials in Modern Higher Education' },
-    { category: 'short_story', topic: 'A Translator Working on an Unfinished Memoir' },
-    { category: 'culture_travel', topic: 'Public Bathhouses as Civic Third Places' },
-  ],
-  C1: [
-    { category: 'short_story', topic: 'Restoring an Abandoned Observatory Before Its Demolition' },
-    { category: 'culture_travel', topic: 'Geotourism Ethics Around Fragile Glacial Valleys' },
-    { category: 'science_tech', topic: 'Neuromorphic Chips and Ultra-Low-Power Edge Inference' },
-    { category: 'psychology_mindset', topic: 'Cognitive Offloading in an Era of Instant Search' },
-    { category: 'business_economics', topic: 'Sovereign Green Bonds and Long-Horizon Infrastructure' },
-    { category: 'exam_prep', topic: 'Linguistic Relativity and Spatial Framing Across Languages' },
-    { category: 'short_story', topic: 'A Cartographer Mapping Disappearing Tidal Islands' },
-    { category: 'culture_travel', topic: 'Museum Repatriation Dialogues and Shared Stewardship' },
-    { category: 'science_tech', topic: 'Direct Air Capture Economics and Geological Storage' },
-    { category: 'psychology_mindset', topic: 'Attentional Fragmentation and Deep Deliberate Practice' },
-    { category: 'business_economics', topic: 'Algorithmic Pricing Transparency in Digital Marketplaces' },
-    { category: 'exam_prep', topic: 'Historiography of Maritime Trade in the Indian Ocean' },
-    { category: 'short_story', topic: 'Letters Found Inside a Restored Conservatory Piano' },
-    { category: 'culture_travel', topic: 'Architectural Acoustics in Ancient Open-Air Amphitheaters' },
-  ],
-  C2: [
-    { category: 'short_story', topic: 'An Archivist Confronting Silences in Colonial Port Ledgers' },
-    { category: 'culture_travel', topic: 'Vernacular Stone Masonry as Living Ecological Memory' },
-    { category: 'science_tech', topic: 'Epistemic Limits of Mechanistic Interpretability in AI' },
-    { category: 'psychology_mindset', topic: 'Moral Remainder and Tragic Trade-Offs in Deliberation' },
-    { category: 'business_economics', topic: 'Systemic Fragility Under Just-In-Time Liquidity Regimes' },
-    { category: 'exam_prep', topic: 'Phenomenology of Aesthetic Experience vs Empiricist Reduction' },
-    { category: 'short_story', topic: 'Two Watchmakers Arguing Over Temporal Precision and Craft' },
-    { category: 'culture_travel', topic: 'Translation Untranslatability and Polyphonic Cultural Texts' },
-    { category: 'science_tech', topic: 'Paleoclimate Proxies and Non-Linear Tipping Cascades' },
-    { category: 'psychology_mindset', topic: 'Narrative Identity Reconstruction After Vocational Disruption' },
-    { category: 'business_economics', topic: 'Antitrust Governance in Vertically Integrated Data Monopolies' },
-    { category: 'exam_prep', topic: 'Jurisprudential Tension Between Formalism and Pragmatism' },
-    { category: 'short_story', topic: 'A Botanist Cataloging Seed Banks in an Alpine Vault' },
-    { category: 'culture_travel', topic: 'The Politics of Monument Preservation in Post-Industrial Ports' },
-  ],
-};
 
 function loadEnvLocal(): void {
   for (const filename of ['.env.local', '.env']) {
@@ -148,7 +56,7 @@ interface CliArgs {
 }
 
 function parseCliArgs(argv: string[]): CliArgs {
-  let perLevel = 15;
+  let perLevel = 40;
   let levelFilter: CEFRLevel | null = null;
   let dryRun = false;
   let offlineFallback = false;
@@ -160,7 +68,7 @@ function parseCliArgs(argv: string[]): CliArgs {
       offlineFallback = true;
     } else if (arg.startsWith('--per-level=')) {
       const parsed = Number(arg.slice('--per-level='.length));
-      if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 50) {
+      if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 100) {
         perLevel = Math.floor(parsed);
       }
     } else if (arg.startsWith('--level=')) {
@@ -183,6 +91,11 @@ function sleep(ms: number): Promise<void> {
 function toDbInsertRow(
   passage: ReadingPassage
 ): Database['public']['Tables']['reading_passages']['Insert'] {
+  const enrichedHighlights = attachGrammarLinksToHighlights(
+    passage.grammarHighlights,
+    passage.cefrLevel
+  );
+
   return {
     slug: passage.slug,
     title: passage.title,
@@ -194,7 +107,7 @@ function toDbInsertRow(
     word_count: passage.wordCount,
     paragraphs: passage.paragraphs as unknown as Json,
     vocabulary_notes: passage.vocabularyNotes as unknown as Json,
-    grammar_highlights: passage.grammarHighlights as unknown as Json,
+    grammar_highlights: enrichedHighlights as unknown as Json,
     comprehension_questions: passage.comprehensionQuestions as unknown as Json,
     is_public: passage.isPublic,
   };
@@ -205,7 +118,7 @@ async function generateWithRetry(
   category: ReadingCategory,
   topic: string,
   existingSlugs: Set<string>,
-  idx: number
+  slugTag: string
 ): Promise<ReadingPassage> {
   const maxAttempts = 3;
   let lastError: unknown;
@@ -216,7 +129,7 @@ async function generateWithRetry(
         category,
         topicHint: topic,
         existingSlugs,
-        slugPrefix: `g${idx}`,
+        slugPrefix: slugTag,
       });
     } catch (err) {
       lastError = err;
@@ -237,10 +150,10 @@ async function main(): Promise<void> {
   const args = parseCliArgs(process.argv.slice(2));
   const targetLevels = args.levelFilter ? [args.levelFilter] : ALL_LEVELS;
 
-  console.log('=== Graded Reading Seeder (A1–C2) ===');
+  console.log('=== Graded Reading 240-Passage Seeder (A1–C2) ===');
   console.log(
     `Mode: ${args.dryRun ? 'DRY-RUN (no DB writes)' : 'LIVE DB UPSERT'} | ` +
-      `Offline fallback only: ${args.offlineFallback} | Target per level: ${args.perLevel}`
+      `Offline fallback only: ${args.offlineFallback} | Target per level: ${args.perLevel} (${args.perLevel * targetLevels.length} passages total across target levels)`
   );
   console.log(`Target levels: ${targetLevels.join(', ')}`);
 
@@ -261,16 +174,25 @@ async function main(): Promise<void> {
     console.log('[Dry-run] Supabase env not found — running pure local validation.');
   }
 
-  // 1. Load existing slugs & per-level counts for Resumable skipping
+  // 1. Load existing slugs, per-level counts & per-category counts for Resumable skipping
   const existingSlugs = new Set<string>();
   const existingCountByLevel = new Map<CEFRLevel, number>(
     ALL_LEVELS.map((l) => [l, 0])
+  );
+  const existingCategoryByLevel = new Map<
+    CEFRLevel,
+    Map<ReadingCategory, number>
+  >(
+    ALL_LEVELS.map((l) => [
+      l,
+      new Map(READING_CATEGORIES.map((c) => [c, 0])),
+    ])
   );
 
   if (supabase) {
     const { data: rows, error } = await supabase
       .from('reading_passages')
-      .select('slug, cefr_level');
+      .select('slug, cefr_level, category');
 
     if (error) {
       if (args.dryRun) {
@@ -286,7 +208,12 @@ async function main(): Promise<void> {
       for (const row of rows ?? []) {
         existingSlugs.add(row.slug);
         const lvl = row.cefr_level as CEFRLevel;
+        const cat = row.category as ReadingCategory;
         existingCountByLevel.set(lvl, (existingCountByLevel.get(lvl) ?? 0) + 1);
+        const catMap = existingCategoryByLevel.get(lvl);
+        if (catMap && READING_CATEGORIES.includes(cat)) {
+          catMap.set(cat, (catMap.get(cat) ?? 0) + 1);
+        }
       }
       console.log(`Loaded ${existingSlugs.size} existing passages from Supabase.`);
     }
@@ -330,6 +257,13 @@ async function main(): Promise<void> {
         passage.cefrLevel,
         (existingCountByLevel.get(passage.cefrLevel) ?? 0) + 1
       );
+      const dryCatMap = existingCategoryByLevel.get(passage.cefrLevel);
+      if (dryCatMap) {
+        dryCatMap.set(
+          passage.category,
+          (dryCatMap.get(passage.category) ?? 0) + 1
+        );
+      }
       continue;
     }
 
@@ -346,6 +280,13 @@ async function main(): Promise<void> {
         passage.cefrLevel,
         (existingCountByLevel.get(passage.cefrLevel) ?? 0) + 1
       );
+      const liveCatMap = existingCategoryByLevel.get(passage.cefrLevel);
+      if (liveCatMap) {
+        liveCatMap.set(
+          passage.category,
+          (liveCatMap.get(passage.category) ?? 0) + 1
+        );
+      }
       console.log(`  [Inserted Curated] ${passage.cefrLevel} | ${passage.slug}`);
     }
   }
@@ -354,20 +295,21 @@ async function main(): Promise<void> {
     `Curated baseline done: ${insertedCurated} inserted/validated, ${skippedCurated} skipped (already present).`
   );
 
-  // 3. Generate Additional Passages with Gemini up to --per-level if enabled
-  const geminiReady = hasValidGeminiApiKey();
-  if (args.offlineFallback || !geminiReady) {
-    if (!args.offlineFallback && !geminiReady) {
-      console.log(
-        '[Notice] No valid GEMINI_API_KEY (AIza...) detected. Skipping AI expansion beyond the 36 curated passages.'
-      );
-    } else {
-      console.log('[Offline Fallback] Skipping AI generation per --offline-fallback.');
-    }
-    return;
+  // 3. Expand remaining passages up to --per-level (default 40/level = 240 total)
+  // Uses Gemini Structured JSON when valid GEMINI_API_KEY is present (falling back safely on 429),
+  // or deterministic graded CEFR builder when --offline-fallback or no key is set.
+  const useAiGeneration = !args.offlineFallback && hasValidGeminiApiKey();
+  if (!useAiGeneration) {
+    console.log(
+      `[Offline Builder Mode] ${
+        args.offlineFallback
+          ? '--offline-fallback enabled.'
+          : 'No valid GEMINI_API_KEY detected.'
+      } Synthesizing remaining CEFR-compliant passages locally up to ${args.perLevel}/level...`
+    );
   }
 
-  let totalGenerated = 0;
+  let totalExpanded = 0;
   for (const level of targetLevels) {
     const currentCount = existingCountByLevel.get(level) ?? 0;
     const needed = Math.max(0, args.perLevel - currentCount);
@@ -377,62 +319,133 @@ async function main(): Promise<void> {
       continue;
     }
 
-    const levelTopics = AI_TOPIC_BANK[level] ?? [];
+    const levelTopics = READING_AI_TOPIC_BANK_204[level] ?? [];
+    const catCounts =
+      existingCategoryByLevel.get(level) ??
+      new Map<ReadingCategory, number>(READING_CATEGORIES.map((c) => [c, 0]));
+
+    // Build resumable list of unused topic candidates scoped strictly to current CEFR level
+    const levelPrefix = `${level.toLowerCase()}-`;
+    const levelSlugList = Array.from(existingSlugs).filter((s) =>
+      s.startsWith(levelPrefix)
+    );
+    const availableTopicSpecs = levelTopics
+      .map((spec, idx) => ({ spec, tag: `t${idx + 1}` }))
+      .filter(({ spec, tag }) => {
+        const expectedTopicSlug = slugifyReadingTitle(`${level}-${spec.topic}`).slice(0, 28);
+        return !levelSlugList.some(
+          (s) => s.endsWith(`-${tag}`) || s.startsWith(expectedTopicSlug)
+        );
+      });
+
     console.log(
-      `\n[Level ${level}] Has ${currentCount}/${args.perLevel}. Generating ${needed} new passage(s)...`
+      `\n[Level ${level}] Has ${currentCount}/${args.perLevel}. Expanding ${needed} passage(s)...`
     );
 
+    let levelDrySamples = 0;
     for (let i = 0; i < needed; i++) {
-      if (args.dryRun && i >= 1) {
-        console.log(`  [Dry-Run] Stopping after 1 sample preview for ${level}.`);
-        break;
+      // Pick the category with fewest passages so far to guarantee balanced 6-7 passages/category
+      let chosenCategory = READING_CATEGORIES[i % READING_CATEGORIES.length]!;
+      let minCategoryCount = Number.MAX_SAFE_INTEGER;
+      for (const cat of READING_CATEGORIES) {
+        const cnt = catCounts.get(cat) ?? 0;
+        if (cnt < minCategoryCount) {
+          minCategoryCount = cnt;
+          chosenCategory = cat;
+        }
       }
 
-      const topicSpec = levelTopics[i % levelTopics.length] ?? {
-        category: READING_CATEGORIES[i % READING_CATEGORIES.length]!,
-        topic: `Inspiring ${level} Reading Topic #${currentCount + i + 1}`,
-      };
+      const poolMatchIdx = availableTopicSpecs.findIndex(
+        (item) => item.spec.category === chosenCategory
+      );
+      const pickedEntry =
+        poolMatchIdx !== -1
+          ? availableTopicSpecs.splice(poolMatchIdx, 1)[0]!
+          : availableTopicSpecs.shift() ?? {
+              spec: {
+                category: chosenCategory,
+                topic: `Inspiring ${level} ${chosenCategory.replace('_', ' ')} Passage #${currentCount + i + 1}`,
+              } satisfies ReadingTopicPromptSpec,
+              tag: `g${currentCount + i + 1}`,
+            };
 
-      const generated = await generateWithRetry(
-        level,
-        topicSpec.category,
-        topicSpec.topic,
-        existingSlugs,
-        currentCount + i + 1
+      let passage: ReadingPassage;
+      if (useAiGeneration) {
+        if (args.dryRun && levelDrySamples >= 1) {
+          console.log(`  [Dry-Run AI] Stopping live Gemini preview after 1 sample for ${level}.`);
+          break;
+        }
+        try {
+          passage = await generateWithRetry(
+            level,
+            pickedEntry.spec.category,
+            pickedEntry.spec.topic,
+            existingSlugs,
+            pickedEntry.tag
+          );
+        } catch (aiErr) {
+          console.warn(
+            `  [Fallback -> Offline] Gemini failed for ${level} "${pickedEntry.spec.topic}" (${aiErr instanceof Error ? aiErr.message : String(aiErr)}). Using deterministic builder.`
+          );
+          passage = buildOfflineGradedPassage({
+            level,
+            category: pickedEntry.spec.category,
+            topic: pickedEntry.spec.topic,
+            slugTag: pickedEntry.tag,
+            existingSlugs,
+          });
+        }
+      } else {
+        passage = buildOfflineGradedPassage({
+          level,
+          category: pickedEntry.spec.category,
+          topic: pickedEntry.spec.topic,
+          slugTag: pickedEntry.tag,
+          existingSlugs,
+        });
+      }
+
+      catCounts.set(
+        pickedEntry.spec.category,
+        (catCounts.get(pickedEntry.spec.category) ?? 0) + 1
       );
 
       if (args.dryRun) {
-        console.log(
-          `  [Dry-Run AI] ${generated.cefrLevel} | ${generated.slug} | ${generated.wordCount} words | ${generated.grammarHighlights.length} grammar`
-        );
-        totalGenerated++;
+        existingSlugs.add(passage.slug);
+        totalExpanded++;
+        levelDrySamples++;
+        if (levelDrySamples <= 2 || i === needed - 1) {
+          console.log(
+            `  [Dry-Run Expanded ${i + 1}/${needed}] ${passage.cefrLevel} | ${passage.category} | ${passage.slug} (${passage.wordCount} words, ${passage.grammarHighlights.length} grammar)`
+          );
+        }
         continue;
       }
 
       const { error } = await supabase!
         .from('reading_passages')
-        .insert(toDbInsertRow(generated));
+        .insert(toDbInsertRow(passage));
 
       if (error) {
         console.error(
-          `  [Error] Failed saving AI passage ${generated.slug}: ${error.message}`
+          `  [Error] Failed saving passage ${passage.slug}: ${error.message}`
         );
       } else {
-        existingSlugs.add(generated.slug);
-        totalGenerated++;
+        existingSlugs.add(passage.slug);
+        totalExpanded++;
         console.log(
-          `  [AI Inserted ${i + 1}/${needed}] ${generated.cefrLevel} | ${generated.slug} (${generated.wordCount} words)`
+          `  [Inserted ${i + 1}/${needed}] ${passage.cefrLevel} | ${passage.category} | ${passage.slug} (${passage.wordCount} words)`
         );
       }
 
       // Gentle throttle between Gemini requests to prevent 429 rate limits
-      if (i + 1 < needed) {
+      if (useAiGeneration && i + 1 < needed) {
         await sleep(1800);
       }
     }
   }
 
-  console.log(`\n=== Seeding Complete! Curated: ${insertedCurated}, AI Generated: ${totalGenerated} ===`);
+  console.log(`\n=== Seeding Complete! Curated: ${insertedCurated}, Expanded: ${totalExpanded}, Grand Total Targeted: ${insertedCurated + totalExpanded} ===`);
 }
 
 main().catch((err) => {

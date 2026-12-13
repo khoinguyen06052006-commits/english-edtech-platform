@@ -124,7 +124,7 @@ export function ReadingCatalogClient({
     ReadingCategory | 'ALL'
   >('ALL');
   const [selectedStatus, setSelectedStatus] = useState<
-    'ALL' | 'UNREAD' | 'COMPLETED'
+    'ALL' | 'UNREAD' | 'IN_PROGRESS' | 'COMPLETED'
   >('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -195,9 +195,12 @@ export function ReadingCatalogClient({
       if (selectedCategory !== 'ALL' && p.category !== selectedCategory) {
         return false;
       }
-      const isDone = mergedProgressBySlug[p.slug]?.status === 'completed';
-      if (selectedStatus === 'COMPLETED' && !isDone) return false;
-      if (selectedStatus === 'UNREAD' && isDone) return false;
+      const status = mergedProgressBySlug[p.slug]?.status;
+      if (selectedStatus === 'COMPLETED' && status !== 'completed') return false;
+      if (selectedStatus === 'IN_PROGRESS' && status !== 'in_progress') {
+        return false;
+      }
+      if (selectedStatus === 'UNREAD' && status != null) return false;
 
       if (q) {
         const hay = [
@@ -441,7 +444,8 @@ export function ReadingCatalogClient({
                 [
                   { id: 'ALL', label: 'Tất cả' },
                   { id: 'UNREAD', label: 'Chưa đọc' },
-                  { id: 'COMPLETED', label: 'Đã xong' },
+                  { id: 'IN_PROGRESS', label: 'Đang đọc' },
+                  { id: 'COMPLETED', label: 'Đã hoàn thành' },
                 ] as const
               ).map((tab) => (
                 <button
@@ -513,6 +517,7 @@ export function ReadingCatalogClient({
               READING_LEVEL_META[0]!;
             const prog = mergedProgressBySlug[passage.slug];
             const isCompleted = prog?.status === 'completed';
+            const isInProgress = prog?.status === 'in_progress';
 
             return (
               <article
@@ -532,12 +537,16 @@ export function ReadingCatalogClient({
                       </span>
                     </div>
 
-                    {isCompleted && (
+                    {isCompleted ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
                         <CheckCircle2 className="h-3 w-3" />
-                        {prog.quizScore != null ? `${prog.quizScore}%` : 'Đã xong'}
+                        {prog.quizScore != null ? `${prog.quizScore}%` : 'Đã hoàn thành'}
                       </span>
-                    )}
+                    ) : isInProgress ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                        Đang đọc
+                      </span>
+                    ) : null}
                   </div>
 
                   <div>
@@ -569,7 +578,11 @@ export function ReadingCatalogClient({
                     href={`/reading/${passage.slug}`}
                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-indigo-200 bg-indigo-50/80 px-4 py-2 text-xs font-bold text-indigo-700 transition group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white"
                   >
-                    {isCompleted ? 'Đọc lại & Ôn từ' : 'Đọc & Tương tác'}
+                    {isCompleted
+                      ? 'Đọc lại & Ôn từ'
+                      : isInProgress
+                      ? 'Tiếp tục đọc'
+                      : 'Đọc & Tương tác'}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>

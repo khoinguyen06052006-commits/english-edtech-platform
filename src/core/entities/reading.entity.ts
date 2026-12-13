@@ -41,6 +41,8 @@ export interface ReadingGrammarHighlight {
   paragraph_id: string;
   phrase: string;
   grammar_point: string;
+  grammar_code?: string;
+  grammar_slug?: string;
   formula: string;
   explanation_vi: string;
   examples: Array<{ en: string; vi: string }>;

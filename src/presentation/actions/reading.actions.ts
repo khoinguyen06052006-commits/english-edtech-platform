@@ -273,3 +273,52 @@ export async function completeReadingPassageAction(input: {
     };
   }
 }
+
+export async function markReadingInProgressAction(input: {
+  passageId: string;
+  passageSlug: string;
+}): Promise<ActionResult<{ status: 'in_progress' | 'completed' }>> {
+  const auth = await requireActionUser();
+  if (!auth.ok) {
+    return { ok: false, error: auth.error };
+  }
+  const { user, supabase } = auth;
+
+  try {
+    const dbPassageId = await resolveDatabasePassageId(
+      input.passageId,
+      input.passageSlug
+    );
+    if (!dbPassageId) {
+      return { ok: true, data: { status: 'in_progress' } };
+    }
+
+    const { data: existing } = await supabase
+      .from('user_reading_progress')
+      .select('id, status')
+      .eq('user_id', user.id)
+      .eq('passage_id', dbPassageId)
+      .maybeSingle();
+
+    if (existing) {
+      return {
+        ok: true,
+        data: {
+          status:
+            existing.status === 'completed' ? 'completed' : 'in_progress',
+        },
+      };
+    }
+
+    await supabase.from('user_reading_progress').insert({
+      user_id: user.id,
+      passage_id: dbPassageId,
+      status: 'in_progress',
+      saved_words_count: 0,
+    });
+
+    return { ok: true, data: { status: 'in_progress' } };
+  } catch {
+    return { ok: true, data: { status: 'in_progress' } };
+  }
+}

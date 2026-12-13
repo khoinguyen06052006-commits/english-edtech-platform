@@ -17,6 +17,10 @@ import {
   cleanSynonymsForCard,
   normalizePartOfSpeechTag,
 } from '@/core/services/vocab-sanitization.service';
+import {
+  attachGrammarLinksToHighlights,
+  getGrammarCatalogReferenceForLevel,
+} from '@/shared/utils/grammar-matcher';
 
 const COLOR_TAGS: GrammarHighlightColorTag[] = [
   'indigo',
@@ -50,6 +54,8 @@ const GeneratedGrammarHighlightSchema = z.object({
   paragraph_id: z.string().trim().min(1),
   phrase: z.string().trim().min(3),
   grammar_point: z.string().trim().min(2),
+  grammar_code: z.string().trim().optional(),
+  grammar_slug: z.string().trim().optional(),
   formula: z.string().trim().min(2),
   explanation_vi: z.string().trim().min(8),
   examples: z
@@ -96,42 +102,42 @@ const LEVEL_GUIDELINES: Record<
   { wordRange: string; paragraphCount: number; estMinutes: number; grammarFocus: string }
 > = {
   A1: {
-    wordRange: '115-150 English words total',
+    wordRange: '105-155 English words total (strictly within 100-160 words)',
     paragraphCount: 3,
     estMinutes: 2,
     grammarFocus:
       'Present simple, basic past simple, simple prepositions of place/time, there is/are, basic modals (can)',
   },
   A2: {
-    wordRange: '165-220 English words total',
+    wordRange: '165-230 English words total (strictly within 160-240 words)',
     paragraphCount: 4,
     estMinutes: 3,
     grammarFocus:
       'Past continuous, present perfect intro, comparative/superlative, going to / will, first conditional',
   },
   B1: {
-    wordRange: '240-310 English words total',
+    wordRange: '245-330 English words total (strictly within 240-340 words)',
     paragraphCount: 4,
     estMinutes: 4,
     grammarFocus:
       'Present perfect vs past simple, defining relative clauses, second conditional, passive voice, although/despite',
   },
   B2: {
-    wordRange: '340-430 English words total',
+    wordRange: '345-440 English words total (strictly within 340-450 words)',
     paragraphCount: 4,
     estMinutes: 5,
     grammarFocus:
       'Non-defining relative clauses, third/mixed conditionals, passive reporting structures, participle phrases, modal deduction',
   },
   C1: {
-    wordRange: '450-560 English words total',
+    wordRange: '455-580 English words total (strictly within 450-600 words)',
     paragraphCount: 5,
     estMinutes: 6,
     grammarFocus:
       'Negative inversion (Not only..., Seldom...), cleft sentences, reduced relative clauses, nuanced academic hedging',
   },
   C2: {
-    wordRange: '560-660 English words total',
+    wordRange: '560-680 English words total (strictly within 550-700 words)',
     paragraphCount: 5,
     estMinutes: 8,
     grammarFocus:
@@ -185,6 +191,7 @@ export async function generateReadingPassageWithGemini(
 
   const guide = LEVEL_GUIDELINES[options.level];
   const categoryLabel = READING_CATEGORY_LABELS[options.category];
+  const grammarRefHint = getGrammarCatalogReferenceForLevel(options.level);
   const apiKey = process.env.GEMINI_API_KEY!.trim();
   const modelName = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
 
@@ -217,9 +224,9 @@ CRITICAL RULES FOR INTERACTIVE PARSING:
    - "example_en": short natural example sentence
    - "example_vi": Vietnamese translation of example_en
    - "synonyms": 1-3 clean English synonyms of the SAME part of speech (empty array if none)
-3. "grammarHighlights": Include 3 to 5 highlights. EVERY "phrase" MUST BE AN EXACT VERBATIM SUBSTRING copied character-for-character from the "text" of its matching "paragraph_id" so an exact substring highlighter matches it cleanly!
-   - Include "id" ("g1", "g2"...), "paragraph_id" ("p1", ...), "phrase", "grammar_point" (Vietnamese + concise English tag), "formula", "explanation_vi", "examples" (exact 2 { en, vi } pairs), and "color_tag" (one of indigo, emerald, amber, rose, violet, sky).
-4. "comprehensionQuestions": 3 to 4 thoughtful multiple-choice questions testing main idea, detail, or inference. Options MUST have IDs "A", "B", "C", "D". "explanation_vi" explains why the answer is right and distractors are wrong in Vietnamese.
+3. "grammarHighlights": Include 4 to 6 high-value grammar highlights. EVERY "phrase" MUST BE AN EXACT VERBATIM SUBSTRING copied character-for-character from the "text" of its matching "paragraph_id" so an exact substring highlighter matches it cleanly!
+   - Include "id" ("g1", "g2"...), "paragraph_id" ("p1", ...), "phrase", "grammar_point" (Vietnamese + concise English tag), "grammar_code", "grammar_slug" (choose the closest matching code/slug from our ${options.level} Grammar Curriculum: ${grammarRefHint}), "formula", "explanation_vi", "examples" (exact 2 { en, vi } pairs), and "color_tag" (one of indigo, emerald, amber, rose, violet, sky).
+4. "comprehensionQuestions": 3 to 5 thoughtful multiple-choice questions testing main idea, detail, or inference. Options MUST have IDs "A", "B", "C", "D". "explanation_vi" explains why the answer is right and distractors are wrong in Vietnamese.
 
 Return ONLY valid raw JSON with shape:
 {
@@ -283,12 +290,19 @@ Return ONLY valid raw JSON with shape:
       paragraph_id: para.id,
       phrase: matchedPhrase,
       grammar_point: gh.grammar_point,
+      grammar_code: gh.grammar_code,
+      grammar_slug: gh.grammar_slug,
       formula: gh.formula,
       explanation_vi: gh.explanation_vi,
       examples: paddedExamples,
       color_tag: gh.color_tag ?? COLOR_TAGS[idx % COLOR_TAGS.length]!,
     });
   });
+
+  const linkedHighlights = attachGrammarLinksToHighlights(
+    sanitizedHighlights,
+    options.level
+  );
 
   const seenVocab = new Set<string>();
   const sanitizedVocab: ReadingVocabularyNote[] = [];
@@ -343,7 +357,7 @@ Return ONLY valid raw JSON with shape:
     wordCount,
     paragraphs: payload.paragraphs,
     vocabularyNotes: sanitizedVocab,
-    grammarHighlights: sanitizedHighlights,
+    grammarHighlights: linkedHighlights,
     comprehensionQuestions: payload.comprehensionQuestions.map((q, qIdx) => ({
       id: q.id || `q${qIdx + 1}`,
       prompt: q.prompt,

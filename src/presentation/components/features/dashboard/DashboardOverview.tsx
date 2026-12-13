@@ -44,7 +44,6 @@ import {
 import {
   READING_LEVEL_META,
 } from '@/core/entities/reading.entity';
-import { CURATED_READING_PASSAGES } from '@/shared/data/graded-reading-passages';
 import {
   MINDMAP_TOTAL_COUNTS,
   MindmapBranchId,
@@ -237,6 +236,11 @@ export function DashboardOverview({
   const hasDueCards = stats.dueCardsToday > 0;
   const isColdStartUser = totalLearned === 0 && stats.dueCardsToday === 0;
   const isAuth = stats.isAuthenticated;
+  const totalReadingPassages = READING_LEVEL_META.reduce(
+    (sum, meta) =>
+      sum + (livePillarProgress.readingByLevel[meta.level]?.total ?? 0),
+    0
+  );
 
   const featureHref = (targetPath: string) =>
     isAuth ? targetPath : buildAuthHref('/login', targetPath);
@@ -792,7 +796,7 @@ export function DashboardOverview({
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-[11px] font-bold text-indigo-800">
               <BookOpen className="h-3.5 w-3.5" />
-              Luyện đọc phân cấp A1–C2 · {CURATED_READING_PASSAGES.length}+ Bài đọc tương tác
+              Luyện đọc phân cấp A1–C2 · {totalReadingPassages} Bài đọc
             </span>
             <h2 className="text-lg font-extrabold text-slate-900">
               Đọc hiểu song ngữ · Chạm tra từ vựng &amp; Soi ngữ pháp trực tiếp

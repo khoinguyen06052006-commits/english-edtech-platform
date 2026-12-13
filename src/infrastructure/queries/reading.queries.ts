@@ -17,6 +17,7 @@ import {
   CURATED_READING_PASSAGES,
   getCuratedPassageBySlug,
 } from '@/shared/data/graded-reading-passages';
+import { attachGrammarLinksToHighlights } from '@/shared/utils/grammar-matcher';
 
 type PassageRow = Database['public']['Tables']['reading_passages']['Row'];
 type ProgressRow = Database['public']['Tables']['user_reading_progress']['Row'];
@@ -28,9 +29,14 @@ export function mapPassageRowToEntity(row: PassageRow): ReadingPassage {
   const vocabularyNotes = (Array.isArray(row.vocabulary_notes)
     ? row.vocabulary_notes
     : []) as unknown as ReadingVocabularyNote[];
-  const grammarHighlights = (Array.isArray(row.grammar_highlights)
+  const rawGrammarHighlights = (Array.isArray(row.grammar_highlights)
     ? row.grammar_highlights
     : []) as unknown as ReadingGrammarHighlight[];
+  const cefrLevel = row.cefr_level as CEFRLevel;
+  const grammarHighlights = attachGrammarLinksToHighlights(
+    rawGrammarHighlights,
+    cefrLevel
+  );
   const comprehensionQuestions = (Array.isArray(row.comprehension_questions)
     ? row.comprehension_questions
     : []) as unknown as ReadingComprehensionQuestion[];
@@ -40,7 +46,7 @@ export function mapPassageRowToEntity(row: PassageRow): ReadingPassage {
     slug: row.slug,
     title: row.title,
     titleVi: row.title_vi,
-    cefrLevel: row.cefr_level as CEFRLevel,
+    cefrLevel,
     category: row.category as ReadingCategory,
     summaryVi: row.summary_vi,
     estimatedMinutes: row.estimated_minutes,
@@ -257,7 +263,16 @@ export async function fetchReadingPassageBySlug(
   }
 
   if (!passage) {
-    passage = getCuratedPassageBySlug(slug);
+    const curated = getCuratedPassageBySlug(slug);
+    if (curated) {
+      passage = {
+        ...curated,
+        grammarHighlights: attachGrammarLinksToHighlights(
+          curated.grammarHighlights,
+          curated.cefrLevel
+        ),
+      };
+    }
   }
 
   if (!passage) {
@@ -270,18 +285,47 @@ export async function fetchReadingPassageBySlug(
     };
   }
 
-  const relatedPassages = CURATED_READING_PASSAGES.filter(
-    (p) => p.slug !== passage!.slug && p.cefrLevel === passage!.cefrLevel
-  )
-    .slice(0, 3)
-    .map((p) => ({
-      slug: p.slug,
-      title: p.title,
-      titleVi: p.titleVi,
-      cefrLevel: p.cefrLevel,
-      category: p.category,
-      estimatedMinutes: p.estimatedMinutes,
-    }));
+  let relatedPassages: ReadingPassageDetailData['relatedPassages'] = [];
+  if (isSupabaseConfigured()) {
+    try {
+      const { supabase } = createServerContainer();
+      const { data: relRows } = await supabase
+        .from('reading_passages')
+        .select('slug, title, title_vi, cefr_level, category, estimated_minutes')
+        .eq('is_public', true)
+        .eq('cefr_level', passage.cefrLevel)
+        .neq('slug', passage.slug)
+        .limit(3);
+
+      if (relRows && relRows.length > 0) {
+        relatedPassages = relRows.map((r) => ({
+          slug: r.slug,
+          title: r.title,
+          titleVi: r.title_vi,
+          cefrLevel: r.cefr_level as CEFRLevel,
+          category: r.category as ReadingCategory,
+          estimatedMinutes: r.estimated_minutes,
+        }));
+      }
+    } catch {
+      // Fallback gracefully
+    }
+  }
+
+  if (relatedPassages.length === 0) {
+    relatedPassages = CURATED_READING_PASSAGES.filter(
+      (p) => p.slug !== passage!.slug && p.cefrLevel === passage!.cefrLevel
+    )
+      .slice(0, 3)
+      .map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        titleVi: p.titleVi,
+        cefrLevel: p.cefrLevel,
+        category: p.category,
+        estimatedMinutes: p.estimatedMinutes,
+      }));
+  }
 
   return {
     passage,

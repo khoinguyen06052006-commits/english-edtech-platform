@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { fetchReadingPassageBySlug } from '@/infrastructure/queries/reading.queries';
 import { InteractiveReader } from '@/presentation/components/features/reading/InteractiveReader';
 
@@ -9,6 +10,12 @@ export default async function ReadingDetailPage({
   params: { slug: string };
 }) {
   const detail = await fetchReadingPassageBySlug(params.slug);
+
+  if (!detail.isAuthenticated) {
+    redirect(
+      `/login?redirectTo=${encodeURIComponent(`/reading/${params.slug}`)}`
+    );
+  }
 
   return (
     <InteractiveReader

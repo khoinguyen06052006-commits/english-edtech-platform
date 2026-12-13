@@ -35,6 +35,7 @@ import {
 } from '@/core/entities/reading.entity';
 import {
   completeReadingPassageAction,
+  markReadingInProgressAction,
   saveReadingWordToFlashcardAction,
 } from '@/presentation/actions/reading.actions';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
@@ -176,6 +177,15 @@ export function InteractiveReader({
       setCheckedLocalPassage(true);
     }
   }, [initialPassage, slug]);
+
+  // Mark passage as "in_progress" on first visit if no progress record exists yet
+  useEffect(() => {
+    if (!passage || initialProgress) return;
+    void markReadingInProgressAction({
+      passageId: passage.id,
+      passageSlug: passage.slug,
+    });
+  }, [passage, initialProgress]);
 
   // Parsed paragraphs with exact grammar segments & word tokens
   const parsedParagraphs = useMemo(() => {
@@ -823,6 +833,8 @@ export function InteractiveReader({
               {(() => {
                 const matchedGrammarTopic = findMatchingGrammarTopicForHighlight({
                   grammarPoint: selectedGrammar.grammar_point,
+                  grammarCode: selectedGrammar.grammar_code,
+                  grammarSlug: selectedGrammar.grammar_slug,
                   formula: selectedGrammar.formula,
                   phrase: selectedGrammar.phrase,
                   passageLevel: passage.cefrLevel,

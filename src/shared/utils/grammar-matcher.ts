@@ -1,4 +1,5 @@
 import { CEFRLevel } from '@/core/entities/flashcard.entity';
+import { ReadingGrammarHighlight } from '@/core/entities/reading.entity';
 import { CURATED_GRAMMAR_TOPICS } from '@/shared/data/grammar-curriculum-116';
 
 export interface MatchedGrammarTopicLink {
@@ -72,16 +73,44 @@ const GRAMMAR_RULE_KEYWORDS: Array<{ pattern: RegExp; targetSlug: string }> = [
   { pattern: /dependent\s+preposition|cố định/i, targetSlug: 'dependent-prepositions-b1' },
 ];
 
+function toLink(topic: (typeof CURATED_GRAMMAR_TOPICS)[number]): MatchedGrammarTopicLink {
+  return {
+    code: topic.code,
+    slug: topic.slug,
+    titleVi: topic.titleVi,
+    titleEn: topic.titleEn,
+    cefrLevel: topic.cefrLevel,
+  };
+}
+
 /**
  * Matches any `ReadingGrammarHighlight` (from curated or AI-generated passages)
- * to the closest Grammar Mastery Studio topic `/grammar/[slug]`.
+ * to its exact Grammar Mastery Studio topic `/grammar/[slug]`.
+ * Priority: explicit `grammarSlug` / `grammarCode` -> keyword rules -> CEFR fallback.
  */
 export function findMatchingGrammarTopicForHighlight(params: {
   grammarPoint: string;
+  grammarCode?: string;
+  grammarSlug?: string;
   formula?: string;
   phrase?: string;
   passageLevel?: CEFRLevel;
 }): MatchedGrammarTopicLink {
+  if (params.grammarSlug) {
+    const exactSlug = CURATED_GRAMMAR_TOPICS.find(
+      (t) => t.slug === params.grammarSlug
+    );
+    if (exactSlug) return toLink(exactSlug);
+  }
+
+  if (params.grammarCode) {
+    const normCode = params.grammarCode.trim().toUpperCase();
+    const exactCode = CURATED_GRAMMAR_TOPICS.find(
+      (t) => t.code.toUpperCase() === normCode
+    );
+    if (exactCode) return toLink(exactCode);
+  }
+
   const combined = `${params.grammarPoint} ${params.formula ?? ''} ${params.phrase ?? ''}`;
 
   for (const rule of GRAMMAR_RULE_KEYWORDS) {
@@ -89,47 +118,46 @@ export function findMatchingGrammarTopicForHighlight(params: {
       const matched = CURATED_GRAMMAR_TOPICS.find(
         (t) => t.slug === rule.targetSlug
       );
-      if (matched) {
-        return {
-          code: matched.code,
-          slug: matched.slug,
-          titleVi: matched.titleVi,
-          titleEn: matched.titleEn,
-          cefrLevel: matched.cefrLevel,
-        };
-      }
+      if (matched) return toLink(matched);
     }
   }
 
-  // Fallback: token overlap scoring + CEFR level proximity
-  const tokens = combined
-    .toLowerCase()
-    .split(/[^a-z0-9àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]+/i)
-    .filter((w) => w.length >= 3);
+  const levelFallback =
+    CURATED_GRAMMAR_TOPICS.find(
+      (t) => !params.passageLevel || t.cefrLevel === params.passageLevel
+    ) ?? CURATED_GRAMMAR_TOPICS[0]!;
 
-  let bestTopic = CURATED_GRAMMAR_TOPICS[0]!;
-  let bestScore = -1;
+  return toLink(levelFallback);
+}
 
-  for (const topic of CURATED_GRAMMAR_TOPICS) {
-    const hay = `${topic.titleEn} ${topic.titleVi} ${topic.formula} ${topic.category}`.toLowerCase();
-    let score = 0;
-    for (const tok of tokens) {
-      if (hay.includes(tok)) score += 3;
-    }
-    if (params.passageLevel && topic.cefrLevel === params.passageLevel) {
-      score += 2;
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestTopic = topic;
-    }
-  }
+/**
+ * Attaches verified `grammar_code` (GR-xx-yy) and `grammar_slug` matching `public.grammar_topics`
+ * onto every highlight entry.
+ */
+export function attachGrammarLinksToHighlights(
+  highlights: ReadingGrammarHighlight[],
+  passageLevel?: CEFRLevel
+): ReadingGrammarHighlight[] {
+  return highlights.map((gh) => {
+    const matched = findMatchingGrammarTopicForHighlight({
+      grammarPoint: gh.grammar_point,
+      grammarCode: gh.grammar_code,
+      grammarSlug: gh.grammar_slug,
+      formula: gh.formula,
+      phrase: gh.phrase,
+      passageLevel,
+    });
+    return {
+      ...gh,
+      grammar_code: matched.code,
+      grammar_slug: matched.slug,
+    };
+  });
+}
 
-  return {
-    code: bestTopic.code,
-    slug: bestTopic.slug,
-    titleVi: bestTopic.titleVi,
-    titleEn: bestTopic.titleEn,
-    cefrLevel: bestTopic.cefrLevel,
-  };
+export function getGrammarCatalogReferenceForLevel(level: CEFRLevel): string {
+  return CURATED_GRAMMAR_TOPICS.filter((t) => t.cefrLevel === level)
+    .slice(0, 14)
+    .map((t) => `${t.code} (${t.slug}): ${t.titleEn}`)
+    .join('; ');
 }
