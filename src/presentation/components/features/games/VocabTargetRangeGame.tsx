@@ -17,7 +17,6 @@ import {
   Target,
   Trophy,
   Volume2,
-  VolumeX,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -33,9 +32,19 @@ import {
   getTimerPhase,
 } from '@/domain/games/target-range-engine';
 import {
+  DEFAULT_AUDIO_PREFERENCES,
+  MusicThemeId,
+  TargetRangeAudioPreferences,
+  loadAudioPreferences,
+  resolveAdaptiveBgmLevel,
+  saveAudioPreferences,
+  targetRangeAudio,
+} from '@/infrastructure/audio/target-range-audio';
+import {
   fetchTargetRangeCardsAction,
   recordTargetRangeSessionAction,
 } from '@/presentation/actions/game.actions';
+import { TargetRangeAudioBar } from '@/presentation/components/features/games/TargetRangeAudioBar';
 import {
   TargetObjectIllustration,
   TargetVisualState,
@@ -44,12 +53,6 @@ import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { Button } from '@/presentation/components/ui/button';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
 import { getMemeForQuizScore } from '@/shared/constants/english-memes';
-import {
-  playFanfareSfx,
-  playHitChimeSfx,
-  playMissThudSfx,
-  playShotSfx,
-} from '@/shared/utils/game-audio';
 
 export interface TargetRangeDeckSummary {
   id: string;
@@ -144,7 +147,12 @@ export function VocabTargetRangeGame({
   initialMode = 'en_to_vi',
   autoStart = false,
 }: VocabTargetRangeGameProps) {
-  const { speak, stop: stopSpeech, isSupported: speechSupported } = useSpeech({
+  const {
+    speak,
+    stop: stopSpeech,
+    isSupported: speechSupported,
+    isSpeaking,
+  } = useSpeech({
     lang: 'en-US',
     rate: 0.92,
   });
@@ -170,8 +178,11 @@ export function VocabTargetRangeGame({
   const [isLoadingSource, setIsLoadingSource] = useState(false);
   const [sourceError, setSourceError] = useState<string | null>(null);
 
-  // Audio & High Score
-  const [muted, setMuted] = useState(false);
+  // Adaptive BGM, SFX & High Score
+  const [audioPrefs, setAudioPrefs] = useState<TargetRangeAudioPreferences>(
+    DEFAULT_AUDIO_PREFERENCES
+  );
+  const [audioPrefsLoaded, setAudioPrefsLoaded] = useState(false);
   const [bestScore, setBestScore] = useState<number>(0);
   const [isNewBest, setIsNewBest] = useState(false);
 
@@ -210,6 +221,9 @@ export function VocabTargetRangeGame({
   const highScoreKey = `linguacore_target_range_best_${userId}`;
 
   useEffect(() => {
+    setAudioPrefs(loadAudioPreferences());
+    setAudioPrefsLoaded(true);
+
     try {
       const stored = window.localStorage.getItem(highScoreKey);
       if (stored) {
@@ -222,6 +236,80 @@ export function VocabTargetRangeGame({
       // Ignore storage access errors
     }
   }, [highScoreKey]);
+
+  const updateAudioPrefs = useCallback(
+    (
+      updater: (
+        prev: TargetRangeAudioPreferences
+      ) => TargetRangeAudioPreferences
+    ) => {
+      targetRangeAudio.unlock();
+      setAudioPrefs((prev) => {
+        const next = updater(prev);
+        saveAudioPreferences(next);
+        targetRangeAudio.setPreferences(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleToggleBgm = useCallback(() => {
+    updateAudioPrefs((prev) => ({
+      ...prev,
+      bgmEnabled: !prev.bgmEnabled,
+    }));
+  }, [updateAudioPrefs]);
+
+  const handleChangeTheme = useCallback(
+    (theme: MusicThemeId) => {
+      updateAudioPrefs((prev) => ({
+        ...prev,
+        theme,
+      }));
+    },
+    [updateAudioPrefs]
+  );
+
+  const handleChangeBgmVolume = useCallback(
+    (bgmVolume: number) => {
+      updateAudioPrefs((prev) => ({
+        ...prev,
+        bgmVolume,
+      }));
+    },
+    [updateAudioPrefs]
+  );
+
+  const handleToggleSfx = useCallback(() => {
+    updateAudioPrefs((prev) => ({
+      ...prev,
+      sfxEnabled: !prev.sfxEnabled,
+    }));
+  }, [updateAudioPrefs]);
+
+  const handleChangeSfxVolume = useCallback(
+    (sfxVolume: number) => {
+      updateAudioPrefs((prev) => ({
+        ...prev,
+        sfxVolume,
+      }));
+    },
+    [updateAudioPrefs]
+  );
+
+  const speakWithDucking = useCallback(
+    (word: string) => {
+      targetRangeAudio.unlock();
+      targetRangeAudio.duckForSpeech(1600);
+      speak(word);
+    },
+    [speak]
+  );
+
+  useEffect(() => {
+    targetRangeAudio.setSpeechActive(isSpeaking);
+  }, [isSpeaking]);
 
   const clearTimers = useCallback(() => {
     if (timerIntervalRef.current) {
@@ -242,10 +330,69 @@ export function VocabTargetRangeGame({
     return () => {
       clearTimers();
       stopSpeech();
+      targetRangeAudio.stopAll();
     };
   }, [clearTimers, stopSpeech]);
 
   const currentQuestion = questions[currentIdx] ?? null;
+
+  const adaptiveStatus = useMemo(
+    () =>
+      resolveAdaptiveBgmLevel({
+        stage,
+        timeLeft,
+        streak,
+        isFinalQuestion: Boolean(currentQuestion?.isFinalQuestion),
+      }),
+    [stage, timeLeft, streak, currentQuestion?.isFinalQuestion]
+  );
+
+  // Keep adaptive Web Audio synthesizer synced seamlessly across Lobby / Standard / Combo / 10s Rush
+  useEffect(() => {
+    if (!audioPrefsLoaded) return;
+    targetRangeAudio.setPreferences(audioPrefs);
+    targetRangeAudio.updateAdaptiveState({
+      stage,
+      timeLeft,
+      streak,
+      isFinalQuestion: Boolean(currentQuestion?.isFinalQuestion),
+    });
+  }, [
+    audioPrefsLoaded,
+    audioPrefs,
+    stage,
+    timeLeft,
+    streak,
+    currentQuestion?.isFinalQuestion,
+  ]);
+
+  // Unlock browser AudioContext smoothly on first user interaction
+  useEffect(() => {
+    if (!audioPrefsLoaded) return;
+
+    const unlockOnce = () => {
+      targetRangeAudio.unlock();
+      targetRangeAudio.updateAdaptiveState({
+        stage,
+        timeLeft,
+        streak,
+        isFinalQuestion: Boolean(currentQuestion?.isFinalQuestion),
+      });
+    };
+
+    window.addEventListener('pointerdown', unlockOnce, { once: true });
+    window.addEventListener('keydown', unlockOnce, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockOnce);
+      window.removeEventListener('keydown', unlockOnce);
+    };
+  }, [
+    audioPrefsLoaded,
+    stage,
+    timeLeft,
+    streak,
+    currentQuestion?.isFinalQuestion,
+  ]);
 
   const launchGameWithCards = useCallback(
     (
@@ -254,6 +401,7 @@ export function VocabTargetRangeGame({
       selectedMode: TargetRangeMode,
       countChoice: number | 'all'
     ) => {
+      targetRangeAudio.unlock();
       clearTimers();
       const count = countChoice === 'all' ? cardsToPlay.length : countChoice;
       const built = buildTargetRangeQuestions({
@@ -317,6 +465,7 @@ export function VocabTargetRangeGame({
   ]);
 
   const handleStartFromLobby = async () => {
+    targetRangeAudio.unlock();
     setSourceError(null);
 
     if (sourceType === 'due') {
@@ -417,6 +566,7 @@ export function VocabTargetRangeGame({
       totalCount: number
     ) => {
       clearTimers();
+      targetRangeAudio.setBgmPlaying(false);
       setStage('summary');
 
       let brokenBest = false;
@@ -431,12 +581,18 @@ export function VocabTargetRangeGame({
         }
       }
 
-      playFanfareSfx(brokenBest, muted);
+      const accuracyPercent =
+        totalCount > 0 ? Math.round((finalCorrect / totalCount) * 100) : 0;
+
+      if (brokenBest || accuracyPercent >= 60) {
+        targetRangeAudio.playVictoryFanfare(brokenBest);
+      } else {
+        targetRangeAudio.playLowScoreOutro();
+      }
 
       if (!sessionSavedRef.current && totalCount > 0) {
         sessionSavedRef.current = true;
         setIsSavingProgress(true);
-        const accuracyPercent = Math.round((finalCorrect / totalCount) * 100);
         const res = await recordTargetRangeSessionAction({
           correctCount: finalCorrect,
           totalCount,
@@ -452,7 +608,7 @@ export function VocabTargetRangeGame({
         }
       }
     },
-    [bestScore, clearTimers, highScoreKey, muted]
+    [bestScore, clearTimers, highScoreKey]
   );
 
   // Auto-play TTS when entering a new question in Listening mode (Mode 2)
@@ -461,15 +617,14 @@ export function VocabTargetRangeGame({
       stage === 'playing' &&
       currentQuestion &&
       currentQuestion.mode === 'vi_listen_to_en' &&
-      !muted &&
       speechSupported
     ) {
       const speakTimer = setTimeout(() => {
-        speak(currentQuestion.audioWord);
-      }, 150);
+        speakWithDucking(currentQuestion.audioWord);
+      }, 160);
       return () => clearTimeout(speakTimer);
     }
-  }, [stage, currentQuestion, muted, speechSupported, speak]);
+  }, [stage, currentQuestion, speechSupported, speakWithDucking]);
 
   const advanceOrFinish = useCallback(
     (
@@ -500,7 +655,7 @@ export function VocabTargetRangeGame({
     shotLockRef.current = true;
     setIsLocked(true);
 
-    playMissThudSfx(muted);
+    targetRangeAudio.playMiss();
     setStreak(0);
     setMissedCards((prev) => [...prev, currentQuestion.card]);
     setFeedback({
@@ -512,7 +667,7 @@ export function VocabTargetRangeGame({
     });
 
     advanceOrFinish(score, correctCount, TIMEOUT_REVEAL_MS);
-  }, [currentQuestion, muted, score, correctCount, advanceOrFinish]);
+  }, [currentQuestion, score, correctCount, advanceOrFinish]);
 
   // 45-second per-question countdown ticker
   useEffect(() => {
@@ -583,7 +738,8 @@ export function VocabTargetRangeGame({
         }, 380);
       }
 
-      playShotSfx(muted);
+      targetRangeAudio.unlock();
+      targetRangeAudio.playShot();
 
       const calc = calculateTargetRangeScore({
         isCorrect: chosen.isCorrect,
@@ -593,7 +749,7 @@ export function VocabTargetRangeGame({
       });
 
       if (chosen.isCorrect) {
-        playHitChimeSfx(calc.nextStreak, calc.isFinalQuestion, muted);
+        targetRangeAudio.playHit(calc.nextStreak, calc.isFinalQuestion);
         const updatedScore = score + calc.pointsEarned;
         const updatedCorrect = correctCount + 1;
 
@@ -621,7 +777,7 @@ export function VocabTargetRangeGame({
 
         advanceOrFinish(updatedScore, updatedCorrect, 950);
       } else {
-        playMissThudSfx(muted);
+        targetRangeAudio.playMiss();
         setStreak(0);
         setMissedCards((prev) => [...prev, currentQuestion.card]);
         setPopup({
@@ -645,7 +801,6 @@ export function VocabTargetRangeGame({
       stage,
       currentQuestion,
       isLocked,
-      muted,
       streak,
       score,
       correctCount,
@@ -653,17 +808,24 @@ export function VocabTargetRangeGame({
     ]
   );
 
-  // Keyboard shortcuts: 1-4 to shoot, R to replay audio
+  // Keyboard shortcuts: 1-4 to shoot, R to replay audio, M to mute/unmute BGM
   useEffect(() => {
-    if (stage !== 'playing' || !currentQuestion) return;
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
         event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLTextAreaElement
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLSelectElement
       ) {
         return;
       }
+
+      if (event.key === 'm' || event.key === 'M') {
+        event.preventDefault();
+        handleToggleBgm();
+        return;
+      }
+
+      if (stage !== 'playing' || !currentQuestion) return;
 
       if (event.key >= '1' && event.key <= '4') {
         const index = Number.parseInt(event.key, 10) - 1;
@@ -674,13 +836,13 @@ export function VocabTargetRangeGame({
         }
       } else if (event.key === 'r' || event.key === 'R') {
         event.preventDefault();
-        speak(currentQuestion.audioWord);
+        speakWithDucking(currentQuestion.audioWord);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stage, currentQuestion, handleShootOption, speak]);
+  }, [stage, currentQuestion, handleShootOption, speakWithDucking, handleToggleBgm]);
 
   const uniqueMissedCards = useMemo(() => {
     const map = new Map<string, Card>();
@@ -728,6 +890,17 @@ export function VocabTargetRangeGame({
             </div>
           </div>
         </div>
+
+        {/* Adaptive Audio Control Bar (Lobby) */}
+        <TargetRangeAudioBar
+          prefs={audioPrefs}
+          adaptiveStatus={adaptiveStatus}
+          onToggleBgm={handleToggleBgm}
+          onChangeTheme={handleChangeTheme}
+          onChangeBgmVolume={handleChangeBgmVolume}
+          onToggleSfx={handleToggleSfx}
+          onChangeSfxVolume={handleChangeSfxVolume}
+        />
 
         {/* Game Rules Pill Strip */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -979,8 +1152,8 @@ export function VocabTargetRangeGame({
                 ))}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Mẹo: Chỉnh được âm thanh hoặc tắt tiếng bất cứ lúc nào khi đang
-                chơi.
+                Mẹo: Tự động hạ nhỏ nhạc khi đọc từ vựng. Nhấn phím{' '}
+                <strong>M</strong> để bật/tắt nhanh nhạc nền.
               </p>
             </div>
           </div>
@@ -1001,45 +1174,24 @@ export function VocabTargetRangeGame({
               </Link>
             </Button>
 
-            <div className="flex items-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setMuted((m) => !m)}
-                className="rounded-xl"
-              >
-                {muted ? (
-                  <>
-                    <VolumeX className="h-4 w-4 text-slate-500" />
-                    Đã tắt tiếng
-                  </>
-                ) : (
-                  <>
-                    <Volume2 className="h-4 w-4 text-emerald-600" />
-                    Âm thanh bật
-                  </>
-                )}
-              </Button>
-
-              <Button
-                type="button"
-                onClick={handleStartFromLobby}
-                disabled={isLoadingSource}
-                className="h-12 rounded-2xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 px-6 text-base font-extrabold text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl"
-              >
-                {isLoadingSource ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    Đang chuẩn bị bia ngắm...
-                  </>
-                ) : (
-                  <>
-                    <Crosshair className="h-5 w-5" />
-                    Bắt đầu bắn mục tiêu!
-                  </>
-                )}
-              </Button>
-            </div>
+            <Button
+              type="button"
+              onClick={handleStartFromLobby}
+              disabled={isLoadingSource}
+              className="h-12 rounded-2xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 px-6 text-base font-extrabold text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl"
+            >
+              {isLoadingSource ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Đang chuẩn bị bia ngắm...
+                </>
+              ) : (
+                <>
+                  <Crosshair className="h-5 w-5" />
+                  Bắt đầu bắn mục tiêu!
+                </>
+              )}
+            </Button>
           </div>
         </div>
       </div>
@@ -1183,7 +1335,7 @@ export function VocabTargetRangeGame({
                     {speechSupported && (
                       <button
                         type="button"
-                        onClick={() => speak(card.frontText)}
+                        onClick={() => speakWithDucking(card.frontText)}
                         aria-label={`Nghe phát âm ${card.frontText}`}
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 hover:bg-sky-100 hover:text-sky-700 dark:bg-slate-800 dark:text-slate-200"
                       >
@@ -1339,22 +1491,20 @@ export function VocabTargetRangeGame({
             <Clock className="h-3.5 w-3.5" />
             {timeLeft}s
           </div>
-
-          {/* Mute toggle */}
-          <button
-            type="button"
-            onClick={() => setMuted((m) => !m)}
-            aria-label={muted ? 'Bật âm thanh game' : 'Tắt âm thanh game'}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            {muted ? (
-              <VolumeX className="h-4 w-4 text-rose-500" />
-            ) : (
-              <Volume2 className="h-4 w-4 text-emerald-600" />
-            )}
-          </button>
         </div>
       </div>
+
+      {/* Adaptive BGM & SFX Control Bar */}
+      <TargetRangeAudioBar
+        prefs={audioPrefs}
+        adaptiveStatus={adaptiveStatus}
+        onToggleBgm={handleToggleBgm}
+        onChangeTheme={handleChangeTheme}
+        onChangeBgmVolume={handleChangeBgmVolume}
+        onToggleSfx={handleToggleSfx}
+        onChangeSfxVolume={handleChangeSfxVolume}
+        compact
+      />
 
       {/* 45s Progress Bar */}
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
@@ -1400,7 +1550,7 @@ export function VocabTargetRangeGame({
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => speak(currentQuestion.audioWord)}
+              onClick={() => speakWithDucking(currentQuestion.audioWord)}
               className="rounded-full border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
             >
               <Volume2 className="h-4 w-4" />
@@ -1587,7 +1737,8 @@ export function VocabTargetRangeGame({
           }`}
         >
           Nhấp chuột, chạm mục tiêu hoặc nhấn phím <strong>1, 2, 3, 4</strong>{' '}
-          để bắn • Nhấn <strong>R</strong> để nghe lại phát âm • Điểm cơ bản:{' '}
+          để bắn • <strong>R</strong> nghe lại phát âm • <strong>M</strong>{' '}
+          bật/tắt nhạc nền • Điểm cơ bản:{' '}
           {currentQuestion.isFinalQuestion
             ? `${BASE_SCORE * 2} (2X)`
             : BASE_SCORE}
