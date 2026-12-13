@@ -491,6 +491,88 @@ export interface Database {
         };
         Relationships: [];
       };
+      grammar_topics: {
+        Row: {
+          id: string;
+          code: string;
+          cefr_level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+          category: string;
+          slug: string;
+          title_en: string;
+          title_vi: string;
+          formula: string;
+          explanation_vi: string;
+          examples: Json;
+          common_mistakes: string;
+          exercises: Json;
+          related_vocab_slugs: string[];
+          position: number;
+          is_public: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          cefr_level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+          category: string;
+          slug: string;
+          title_en: string;
+          title_vi: string;
+          formula: string;
+          explanation_vi: string;
+          examples?: Json;
+          common_mistakes?: string;
+          exercises?: Json;
+          related_vocab_slugs?: string[];
+          position?: number;
+          is_public?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          code?: string;
+          cefr_level?: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+          category?: string;
+          slug?: string;
+          title_en?: string;
+          title_vi?: string;
+          formula?: string;
+          explanation_vi?: string;
+          examples?: Json;
+          common_mistakes?: string;
+          exercises?: Json;
+          related_vocab_slugs?: string[];
+          position?: number;
+          is_public?: boolean;
+        };
+        Relationships: [];
+      };
+      user_grammar_progress: {
+        Row: {
+          id: string;
+          user_id: string;
+          topic_id: string;
+          status: 'not_started' | 'learning' | 'mastered';
+          best_score: number;
+          attempts_count: number;
+          last_practiced_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          topic_id: string;
+          status?: 'not_started' | 'learning' | 'mastered';
+          best_score?: number;
+          attempts_count?: number;
+          last_practiced_at?: string;
+        };
+        Update: {
+          status?: 'not_started' | 'learning' | 'mastered';
+          best_score?: number;
+          attempts_count?: number;
+          last_practiced_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       quiz_questions_public: {

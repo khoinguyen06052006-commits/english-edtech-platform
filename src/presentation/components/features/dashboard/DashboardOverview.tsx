@@ -34,6 +34,9 @@ import {
   getStreakMilestoneMeme,
 } from '@/shared/constants/english-memes';
 import {
+  GRAMMAR_LEVEL_META,
+} from '@/core/entities/grammar.entity';
+import {
   READING_LEVEL_META,
 } from '@/core/entities/reading.entity';
 import { CURATED_READING_PASSAGES } from '@/shared/data/graded-reading-passages';
@@ -608,6 +611,49 @@ export function DashboardOverview({
               </span>
               <span className="truncate text-[11px] font-semibold text-slate-600">
                 {meta.label.replace(`${meta.level} `, '')}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Grammar Mastery Studio 116 Topics A1–C2 Quick Access */}
+      <section className="rounded-3xl border border-violet-200/80 bg-gradient-to-br from-violet-50/70 via-white to-fuchsia-50/40 p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-[11px] font-bold text-violet-800">
+              <GraduationCap className="h-3.5 w-3.5" />
+              Lộ trình Ngữ pháp 116 chủ điểm A1–C2 · 9 Nhóm kiến thức
+            </span>
+            <h2 className="text-lg font-extrabold text-slate-900">
+              Công thức cốt lõi · Cảnh báo bẫy sai &amp; Thực hành tức thì
+            </h2>
+            <p className="text-xs text-slate-600">
+              Chọn cấp độ CEFR bên dưới để mở khóa bài học kèm bài tập 5+ câu chuẩn hóa từ vỡ lòng đến thành thạo:
+            </p>
+          </div>
+          <Link
+            href="/grammar"
+            className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-violet-700 bg-violet-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-violet-700"
+          >
+            <GraduationCap className="h-4 w-4" />
+            Mở Grammar Studio
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {GRAMMAR_LEVEL_META.map((meta) => (
+            <Link
+              key={meta.level}
+              href={`/grammar?level=${meta.level}`}
+              className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 text-xs font-bold text-slate-800 transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-sm"
+            >
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${meta.badgeClass}`}>
+                {meta.level}
+              </span>
+              <span className="truncate text-[11px] font-semibold text-slate-600">
+                {meta.expectedCount} bài
               </span>
             </Link>
           ))}

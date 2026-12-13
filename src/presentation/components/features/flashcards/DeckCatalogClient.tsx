@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Deck } from '@/core/entities/flashcard.entity';
+import { MindmapBranchId } from '@/shared/constants/vocabulary-tree-taxonomy';
 import { CreateDeckModal } from '@/presentation/components/features/flashcards/CreateDeckModal';
 import {
   DeckProgressSummary,
@@ -29,6 +30,8 @@ interface DeckCatalogClientProps {
   basePath?: '/flashcards' | '/decks';
   isDemo?: boolean;
   deckProgressMap?: Record<string, DeckProgressSummary>;
+  initialBranchId?: MindmapBranchId | null;
+  initialLeafSlug?: string | null;
 }
 
 const CATEGORY_FILTERS = ['Tất cả', 'IELTS', 'TOEIC', 'Giao tiếp', 'Cá nhân'];
@@ -40,6 +43,8 @@ export function DeckCatalogClient({
   basePath = '/flashcards',
   isDemo = false,
   deckProgressMap = {},
+  initialBranchId = null,
+  initialLeafSlug = null,
 }: DeckCatalogClientProps) {
   const [activeView, setActiveView] = useState<'mindmap' | 'list'>('mindmap');
   const [search, setSearch] = useState('');
@@ -149,6 +154,8 @@ export function DeckCatalogClient({
           decks={decks}
           deckProgressMap={deckProgressMap}
           basePath={basePath}
+          initialBranchId={initialBranchId}
+          initialLeafSlug={initialLeafSlug}
         />
       ) : (
         <>

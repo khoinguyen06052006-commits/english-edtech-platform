@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function MindmapPage({
   searchParams,
 }: {
-  searchParams?: { branch?: string };
+  searchParams?: { branch?: string; leaf?: string };
 }) {
   const { decks, deckProgressMap } = await loadDeckCatalogData();
 
@@ -21,6 +21,7 @@ export default async function MindmapPage({
   )
     ? (branchParam as MindmapBranchId)
     : null;
+  const initialLeafSlug = searchParams?.leaf ?? null;
 
   return (
     <div className="space-y-6">
@@ -41,6 +42,7 @@ export default async function MindmapPage({
         deckProgressMap={deckProgressMap}
         basePath="/flashcards"
         initialBranchId={initialBranchId}
+        initialLeafSlug={initialLeafSlug}
       />
     </div>
   );

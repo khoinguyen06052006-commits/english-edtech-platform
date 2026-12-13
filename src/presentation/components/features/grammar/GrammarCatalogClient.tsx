@@ -1,0 +1,492 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Filter,
+  GraduationCap,
+  Layers,
+  RotateCcw,
+  Search,
+  Sparkles,
+} from 'lucide-react';
+import { CEFRLevel } from '@/core/entities/flashcard.entity';
+import {
+  GRAMMAR_CATEGORIES,
+  GRAMMAR_LEVEL_META,
+  GrammarCategory,
+  GrammarProgressStatus,
+  GrammarTopic,
+  UserGrammarProgress,
+} from '@/core/entities/grammar.entity';
+import { Button } from '@/presentation/components/ui/button';
+
+export const LOCAL_GRAMMAR_PROGRESS_KEY = 'linguacore_grammar_progress_v1';
+
+export interface LocalGrammarProgressRecord {
+  status: GrammarProgressStatus;
+  bestScore: number;
+  attemptsCount: number;
+  lastPracticedAt: string;
+}
+
+export function loadLocalGrammarProgress(): Record<
+  string,
+  LocalGrammarProgressRecord
+> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(LOCAL_GRAMMAR_PROGRESS_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, LocalGrammarProgressRecord>;
+  } catch {
+    return {};
+  }
+}
+
+export function saveLocalGrammarProgress(
+  slug: string,
+  record: LocalGrammarProgressRecord
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const current = loadLocalGrammarProgress();
+    const prev = current[slug];
+    current[slug] = {
+      status:
+        prev?.status === 'mastered' || record.status === 'mastered'
+          ? 'mastered'
+          : record.status,
+      bestScore: Math.max(prev?.bestScore ?? 0, record.bestScore),
+      attemptsCount: (prev?.attemptsCount ?? 0) + 1,
+      lastPracticedAt: record.lastPracticedAt,
+    };
+    window.localStorage.setItem(
+      LOCAL_GRAMMAR_PROGRESS_KEY,
+      JSON.stringify(current)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+interface GrammarCatalogClientProps {
+  topics: GrammarTopic[];
+  initialProgressBySlug: Record<string, UserGrammarProgress>;
+  initialLevel?: CEFRLevel | 'ALL';
+  initialCategory?: GrammarCategory | 'ALL';
+}
+
+export function GrammarCatalogClient({
+  topics,
+  initialProgressBySlug,
+  initialLevel = 'ALL',
+  initialCategory = 'ALL',
+}: GrammarCatalogClientProps) {
+  const [localProgress, setLocalProgress] = useState<
+    Record<string, LocalGrammarProgressRecord>
+  >({});
+
+  const [selectedLevel, setSelectedLevel] = useState<CEFRLevel | 'ALL'>(
+    initialLevel
+  );
+  const [selectedCategory, setSelectedCategory] = useState<
+    GrammarCategory | 'ALL'
+  >(initialCategory);
+  const [selectedStatus, setSelectedStatus] = useState<
+    'ALL' | GrammarProgressStatus
+  >('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    setLocalProgress(loadLocalGrammarProgress());
+  }, []);
+
+  const mergedProgressBySlug = useMemo(() => {
+    const combined: Record<
+      string,
+      { status: GrammarProgressStatus; bestScore: number }
+    > = {};
+
+    for (const [slug, lp] of Object.entries(localProgress)) {
+      combined[slug] = { status: lp.status, bestScore: lp.bestScore };
+    }
+    for (const [slug, sp] of Object.entries(initialProgressBySlug)) {
+      combined[slug] = {
+        status:
+          combined[slug]?.status === 'mastered' || sp.status === 'mastered'
+            ? 'mastered'
+            : sp.status,
+        bestScore: Math.max(combined[slug]?.bestScore ?? 0, sp.bestScore),
+      };
+    }
+    return combined;
+  }, [initialProgressBySlug, localProgress]);
+
+  const levelStats = useMemo(() => {
+    const stats: Record<
+      string,
+      { total: number; mastered: number; learning: number }
+    > = {
+      ALL: { total: topics.length, mastered: 0, learning: 0 },
+    };
+
+    for (const meta of GRAMMAR_LEVEL_META) {
+      stats[meta.level] = { total: 0, mastered: 0, learning: 0 };
+    }
+
+    for (const t of topics) {
+      const st = mergedProgressBySlug[t.slug]?.status ?? 'not_started';
+      stats[t.cefrLevel]!.total += 1;
+      if (st === 'mastered') {
+        stats[t.cefrLevel]!.mastered += 1;
+        stats.ALL!.mastered += 1;
+      } else if (st === 'learning') {
+        stats[t.cefrLevel]!.learning += 1;
+        stats.ALL!.learning += 1;
+      }
+    }
+    return stats;
+  }, [topics, mergedProgressBySlug]);
+
+  const filteredTopics = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return topics.filter((t) => {
+      if (selectedLevel !== 'ALL' && t.cefrLevel !== selectedLevel) {
+        return false;
+      }
+      if (selectedCategory !== 'ALL' && t.category !== selectedCategory) {
+        return false;
+      }
+      const status = mergedProgressBySlug[t.slug]?.status ?? 'not_started';
+      if (selectedStatus !== 'ALL' && status !== selectedStatus) {
+        return false;
+      }
+      if (q) {
+        const hay = `${t.code} ${t.titleEn} ${t.titleVi} ${t.formula} ${t.explanationVi}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [
+    topics,
+    selectedLevel,
+    selectedCategory,
+    selectedStatus,
+    searchQuery,
+    mergedProgressBySlug,
+  ]);
+
+  const resetFilters = () => {
+    setSelectedLevel('ALL');
+    setSelectedCategory('ALL');
+    setSelectedStatus('ALL');
+    setSearchQuery('');
+  };
+
+  const overallPercent =
+    levelStats.ALL!.total > 0
+      ? Math.round((levelStats.ALL!.mastered / levelStats.ALL!.total) * 100)
+      : 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Banner Header */}
+      <section className="rounded-3xl border border-violet-200/80 bg-gradient-to-br from-violet-50/80 via-white to-indigo-50/70 p-6 shadow-sm sm:p-8">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">
+              <GraduationCap className="h-3.5 w-3.5" />
+              Grammar Mastery Studio · 116 Chủ điểm A1 → C2
+            </span>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              Lộ trình Ngữ pháp Tiếng Anh Toàn diện
+            </h1>
+            <p className="text-sm leading-relaxed text-slate-600">
+              Học đúng bản chất qua <strong className="text-slate-900">Công thức cốt lõi</strong>, cảnh báo{' '}
+              <strong className="text-rose-700">Bẫy lỗi sai người Việt hay gặp</strong> và thực hành 5+ câu bài tập ngay sau mỗi bài để mở khóa huy hiệu Đã nắm vững.
+            </p>
+          </div>
+
+          <div className="min-w-[230px] rounded-2xl border border-violet-200/80 bg-white/95 p-4 shadow-sm">
+            <div className="flex items-center justify-between text-xs font-bold">
+              <span className="text-slate-500">Tiến độ nắm vững</span>
+              <span className="text-violet-700">{overallPercent}%</span>
+            </div>
+            <p className="mt-1 text-xl font-extrabold text-slate-900">
+              {levelStats.ALL!.mastered}{' '}
+              <span className="text-xs font-semibold text-slate-400">
+                / {levelStats.ALL!.total} chủ điểm
+              </span>
+            </p>
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-violet-600 transition-all"
+                style={{ width: `${overallPercent}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Filters Panel: 6 CEFR Levels + Progress Bars & 9 Knowledge Categories */}
+      <section className="space-y-4 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        {/* Level Progression Cards */}
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-7">
+          <button
+            type="button"
+            onClick={() => setSelectedLevel('ALL')}
+            className={`flex flex-col justify-between rounded-2xl border p-3 text-left transition ${
+              selectedLevel === 'ALL'
+                ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+                : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:bg-slate-100'
+            }`}
+          >
+            <span className="text-xs font-extrabold">Tất cả A1–C2</span>
+            <div className="mt-2 flex items-baseline justify-between">
+              <span className="text-lg font-extrabold">
+                {levelStats.ALL!.total}
+              </span>
+              <span
+                className={`text-[10px] font-bold ${
+                  selectedLevel === 'ALL' ? 'text-slate-300' : 'text-slate-500'
+                }`}
+              >
+                {levelStats.ALL!.mastered} vững
+              </span>
+            </div>
+          </button>
+
+          {GRAMMAR_LEVEL_META.map((meta) => {
+            const st = levelStats[meta.level] ?? {
+              total: meta.expectedCount,
+              mastered: 0,
+              learning: 0,
+            };
+            const pct =
+              st.total > 0 ? Math.round((st.mastered / st.total) * 100) : 0;
+            const active = selectedLevel === meta.level;
+
+            return (
+              <button
+                key={meta.level}
+                type="button"
+                onClick={() => setSelectedLevel(meta.level)}
+                className={`flex flex-col justify-between rounded-2xl border p-3 text-left transition ${
+                  active
+                    ? 'border-violet-600 bg-violet-600 text-white shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-800 hover:border-violet-300 hover:bg-violet-50/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-extrabold">
+                    {meta.label} ({st.total})
+                  </span>
+                </div>
+
+                <div className="mt-2 space-y-1">
+                  <div className="flex items-center justify-between text-[10px] font-bold">
+                    <span className={active ? 'text-violet-100' : 'text-slate-500'}>
+                      {st.mastered}/{st.total} vững
+                    </span>
+                    <span>{pct}%</span>
+                  </div>
+                  <div
+                    className={`h-1.5 w-full overflow-hidden rounded-full ${
+                      active ? 'bg-white/25' : 'bg-slate-100'
+                    }`}
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        active ? 'bg-white' : meta.progressFillClass
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 9 Knowledge Categories + Status + Search */}
+        <div className="flex flex-col gap-3 border-t border-slate-100 pt-4">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 inline-flex items-center gap-1 text-xs font-bold text-slate-500">
+              <Filter className="h-3.5 w-3.5" />
+              9 Nhóm kiến thức:
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('ALL')}
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                selectedCategory === 'ALL'
+                  ? 'bg-violet-600 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              Tất cả nhóm
+            </button>
+            {GRAMMAR_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  selectedCategory === cat
+                    ? 'bg-violet-600 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
+              {(
+                [
+                  { id: 'ALL', label: 'Tất cả' },
+                  { id: 'not_started', label: 'Mới' },
+                  { id: 'learning', label: 'Đang học' },
+                  { id: 'mastered', label: 'Đã nắm vững' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSelectedStatus(tab.id)}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    selectedStatus === tab.id
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-1 items-center justify-end gap-3 sm:flex-initial">
+              <span className="text-xs font-semibold text-slate-500">
+                Hiển thị <strong className="text-slate-900">{filteredTopics.length}</strong> chủ điểm
+              </span>
+              <div className="relative min-w-[230px] flex-1 sm:flex-initial">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm mã GR-, tên chủ điểm, công thức..."
+                  className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Topic Cards Grid */}
+      {filteredTopics.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center">
+          <Layers className="h-10 w-10 text-slate-300" />
+          <p className="mt-3 text-base font-bold text-slate-800">
+            Không tìm thấy chủ điểm ngữ pháp phù hợp
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Hãy thử xóa từ khóa tìm kiếm hoặc đặt lại bộ lọc cấp độ / nhóm kiến thức.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={resetFilters}
+            className="mt-4 gap-1.5"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Đặt lại bộ lọc
+          </Button>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredTopics.map((topic) => {
+            const levelMeta =
+              GRAMMAR_LEVEL_META.find((m) => m.level === topic.cefrLevel) ??
+              GRAMMAR_LEVEL_META[0]!;
+            const prog = mergedProgressBySlug[topic.slug];
+            const status = prog?.status ?? 'not_started';
+
+            return (
+              <Link
+                key={topic.code}
+                href={`/grammar/${topic.slug}`}
+                className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md"
+              >
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-lg bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                        {topic.code}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${levelMeta.badgeClass}`}
+                      >
+                        {topic.cefrLevel}
+                      </span>
+                    </div>
+
+                    {status === 'mastered' ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Đã nắm vững ({prog?.bestScore ?? 100}%)
+                      </span>
+                    ) : status === 'learning' ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                        <Sparkles className="h-3 w-3" />
+                        Đang học ({prog?.bestScore ?? 0}%)
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                        Mới
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] font-bold text-violet-600">
+                      {topic.category}
+                    </p>
+                    <h2 className="mt-0.5 line-clamp-2 text-base font-extrabold text-slate-900 group-hover:text-violet-700">
+                      {topic.titleVi}
+                    </h2>
+                    <p className="mt-0.5 line-clamp-1 text-xs font-medium text-slate-500">
+                      {topic.titleEn}
+                    </p>
+                  </div>
+
+                  {/* Compact Formula Chip */}
+                  <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 px-3 py-2">
+                    <p className="line-clamp-2 font-mono text-[11px] font-semibold leading-relaxed text-indigo-950">
+                      {topic.formula}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-bold text-violet-700">
+                  <span>{topic.exercises.length} câu thực hành</span>
+                  <span className="inline-flex items-center gap-1 transition group-hover:translate-x-0.5">
+                    Học &amp; Luyện tập
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

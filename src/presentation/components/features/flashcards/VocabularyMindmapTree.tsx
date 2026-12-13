@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   BookOpen,
@@ -47,6 +47,7 @@ interface VocabularyMindmapTreeProps {
   deckProgressMap?: Record<string, DeckProgressSummary>;
   basePath?: '/flashcards' | '/decks';
   initialBranchId?: MindmapBranchId | null;
+  initialLeafSlug?: string | null;
 }
 
 interface PositionedLeaf {
@@ -123,6 +124,7 @@ export function VocabularyMindmapTree({
   deckProgressMap = {},
   basePath = '/flashcards',
   initialBranchId = null,
+  initialLeafSlug = null,
 }: VocabularyMindmapTreeProps) {
   const [search, setSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState<'ALL' | CEFRLevel>('ALL');
@@ -149,6 +151,31 @@ export function VocabularyMindmapTree({
     () => new Map(decks.map((d) => [d.slug, d])),
     [decks]
   );
+
+  useEffect(() => {
+    if (!initialLeafSlug) return;
+    for (const branch of VOCABULARY_MINDMAP_BRANCHES) {
+      for (const subBranch of branch.subBranches) {
+        const foundLeaf = subBranch.leaves.find(
+          (l) => l.slug === initialLeafSlug
+        );
+        if (foundLeaf) {
+          setExpandedBranches((prev) => {
+            const next = new Set(prev);
+            next.add(branch.id);
+            return next;
+          });
+          setSelectedLeaf({
+            leaf: foundLeaf,
+            branch,
+            subBranch,
+            deck: findMatchedDeck(foundLeaf, deckBySlug, decks),
+          });
+          return;
+        }
+      }
+    }
+  }, [initialLeafSlug, deckBySlug, decks]);
 
   // Aggregate dynamic coverage & mastery stats across Leaves -> SubBranches -> Branches -> Root
   const mindmapStats = useMemo(() => {

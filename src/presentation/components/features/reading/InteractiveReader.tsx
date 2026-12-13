@@ -48,6 +48,7 @@ import {
   SpeechSequenceItem,
   useReadingSpeech,
 } from '@/presentation/hooks/useReadingSpeech';
+import { findMatchingGrammarTopicForHighlight } from '@/shared/utils/grammar-matcher';
 import { getMemeForQuizScore } from '@/shared/constants/english-memes';
 import { persistSavedMistakeCard } from '@/shared/data/demo-learning-data';
 import {
@@ -852,6 +853,31 @@ export function InteractiveReader({
                   </div>
                 ))}
               </div>
+
+              {(() => {
+                const matchedGrammarTopic = findMatchingGrammarTopicForHighlight({
+                  grammarPoint: selectedGrammar.grammar_point,
+                  formula: selectedGrammar.formula,
+                  phrase: selectedGrammar.phrase,
+                  passageLevel: passage.cefrLevel,
+                });
+                return (
+                  <Link
+                    href={`/grammar/${matchedGrammarTopic.slug}`}
+                    className="flex items-center justify-between gap-2 rounded-2xl border border-violet-200 bg-violet-50/90 px-4 py-3 text-xs transition hover:border-violet-400 hover:bg-violet-100/80"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-violet-600">
+                        {matchedGrammarTopic.code} · {matchedGrammarTopic.cefrLevel}
+                      </p>
+                      <p className="truncate font-bold text-violet-950">
+                        Học chi tiết chủ điểm này →
+                      </p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-violet-700" />
+                  </Link>
+                );
+              })()}
 
               <button
                 type="button"
