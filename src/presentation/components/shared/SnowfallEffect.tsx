@@ -132,7 +132,7 @@ export function SnowfallEffect() {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-40 overflow-hidden transition-opacity duration-500 ${
+      className={`pointer-events-none fixed inset-0 z-0 overflow-hidden transition-opacity duration-500 ${
         isFocusStudyRoute ? 'opacity-30' : 'opacity-100'
       }`}
     >

@@ -1,16 +1,19 @@
 import { createServerContainer } from '@/infrastructure/di/container';
+import { loadDashboardPillarProgress } from '@/infrastructure/queries/dashboard-pillars.queries';
 import { createEmptyDashboardStats } from '@/infrastructure/repositories/supabase-profile.repository';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import {
   DashboardOverview,
   FeaturedDeckSummary,
 } from '@/presentation/components/features/dashboard/DashboardOverview';
+import { createEmptyPillarProgress } from '@/shared/utils/pillar-progress';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   let stats = createEmptyDashboardStats();
   let availableDecks: FeaturedDeckSummary[] = [];
+  let pillarProgress = createEmptyPillarProgress();
 
   if (isSupabaseConfigured()) {
     try {
@@ -32,9 +35,7 @@ export default async function HomePage() {
               }
             : null
         ),
-        repositories.deckRepository
-          .findAccessibleDecks()
-          .catch(() => []),
+        repositories.deckRepository.findAccessibleDecks().catch(() => []),
       ]);
 
       stats = loadedStats;
@@ -47,10 +48,22 @@ export default async function HomePage() {
         cefrLevel: d.cefrLevel,
         cardsCount: d.cardsCount,
       }));
+
+      pillarProgress = await loadDashboardPillarProgress({
+        userId: user?.id ?? null,
+        decks,
+      });
     } catch {
       stats = createEmptyDashboardStats();
+      pillarProgress = createEmptyPillarProgress();
     }
   }
 
-  return <DashboardOverview stats={stats} availableDecks={availableDecks} />;
+  return (
+    <DashboardOverview
+      stats={stats}
+      availableDecks={availableDecks}
+      pillarProgress={pillarProgress}
+    />
+  );
 }

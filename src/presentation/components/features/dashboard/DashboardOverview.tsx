@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  ArrowUpRight,
   Award,
   BookOpen,
   BookmarkCheck,
@@ -43,10 +44,68 @@ import {
 import { CURATED_READING_PASSAGES } from '@/shared/data/graded-reading-passages';
 import {
   MINDMAP_TOTAL_COUNTS,
+  MindmapBranchId,
   VOCABULARY_MINDMAP_BRANCHES,
 } from '@/shared/constants/vocabulary-tree-taxonomy';
+import { loadLocalGrammarProgress } from '@/presentation/components/features/grammar/GrammarCatalogClient';
+import { loadLocalReadingProgress } from '@/presentation/components/features/reading/ReadingCatalogClient';
 import { formatFriendlyDisplayName } from '@/shared/utils/display-name';
+import {
+  createEmptyPillarProgress,
+  DashboardPillarProgress,
+  mergeClientPillarProgress,
+} from '@/shared/utils/pillar-progress';
 import { SeasonalBannerArt } from './SeasonalBannerArt';
+
+/**
+ * Explicit static Tailwind class map for all 8 Mindmap branch cards & badges
+ * so Tailwind CSS JIT reliably compiles every pastel tone including fuchsia on Branch 8.
+ */
+const BRANCH_BADGE_STYLES: Record<
+  MindmapBranchId,
+  { cardBorder: string; badgeClass: string }
+> = {
+  'nature-food': {
+    cardBorder: 'border-emerald-200/90 hover:border-emerald-400 dark:border-emerald-800/70',
+    badgeClass:
+      'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+  },
+  'human-health': {
+    cardBorder: 'border-rose-200/90 hover:border-rose-400 dark:border-rose-800/70',
+    badgeClass:
+      'bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
+  },
+  'home-lifestyle': {
+    cardBorder: 'border-amber-200/90 hover:border-amber-400 dark:border-amber-800/70',
+    badgeClass:
+      'bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+  },
+  'city-travel': {
+    cardBorder: 'border-sky-200/90 hover:border-sky-400 dark:border-sky-800/70',
+    badgeClass:
+      'bg-sky-100 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
+  },
+  'career-business': {
+    cardBorder: 'border-indigo-200/90 hover:border-indigo-400 dark:border-indigo-800/70',
+    badgeClass:
+      'bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
+  },
+  'tech-arts': {
+    cardBorder: 'border-violet-200/90 hover:border-violet-400 dark:border-violet-800/70',
+    badgeClass:
+      'bg-violet-100 text-violet-700 border border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800',
+  },
+  'society-science': {
+    cardBorder: 'border-teal-200/90 hover:border-teal-400 dark:border-teal-800/70',
+    badgeClass:
+      'bg-teal-100 text-teal-700 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
+  },
+  'grammar-idioms': {
+    cardBorder: 'border-fuchsia-200/90 hover:border-fuchsia-400 dark:border-fuchsia-800/70',
+    badgeClass:
+      'bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 dark:bg-fuchsia-950/60 dark:text-fuchsia-300 dark:border-fuchsia-800',
+  },
+};
 
 export type DashboardStatsProps = DashboardStats;
 
@@ -111,22 +170,36 @@ const QUICK_GOALS: QuickGoalMeta[] = [
 export function DashboardOverview({
   stats,
   availableDecks = [],
+  pillarProgress,
 }: {
   stats: DashboardStatsProps;
   availableDecks?: FeaturedDeckSummary[];
+  pillarProgress?: DashboardPillarProgress;
 }) {
   const [savedMistakes, setSavedMistakes] = useState<SavedMistakeCard[]>([]);
   const { activeTheme } = useExperiencePreferences();
   const dailyMemePool = useMemo(() => getDailyMemes(), []);
   const [memeIndex, setMemeIndex] = useState(0);
   const [showSrsHelp, setShowSrsHelp] = useState(false);
+  const [livePillarProgress, setLivePillarProgress] =
+    useState<DashboardPillarProgress>(
+      () => pillarProgress ?? createEmptyPillarProgress()
+    );
 
   useEffect(() => {
     setSavedMistakes(loadSavedMistakeCards());
     if (dailyMemePool.length > 0) {
       setMemeIndex(new Date().getDate() % dailyMemePool.length);
     }
-  }, [dailyMemePool.length]);
+    const base = pillarProgress ?? createEmptyPillarProgress();
+    setLivePillarProgress(
+      mergeClientPillarProgress(
+        base,
+        loadLocalReadingProgress(),
+        loadLocalGrammarProgress()
+      )
+    );
+  }, [dailyMemePool.length, pillarProgress]);
 
   const dailyMeme = dailyMemePool[memeIndex % dailyMemePool.length]!;
   const streakMilestoneMeme = useMemo(
@@ -612,25 +685,49 @@ export function DashboardOverview({
           </Link>
         </div>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {VOCABULARY_MINDMAP_BRANCHES.map((branch) => {
-            const leavesCount = branch.subBranches.reduce(
+            const fallbackTotal = branch.subBranches.reduce(
               (s, sb) => s + sb.leaves.length,
               0
             );
+            const prog = livePillarProgress.mindmapByBranch[branch.id] ?? {
+              completedTopics: 0,
+              totalTopics: fallbackTotal,
+            };
+            const pct =
+              prog.totalTopics > 0
+                ? Math.min(
+                    100,
+                    Math.round((prog.completedTopics / prog.totalTopics) * 100)
+                  )
+                : 0;
+            const style = BRANCH_BADGE_STYLES[branch.id];
+
             return (
               <Link
                 key={branch.id}
                 href={`/mindmap?branch=${branch.id}`}
-                className={`flex items-center justify-between gap-2 rounded-2xl border bg-white/95 px-3.5 py-2.5 text-xs font-bold transition hover:-translate-y-0.5 hover:shadow-sm ${branch.color.nodeBorder}`}
+                className={`group flex flex-col justify-between gap-2 rounded-2xl border bg-white/95 px-3.5 pt-2.5 pb-2 text-xs font-bold transition-all hover:-translate-y-0.5 hover:shadow-md ${style.cardBorder}`}
               >
-                <span className="flex items-center gap-2 truncate text-slate-900">
-                  <span className="text-base">{branch.emoji}</span>
-                  <span className="truncate">{branch.shortTitle}</span>
-                </span>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${branch.color.badgeBg} ${branch.color.badgeText}`}>
-                  {leavesCount} lá
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2 text-slate-900">
+                    <span className="shrink-0 text-base">{branch.emoji}</span>
+                    <span className="truncate">{branch.shortTitle}</span>
+                  </span>
+                  <span
+                    className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${style.badgeClass}`}
+                  >
+                    {prog.completedTopics}/{prog.totalTopics} chủ đề
+                  </span>
+                </div>
+
+                <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
               </Link>
             );
           })}
@@ -662,21 +759,52 @@ export function DashboardOverview({
           </Link>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {READING_LEVEL_META.map((meta) => (
-            <Link
-              key={meta.level}
-              href={`/reading?level=${meta.level}`}
-              className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 text-xs font-bold text-slate-800 transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-sm"
-            >
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${meta.badgeClass}`}>
-                {meta.level}
-              </span>
-              <span className="truncate text-[11px] font-semibold text-slate-600">
-                {meta.label.replace(`${meta.level} `, '')}
-              </span>
-            </Link>
-          ))}
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          {READING_LEVEL_META.map((meta) => {
+            const prog = livePillarProgress.readingByLevel[meta.level] ?? {
+              completed: 0,
+              total: 6,
+            };
+            const pct =
+              prog.total > 0
+                ? Math.min(100, Math.round((prog.completed / prog.total) * 100))
+                : 0;
+            const shortDesc = meta.label.replace(`${meta.level} `, '');
+
+            return (
+              <Link
+                key={meta.level}
+                href={`/reading?level=${meta.level}`}
+                className="group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3 pt-2.5 pb-2 text-xs font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md dark:border-white/10 dark:hover:border-sky-400/60"
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${meta.badgeClass}`}
+                    >
+                      {meta.level}
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <span className="block truncate text-[11px] font-bold text-slate-800">
+                        {shortDesc}
+                      </span>
+                      <span className="block text-[10px] font-semibold text-slate-500">
+                        {prog.completed}/{prog.total} bài
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-50 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-600 group-hover:opacity-100" />
+                </div>
+
+                <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-sky-500 transition-all duration-500"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -700,26 +828,57 @@ export function DashboardOverview({
             className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-violet-700 bg-violet-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-violet-700"
           >
             <GraduationCap className="h-4 w-4" />
-            Mở Grammar Studio
+            Mở Kho Ngữ Pháp
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {GRAMMAR_LEVEL_META.map((meta) => (
-            <Link
-              key={meta.level}
-              href={`/grammar?level=${meta.level}`}
-              className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 text-xs font-bold text-slate-800 transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-sm"
-            >
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${meta.badgeClass}`}>
-                {meta.level}
-              </span>
-              <span className="truncate text-[11px] font-semibold text-slate-600">
-                {meta.expectedCount} bài
-              </span>
-            </Link>
-          ))}
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          {GRAMMAR_LEVEL_META.map((meta) => {
+            const prog = livePillarProgress.grammarByLevel[meta.level] ?? {
+              completed: 0,
+              total: meta.expectedCount,
+            };
+            const pct =
+              prog.total > 0
+                ? Math.min(100, Math.round((prog.completed / prog.total) * 100))
+                : 0;
+            const shortDesc = meta.label.replace(`${meta.level} `, '');
+
+            return (
+              <Link
+                key={meta.level}
+                href={`/grammar?level=${meta.level}`}
+                className="group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3 pt-2.5 pb-2 text-xs font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md dark:border-white/10 dark:hover:border-violet-400/60"
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${meta.badgeClass}`}
+                    >
+                      {meta.level}
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <span className="block truncate text-[11px] font-bold text-slate-800">
+                        {shortDesc}
+                      </span>
+                      <span className="block text-[10px] font-semibold text-slate-500">
+                        {prog.completed}/{prog.total} bài
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-50 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-violet-600 group-hover:opacity-100" />
+                </div>
+
+                <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-violet-500 transition-all duration-500"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 

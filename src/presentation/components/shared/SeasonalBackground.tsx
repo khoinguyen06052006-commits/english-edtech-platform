@@ -56,7 +56,7 @@ export function SeasonalBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
       {/* LAYER 1: Seasonal Ambient Mesh Gradient OR Dark Aurora Canvas */}
       {isAuroraDark ? (

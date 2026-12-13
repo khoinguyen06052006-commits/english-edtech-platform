@@ -61,7 +61,7 @@ export function SiteHeader({
   return (
     <>
       <header
-        className={`sticky top-0 z-30 border-b bg-white/75 backdrop-blur-xl transition-colors duration-500 dark:bg-slate-900/75 ${activeTheme.meshPalette.headerBorderClass}`}
+        className={`sticky top-0 z-40 border-b bg-white/75 backdrop-blur-xl transition-colors duration-500 dark:bg-slate-900/75 ${activeTheme.meshPalette.headerBorderClass}`}
       >
         <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           {/* Left: Mobile Drawer Trigger + Brand */}
