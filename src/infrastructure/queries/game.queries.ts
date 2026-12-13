@@ -8,10 +8,12 @@ export interface TargetRangeLobbyData {
   userDisplayName: string;
   dueCards: Card[];
   weakCards: Card[];
+  masteredCardIds: string[];
   allDecks: TargetRangeDeckSummary[];
   distractorPool: Card[];
   preloadedDeck: {
     id: string;
+    slug: string;
     title: string;
     cards: Card[];
   } | null;
@@ -29,21 +31,36 @@ export async function loadTargetRangeLobbyData(options?: {
     return null;
   }
 
-  const [profileRes, accessibleDecks, progressRows, wrongAttempts, distractorPool] =
-    await Promise.all([
-      container.supabase
-        .from('profiles')
-        .select('full_name')
-        .eq('id', user.id)
-        .maybeSingle(),
-      container.repositories.deckRepository.findAccessibleDecks(),
-      container.repositories.progressRepository.findWeakOrStudiedProgress(
-        user.id,
-        150
-      ),
-      container.useCases.getWrongAnswersReview.execute(user.id, 40),
-      container.repositories.cardRepository.findDistractorPool({ limit: 180 }),
-    ]);
+  const [
+    profileRes,
+    accessibleDecks,
+    progressRows,
+    masteredRowsRes,
+    wrongAttempts,
+    distractorPool,
+  ] = await Promise.all([
+    container.supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', user.id)
+      .maybeSingle(),
+    container.repositories.deckRepository.findAccessibleDecks(),
+    container.repositories.progressRepository.findWeakOrStudiedProgress(
+      user.id,
+      150
+    ),
+    container.supabase
+      .from('user_card_progress')
+      .select('card_id')
+      .eq('user_id', user.id)
+      .eq('status', 'mastered'),
+    container.useCases.getWrongAnswersReview.execute(user.id, 40),
+    container.repositories.cardRepository.findDistractorPool({ limit: 180 }),
+  ]);
+
+  const masteredCardIds = (masteredRowsRes.data ?? [])
+    .map((row) => row.card_id)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0);
 
   const rawName =
     profileRes.data?.full_name ||
@@ -137,6 +154,7 @@ export async function loadTargetRangeLobbyData(options?: {
       );
       preloadedDeck = {
         id: foundDeck.id,
+        slug: foundDeck.slug,
         title: foundDeck.title,
         cards: deckCards,
       };
@@ -147,6 +165,7 @@ export async function loadTargetRangeLobbyData(options?: {
     .filter((deck) => deck.cardsCount > 0)
     .map((deck) => ({
       id: deck.id,
+      slug: deck.slug,
       title: deck.title,
       cefrLevel: deck.cefrLevel,
       topic: deck.topic,
@@ -158,6 +177,7 @@ export async function loadTargetRangeLobbyData(options?: {
     userDisplayName,
     dueCards: dueCardsRaw,
     weakCards: Array.from(weakMap.values()),
+    masteredCardIds,
     allDecks,
     distractorPool,
     preloadedDeck,

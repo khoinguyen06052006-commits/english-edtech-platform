@@ -3,6 +3,7 @@ import { Card, PartOfSpeech } from '@/core/entities/flashcard.entity';
 export const QUESTION_TIME_LIMIT = 45;
 export const BASE_SCORE = 100;
 export const TIMEOUT_REVEAL_MS = 1500;
+export const MAX_QUESTIONS_PER_ROUND = 50;
 
 export type TargetRangeMode = 'en_to_vi' | 'vi_listen_to_en';
 
@@ -266,12 +267,14 @@ export interface BuildTargetRangeQuestionsInput {
   distractorPool?: Card[];
   mode: TargetRangeMode;
   count?: number;
+  masteredCardIds?: string[];
   rng?: () => number;
 }
 
 /**
  * Generates shooting range questions from Flashcard data.
- * Each round includes 4 distinct targets, prioritizing distractors from the same deck / part of speech.
+ * Caps each round at MAX_QUESTIONS_PER_ROUND (50), prioritizes unmastered cards when sampling,
+ * and includes 4 distinct targets per round.
  */
 export function buildTargetRangeQuestions(
   input: BuildTargetRangeQuestionsInput
@@ -280,15 +283,36 @@ export function buildTargetRangeQuestions(
   const uniquePrimaryCards = deduplicateCards(input.cards);
   if (uniquePrimaryCards.length === 0) return [];
 
-  const desiredCount =
+  const requestedCount =
     input.count && input.count > 0
-      ? Math.min(input.count, uniquePrimaryCards.length)
-      : uniquePrimaryCards.length;
+      ? Math.min(input.count, MAX_QUESTIONS_PER_ROUND)
+      : MAX_QUESTIONS_PER_ROUND;
+  const desiredCount = Math.min(requestedCount, uniquePrimaryCards.length);
 
-  const selectedCards = shuffleArray(uniquePrimaryCards, rng).slice(
-    0,
-    desiredCount
-  );
+  let selectedCards: Card[];
+  if (input.masteredCardIds && input.masteredCardIds.length > 0) {
+    const masteredSet = new Set(input.masteredCardIds);
+    const unmastered: Card[] = [];
+    const mastered: Card[] = [];
+    for (let i = 0; i < uniquePrimaryCards.length; i += 1) {
+      const card = uniquePrimaryCards[i];
+      if (masteredSet.has(card.id)) {
+        mastered.push(card);
+      } else {
+        unmastered.push(card);
+      }
+    }
+    const prioritizedPool = [
+      ...shuffleArray(unmastered, rng),
+      ...shuffleArray(mastered, rng),
+    ];
+    selectedCards = shuffleArray(prioritizedPool.slice(0, desiredCount), rng);
+  } else {
+    selectedCards = shuffleArray(uniquePrimaryCards, rng).slice(
+      0,
+      desiredCount
+    );
+  }
   const candidatePool = deduplicateCards([
     ...uniquePrimaryCards,
     ...(input.distractorPool ?? []),

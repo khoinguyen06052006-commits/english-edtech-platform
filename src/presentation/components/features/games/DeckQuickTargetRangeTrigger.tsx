@@ -78,8 +78,14 @@ export function DeckQuickTargetRangeTrigger({
                   { id: 15, label: '15 câu', sub: 'Tiêu chuẩn' },
                   {
                     id: 'all',
-                    label: 'Tất cả thẻ',
-                    sub: `${cardsCount} từ trong bộ`,
+                    label:
+                      cardsCount > 50
+                        ? 'Tối đa (50 câu)'
+                        : `Tất cả (${cardsCount} câu)`,
+                    sub:
+                      cardsCount > 50
+                        ? 'Giới hạn an toàn 50/ván'
+                        : `${cardsCount} từ trong bộ`,
                   },
                 ] as const
               ).map((opt) => {
@@ -118,7 +124,7 @@ export function DeckQuickTargetRangeTrigger({
                 onClick={() => setMode('en_to_vi')}
                 className={`rounded-2xl border-2 p-3 text-left transition ${
                   mode === 'en_to_vi'
-                    ? 'border-indigo-500 bg-indigo-50/80'
+                    ? 'border-orange-500 bg-orange-50/80 ring-2 ring-orange-500/20'
                     : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
@@ -135,7 +141,7 @@ export function DeckQuickTargetRangeTrigger({
                 onClick={() => setMode('vi_listen_to_en')}
                 className={`rounded-2xl border-2 p-3 text-left transition ${
                   mode === 'vi_listen_to_en'
-                    ? 'border-indigo-500 bg-indigo-50/80'
+                    ? 'border-orange-500 bg-orange-50/80 ring-2 ring-orange-500/20'
                     : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >

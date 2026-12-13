@@ -23,6 +23,7 @@ import {
 import { Card, DeckLevel } from '@/core/entities/flashcard.entity';
 import {
   BASE_SCORE,
+  MAX_QUESTIONS_PER_ROUND,
   QUESTION_TIME_LIMIT,
   TIMEOUT_REVEAL_MS,
   TargetRangeMode,
@@ -44,6 +45,7 @@ import {
   fetchTargetRangeCardsAction,
   recordTargetRangeSessionAction,
 } from '@/presentation/actions/game.actions';
+import { DeckSearchCombobox } from '@/presentation/components/features/games/DeckSearchCombobox';
 import { TargetRangeAudioBar } from '@/presentation/components/features/games/TargetRangeAudioBar';
 import {
   TargetObjectIllustration,
@@ -56,6 +58,7 @@ import { getMemeForQuizScore } from '@/shared/constants/english-memes';
 
 export interface TargetRangeDeckSummary {
   id: string;
+  slug: string;
   title: string;
   cefrLevel?: string | null;
   topic?: string | null;
@@ -67,10 +70,12 @@ export interface VocabTargetRangeGameProps {
   userDisplayName: string;
   dueCards: Card[];
   weakCards: Card[];
+  masteredCardIds?: string[];
   allDecks: TargetRangeDeckSummary[];
   distractorPool: Card[];
   preloadedDeck?: {
     id: string;
+    slug: string;
     title: string;
     cards: Card[];
   } | null;
@@ -112,6 +117,46 @@ const CUSTOM_CROSSHAIR_CURSOR =
 
 const CEFR_LEVELS: DeckLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
+const STICKY_PREFS_STORAGE_KEY = 'linguacore_target_range_prefs';
+
+const ACTIVE_CORAL_CLASSES =
+  'border-orange-500 bg-orange-50/80 ring-2 ring-orange-500/20 text-orange-950 dark:border-orange-400 dark:bg-orange-950/40 dark:text-orange-100';
+
+const INACTIVE_CARD_CLASSES =
+  'border-slate-200 bg-white/80 text-slate-900 hover:border-orange-300 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100 dark:hover:border-orange-400/70';
+
+const DISABLED_SOURCE_CLASSES =
+  'opacity-60 cursor-not-allowed border-slate-200 bg-slate-50/70 text-slate-500 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-400';
+
+interface StickyTargetRangePrefs {
+  sourceType: SourceType;
+  selectedDeckSlug: string;
+  selectedLevel: DeckLevel;
+  questionCount: number | 'all';
+  gameMode: TargetRangeMode;
+}
+
+function isEditableElementFocused(target: EventTarget | null): boolean {
+  const candidates = [
+    target as HTMLElement | null,
+    typeof document !== 'undefined'
+      ? (document.activeElement as HTMLElement | null)
+      : null,
+  ];
+  for (let i = 0; i < candidates.length; i += 1) {
+    const el = candidates[i];
+    if (!el) continue;
+    const tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+      return true;
+    }
+    if (el.isContentEditable) {
+      return true;
+    }
+  }
+  return false;
+}
+
 const PART_OF_SPEECH_SHORT_VI: Record<string, string> = {
   noun: 'n.',
   verb: 'v.',
@@ -140,6 +185,7 @@ export function VocabTargetRangeGame({
   userDisplayName,
   dueCards,
   weakCards,
+  masteredCardIds = [],
   allDecks,
   distractorPool,
   preloadedDeck = null,
@@ -157,12 +203,12 @@ export function VocabTargetRangeGame({
     rate: 0.92,
   });
 
-  // Lobby configuration state
+  // Lobby configuration state: pick first valid non-empty source by default
   const defaultSource: SourceType = preloadedDeck
     ? 'deck'
-    : dueCards.length >= 4
+    : dueCards.length > 0
     ? 'due'
-    : weakCards.length >= 4
+    : weakCards.length > 0
     ? 'weak'
     : 'deck';
 
@@ -175,15 +221,20 @@ export function VocabTargetRangeGame({
   const [questionCountChoice, setQuestionCountChoice] = useState<number | 'all'>(
     initialCount
   );
+  const [stickyPrefsReady, setStickyPrefsReady] = useState(false);
+  const [isComboboxOpen, setIsComboboxOpen] = useState(false);
   const [isLoadingSource, setIsLoadingSource] = useState(false);
   const [sourceError, setSourceError] = useState<string | null>(null);
 
-  // Adaptive BGM, SFX & High Score
+  // Adaptive BGM, SFX & High Scores
   const [audioPrefs, setAudioPrefs] = useState<TargetRangeAudioPreferences>(
     DEFAULT_AUDIO_PREFERENCES
   );
   const [audioPrefsLoaded, setAudioPrefsLoaded] = useState(false);
   const [bestScore, setBestScore] = useState<number>(0);
+  const [highScoresByKey, setHighScoresByKey] = useState<Record<string, number>>(
+    {}
+  );
   const [isNewBest, setIsNewBest] = useState(false);
 
   // Active game state
@@ -217,25 +268,182 @@ export function VocabTargetRangeGame({
   const tracerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionSavedRef = useRef(false);
   const autoStartedRef = useRef(false);
+  const activeRoundScoreKeyRef = useRef<string | null>(null);
 
   const highScoreKey = `linguacore_target_range_best_${userId}`;
+  const highScoresMapKey = `linguacore_target_range_highscores_${userId}`;
 
   useEffect(() => {
     setAudioPrefs(loadAudioPreferences());
     setAudioPrefsLoaded(true);
 
     try {
-      const stored = window.localStorage.getItem(highScoreKey);
-      if (stored) {
-        const parsed = Number.parseInt(stored, 10);
+      const storedBest = window.localStorage.getItem(highScoreKey);
+      if (storedBest) {
+        const parsed = Number.parseInt(storedBest, 10);
         if (Number.isFinite(parsed) && parsed > 0) {
           setBestScore(parsed);
         }
       }
+
+      const storedMapRaw = window.localStorage.getItem(highScoresMapKey);
+      if (storedMapRaw) {
+        const parsedMap = JSON.parse(storedMapRaw) as Record<string, number>;
+        if (parsedMap && typeof parsedMap === 'object') {
+          setHighScoresByKey(parsedMap);
+        }
+      }
+
+      // Restore sticky preferences unless opened via explicit ?deckId= link
+      if (!preloadedDeck) {
+        const rawPrefs = window.localStorage.getItem(STICKY_PREFS_STORAGE_KEY);
+        if (rawPrefs) {
+          const saved = JSON.parse(rawPrefs) as Partial<StickyTargetRangePrefs>;
+          let resolvedSource: SourceType | null = null;
+
+          if (saved.sourceType === 'due' && dueCards.length > 0) {
+            resolvedSource = 'due';
+          } else if (saved.sourceType === 'weak' && weakCards.length > 0) {
+            resolvedSource = 'weak';
+          } else if (saved.sourceType === 'deck') {
+            const matched = allDecks.find(
+              (d) => d.slug === saved.selectedDeckSlug
+            );
+            if (matched) {
+              resolvedSource = 'deck';
+              setSelectedDeckId(matched.id);
+            }
+          } else if (saved.sourceType === 'level' && saved.selectedLevel) {
+            const hasLevelDecks = allDecks.some(
+              (d) => (d.cefrLevel ?? 'A1').toUpperCase() === saved.selectedLevel
+            );
+            if (hasLevelDecks) {
+              resolvedSource = 'level';
+              setSelectedLevel(saved.selectedLevel);
+            }
+          }
+
+          if (resolvedSource) {
+            setSourceType(resolvedSource);
+          } else {
+            const firstValid: SourceType =
+              dueCards.length > 0
+                ? 'due'
+                : weakCards.length > 0
+                ? 'weak'
+                : 'deck';
+            setSourceType(firstValid);
+          }
+
+          if (
+            saved.selectedDeckSlug &&
+            (!saved.sourceType || saved.sourceType !== 'deck')
+          ) {
+            const matched = allDecks.find(
+              (d) => d.slug === saved.selectedDeckSlug
+            );
+            if (matched) {
+              setSelectedDeckId(matched.id);
+            }
+          }
+
+          if (
+            saved.questionCount === 'all' ||
+            saved.questionCount === 10 ||
+            saved.questionCount === 15 ||
+            saved.questionCount === 20
+          ) {
+            setQuestionCountChoice(saved.questionCount);
+          }
+
+          if (
+            saved.gameMode === 'en_to_vi' ||
+            saved.gameMode === 'vi_listen_to_en'
+          ) {
+            setMode(saved.gameMode);
+          }
+        }
+      }
     } catch {
       // Ignore storage access errors
+    } finally {
+      setStickyPrefsReady(true);
     }
-  }, [highScoreKey]);
+  }, [
+    highScoreKey,
+    highScoresMapKey,
+    preloadedDeck,
+    dueCards.length,
+    weakCards.length,
+    allDecks,
+  ]);
+
+  const selectedDeckMeta = useMemo(() => {
+    if (preloadedDeck && preloadedDeck.id === selectedDeckId) {
+      return {
+        id: preloadedDeck.id,
+        slug: preloadedDeck.slug,
+        title: preloadedDeck.title,
+        cardsCount: preloadedDeck.cards.length,
+      };
+    }
+    return allDecks.find((d) => d.id === selectedDeckId) ?? null;
+  }, [allDecks, selectedDeckId, preloadedDeck]);
+
+  const levelCardsCount = useMemo(
+    () =>
+      allDecks
+        .filter((d) => (d.cefrLevel ?? 'A1').toUpperCase() === selectedLevel)
+        .reduce((sum, d) => sum + d.cardsCount, 0),
+    [allDecks, selectedLevel]
+  );
+
+  const availableCount = useMemo(() => {
+    if (sourceType === 'due') return dueCards.length;
+    if (sourceType === 'weak') return weakCards.length;
+    if (sourceType === 'deck') return selectedDeckMeta?.cardsCount ?? 0;
+    return levelCardsCount;
+  }, [sourceType, dueCards.length, weakCards.length, selectedDeckMeta, levelCardsCount]);
+
+  const activeSourceScoreKey = useMemo(() => {
+    if (sourceType === 'due') return 'source:due';
+    if (sourceType === 'weak') return 'source:weak';
+    if (sourceType === 'deck') {
+      return selectedDeckMeta ? `deck:${selectedDeckMeta.slug}` : 'source:deck';
+    }
+    return `level:${selectedLevel}`;
+  }, [sourceType, selectedDeckMeta, selectedLevel]);
+
+  const activeSourceHighScore = highScoresByKey[activeSourceScoreKey] ?? 0;
+
+  // Persist sticky preferences on any Lobby option change
+  useEffect(() => {
+    if (!stickyPrefsReady || preloadedDeck || autoStart) return;
+    try {
+      const payload: StickyTargetRangePrefs = {
+        sourceType,
+        selectedDeckSlug: selectedDeckMeta?.slug ?? '',
+        selectedLevel,
+        questionCount: questionCountChoice,
+        gameMode: mode,
+      };
+      window.localStorage.setItem(
+        STICKY_PREFS_STORAGE_KEY,
+        JSON.stringify(payload)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    stickyPrefsReady,
+    preloadedDeck,
+    autoStart,
+    sourceType,
+    selectedDeckMeta?.slug,
+    selectedLevel,
+    questionCountChoice,
+    mode,
+  ]);
 
   const updateAudioPrefs = useCallback(
     (
@@ -399,16 +607,20 @@ export function VocabTargetRangeGame({
       cardsToPlay: Card[],
       title: string,
       selectedMode: TargetRangeMode,
-      countChoice: number | 'all'
+      countChoice: number | 'all',
+      scoreKey: string | null = null
     ) => {
       targetRangeAudio.unlock();
       clearTimers();
-      const count = countChoice === 'all' ? cardsToPlay.length : countChoice;
+      const rawCount =
+        countChoice === 'all' ? cardsToPlay.length : countChoice;
+      const cappedCount = Math.min(rawCount, MAX_QUESTIONS_PER_ROUND);
       const built = buildTargetRangeQuestions({
         cards: cardsToPlay,
         distractorPool,
         mode: selectedMode,
-        count,
+        count: cappedCount,
+        masteredCardIds,
       });
 
       if (built.length === 0) {
@@ -416,6 +628,7 @@ export function VocabTargetRangeGame({
         return;
       }
 
+      activeRoundScoreKeyRef.current = scoreKey;
       setSourceError(null);
       setRoundTitle(title);
       setQuestions(built);
@@ -453,7 +666,8 @@ export function VocabTargetRangeGame({
         preloadedDeck.cards,
         preloadedDeck.title,
         initialMode,
-        initialCount
+        initialCount,
+        `deck:${preloadedDeck.slug}`
       );
     }
   }, [
@@ -468,10 +682,15 @@ export function VocabTargetRangeGame({
     targetRangeAudio.unlock();
     setSourceError(null);
 
+    if (availableCount === 0) {
+      setSourceError('Nguồn từ vựng này hiện có 0 từ. Hãy chọn nguồn khác!');
+      return;
+    }
+
     if (sourceType === 'due') {
       if (dueCards.length === 0) {
         setSourceError(
-          'Bạn chưa có từ nào đến hạn ôn hôm nay. Hãy chọn bộ thẻ hoặc cấp độ bên dưới!'
+          'Bạn chưa có từ nào đến hạn ôn hôm nay. Hãy học thêm thẻ mới hoặc chọn theo bộ thẻ!'
         );
         return;
       }
@@ -479,7 +698,8 @@ export function VocabTargetRangeGame({
         dueCards,
         'Ôn từ đến hạn hôm nay',
         mode,
-        questionCountChoice
+        questionCountChoice,
+        'source:due'
       );
       return;
     }
@@ -495,7 +715,8 @@ export function VocabTargetRangeGame({
         weakCards,
         'Bắn hạ các từ hay sai',
         mode,
-        questionCountChoice
+        questionCountChoice,
+        'source:weak'
       );
       return;
     }
@@ -506,7 +727,8 @@ export function VocabTargetRangeGame({
           preloadedDeck.cards,
           preloadedDeck.title,
           mode,
-          questionCountChoice
+          questionCountChoice,
+          `deck:${preloadedDeck.slug}`
         );
         return;
       }
@@ -531,7 +753,8 @@ export function VocabTargetRangeGame({
         res.cards,
         deckMeta?.title ?? 'Bộ thẻ đã chọn',
         mode,
-        questionCountChoice
+        questionCountChoice,
+        deckMeta ? `deck:${deckMeta.slug}` : 'source:deck'
       );
       return;
     }
@@ -555,7 +778,8 @@ export function VocabTargetRangeGame({
       res.cards,
       `Tổng hợp trình độ ${selectedLevel}`,
       mode,
-      questionCountChoice
+      questionCountChoice,
+      `level:${selectedLevel}`
     );
   };
 
@@ -579,6 +803,25 @@ export function VocabTargetRangeGame({
         } catch {
           // Ignore storage error
         }
+      }
+
+      // Persist per-deck / per-source personal high score
+      const roundScoreKey = activeRoundScoreKeyRef.current;
+      if (roundScoreKey && finalScore > 0) {
+        setHighScoresByKey((prev) => {
+          const prevForSource = prev[roundScoreKey] ?? 0;
+          if (finalScore <= prevForSource) return prev;
+          const nextMap = { ...prev, [roundScoreKey]: finalScore };
+          try {
+            window.localStorage.setItem(
+              highScoresMapKey,
+              JSON.stringify(nextMap)
+            );
+          } catch {
+            // Ignore storage errors
+          }
+          return nextMap;
+        });
       }
 
       const accuracyPercent =
@@ -808,14 +1051,12 @@ export function VocabTargetRangeGame({
     ]
   );
 
-  // Keyboard shortcuts: 1-4 to shoot, R to replay audio, M to mute/unmute BGM
+  // Keyboard shortcuts: strictly active ONLY during 'playing', blocked while typing or Combobox open
   useEffect(() => {
+    if (stage !== 'playing' || !currentQuestion) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLTextAreaElement ||
-        event.target instanceof HTMLSelectElement
-      ) {
+      if (isComboboxOpen || isEditableElementFocused(event.target)) {
         return;
       }
 
@@ -824,8 +1065,6 @@ export function VocabTargetRangeGame({
         handleToggleBgm();
         return;
       }
-
-      if (stage !== 'playing' || !currentQuestion) return;
 
       if (event.key >= '1' && event.key <= '4') {
         const index = Number.parseInt(event.key, 10) - 1;
@@ -842,7 +1081,14 @@ export function VocabTargetRangeGame({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stage, currentQuestion, handleShootOption, speakWithDucking, handleToggleBgm]);
+  }, [
+    stage,
+    currentQuestion,
+    isComboboxOpen,
+    handleShootOption,
+    speakWithDucking,
+    handleToggleBgm,
+  ]);
 
   const uniqueMissedCards = useMemo(() => {
     const map = new Map<string, Card>();
@@ -870,12 +1116,11 @@ export function VocabTargetRangeGame({
                 VOCAB TARGET RANGE • MINI-GAME TỪ VỰNG
               </div>
               <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Bắn Mục Tiêu Từ Vựng
+                🎯 Bắn Mục Tiêu Từ Vựng
               </h1>
               <p className="max-w-2xl text-sm text-sky-100 sm:text-base">
-                Chào {userDisplayName}, chọn nguồn từ vựng và chế độ ngắm bắn ngay
-                dưới đây. Giữ chuỗi bắn trúng để nhân thưởng lên tới +75%, và
-                săn Rương Kho Báu 2X điểm ở câu cuối cùng!
+                Chào {userDisplayName} — Ngắm chuẩn nghĩa từ vựng, giữ chuỗi
+                Combo và săn Rương Kho Báu 2X ở câu cuối!
               </p>
             </div>
 
@@ -910,7 +1155,7 @@ export function VocabTargetRangeGame({
             </div>
             <div>
               <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                45 giây mỗi mục tiêu
+                45 giây / câu hỏi
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Hỗ trợ bấm chuột, chạm tay hoặc phím 1–4
@@ -949,149 +1194,202 @@ export function VocabTargetRangeGame({
         <div className="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-lg backdrop-blur-md dark:border-white/10 dark:bg-slate-900/80 space-y-6">
           {/* 1. Card Source Picker */}
           <div className="space-y-3">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
-              <Layers className="h-4 w-4 text-sky-600" />
-              1. Chọn nguồn từ vựng mục tiêu
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
+                <Layers className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                1. Chọn nguồn từ vựng mục tiêu
+              </h2>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-800 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                🏆 Kỷ lục của tôi: {activeSourceHighScore.toLocaleString('vi-VN')} điểm
+              </span>
+            </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <button
-                type="button"
-                onClick={() => setSourceType('due')}
-                className={`rounded-2xl border p-4 text-left transition-all ${
-                  sourceType === 'due'
-                    ? 'border-emerald-500 bg-emerald-50/90 ring-2 ring-emerald-500/20 dark:bg-emerald-950/40'
-                    : 'border-slate-200 hover:border-emerald-300 dark:border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Từ đến hạn hôm nay
-                  </span>
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-900/70 dark:text-emerald-300">
-                    {dueCards.length} từ
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Lấy tự động theo lịch ôn tập SM-2
-                </p>
-              </button>
+              {/* Due Today Source Card */}
+              {(() => {
+                const isDueEmpty = dueCards.length === 0;
+                const isDueActive = !isDueEmpty && sourceType === 'due';
+                return (
+                  <button
+                    type="button"
+                    disabled={isDueEmpty}
+                    onClick={() => setSourceType('due')}
+                    className={`rounded-2xl border p-4 text-left transition-all ${
+                      isDueEmpty
+                        ? DISABLED_SOURCE_CLASSES
+                        : isDueActive
+                        ? ACTIVE_CORAL_CLASSES
+                        : INACTIVE_CARD_CLASSES
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold">
+                        Từ đến hạn hôm nay
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                          isDueEmpty
+                            ? 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                            : 'bg-orange-100 text-orange-800 dark:bg-orange-900/60 dark:text-orange-200'
+                        }`}
+                      >
+                        {dueCards.length} từ
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs opacity-80">
+                      {isDueEmpty
+                        ? 'Học thêm thẻ mới để mở khóa'
+                        : 'Lấy tự động theo lịch ôn tập thông minh'}
+                    </p>
+                  </button>
+                );
+              })()}
 
-              <button
-                type="button"
-                onClick={() => setSourceType('weak')}
-                className={`rounded-2xl border p-4 text-left transition-all ${
-                  sourceType === 'weak'
-                    ? 'border-rose-500 bg-rose-50/90 ring-2 ring-rose-500/20 dark:bg-rose-950/40'
-                    : 'border-slate-200 hover:border-rose-300 dark:border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Từ hay làm sai
-                  </span>
-                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700 dark:bg-rose-900/70 dark:text-rose-300">
-                    {weakCards.length} từ
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Bắn hạ các từ dễ quên & câu làm sai
-                </p>
-              </button>
+              {/* Weak / Mistake Source Card */}
+              {(() => {
+                const isWeakEmpty = weakCards.length === 0;
+                const isWeakActive = !isWeakEmpty && sourceType === 'weak';
+                return (
+                  <button
+                    type="button"
+                    disabled={isWeakEmpty}
+                    onClick={() => setSourceType('weak')}
+                    className={`rounded-2xl border p-4 text-left transition-all ${
+                      isWeakEmpty
+                        ? DISABLED_SOURCE_CLASSES
+                        : isWeakActive
+                        ? ACTIVE_CORAL_CLASSES
+                        : INACTIVE_CARD_CLASSES
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold">
+                        Từ hay làm sai
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                          isWeakEmpty
+                            ? 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                            : 'bg-orange-100 text-orange-800 dark:bg-orange-900/60 dark:text-orange-200'
+                        }`}
+                      >
+                        {weakCards.length} từ
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs opacity-80">
+                      {isWeakEmpty
+                        ? 'Chưa có lỗi sai cần ôn'
+                        : 'Bắn hạ các từ dễ quên & câu làm sai'}
+                    </p>
+                  </button>
+                );
+              })()}
 
+              {/* Deck Combobox Source Card */}
               <button
                 type="button"
+                disabled={allDecks.length === 0 && !preloadedDeck}
                 onClick={() => setSourceType('deck')}
                 className={`rounded-2xl border p-4 text-left transition-all ${
-                  sourceType === 'deck'
-                    ? 'border-sky-500 bg-sky-50/90 ring-2 ring-sky-500/20 dark:bg-sky-950/40'
-                    : 'border-slate-200 hover:border-sky-300 dark:border-slate-700'
+                  allDecks.length === 0 && !preloadedDeck
+                    ? DISABLED_SOURCE_CLASSES
+                    : sourceType === 'deck'
+                    ? ACTIVE_CORAL_CLASSES
+                    : INACTIVE_CARD_CLASSES
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Theo bộ thẻ chủ đề
-                  </span>
-                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-700 dark:bg-sky-900/70 dark:text-sky-300">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold">Theo bộ thẻ chủ đề</span>
+                  <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-800 dark:bg-orange-900/60 dark:text-orange-200">
                     {allDecks.length} bộ
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Chọn 1 trong các bộ Flashcard có sẵn
+                <p className="mt-1 text-xs opacity-80">
+                  Tìm &amp; chọn trong {allDecks.length} bộ Flashcard
                 </p>
               </button>
 
+              {/* CEFR Level Source Card */}
               <button
                 type="button"
                 onClick={() => setSourceType('level')}
                 className={`rounded-2xl border p-4 text-left transition-all ${
                   sourceType === 'level'
-                    ? 'border-violet-500 bg-violet-50/90 ring-2 ring-violet-500/20 dark:bg-violet-950/40'
-                    : 'border-slate-200 hover:border-violet-300 dark:border-slate-700'
+                    ? ACTIVE_CORAL_CLASSES
+                    : INACTIVE_CARD_CLASSES
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Theo cấp độ A1–C2
-                  </span>
-                  <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700 dark:bg-violet-900/70 dark:text-violet-300">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold">Theo cấp độ A1–C2</span>
+                  <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-800 dark:bg-orange-900/60 dark:text-orange-200">
                     {selectedLevel}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs opacity-80">
                   Trộn ngẫu nhiên từ vựng chuẩn CEFR
                 </p>
               </button>
             </div>
 
-            {/* Sub-selector for Deck or Level */}
+            {/* Sub-selector for Searchable Deck Combobox or CEFR Level */}
             {sourceType === 'deck' && (
-              <div className="rounded-2xl border border-sky-200/80 bg-sky-50/50 p-4 dark:border-sky-900/60 dark:bg-sky-950/20">
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Chọn bộ Flashcard muốn bắn mục tiêu:
-                </label>
-                <select
-                  value={selectedDeckId}
-                  onChange={(e) => setSelectedDeckId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                >
-                  {allDecks.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      [{d.cefrLevel ?? 'A1'}] {d.title} ({d.cardsCount} từ)
-                    </option>
-                  ))}
-                </select>
+              <div className="rounded-2xl border border-orange-200/80 bg-orange-50/40 p-4 dark:border-orange-900/50 dark:bg-orange-950/20">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Chọn bộ Flashcard muốn bắn mục tiêu:
+                  </label>
+                  {selectedDeckMeta && (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300">
+                      <Trophy className="h-3.5 w-3.5" />
+                      🏆 Kỷ lục bộ này: {activeSourceHighScore.toLocaleString('vi-VN')} điểm
+                    </span>
+                  )}
+                </div>
+                <DeckSearchCombobox
+                  decks={allDecks}
+                  selectedDeckId={selectedDeckId}
+                  onSelectDeck={(deck) => setSelectedDeckId(deck.id)}
+                  highScoresByKey={highScoresByKey}
+                  onOpenChange={setIsComboboxOpen}
+                />
               </div>
             )}
 
             {sourceType === 'level' && (
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-violet-200/80 bg-violet-50/50 p-4 dark:border-violet-900/60 dark:bg-violet-950/20">
-                <span className="mr-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Cấp độ CEFR:
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-orange-200/80 bg-orange-50/40 p-4 dark:border-orange-900/50 dark:bg-orange-950/20">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Cấp độ CEFR:
+                  </span>
+                  {CEFR_LEVELS.map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setSelectedLevel(lvl)}
+                      className={`rounded-xl border px-3.5 py-1.5 text-xs font-bold transition-all ${
+                        selectedLevel === lvl
+                          ? ACTIVE_CORAL_CLASSES
+                          : INACTIVE_CARD_CLASSES
+                      }`}
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  {levelCardsCount.toLocaleString('vi-VN')} từ khả dụng
                 </span>
-                {CEFR_LEVELS.map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => setSelectedLevel(lvl)}
-                    className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
-                      selectedLevel === lvl
-                        ? 'bg-violet-600 text-white shadow-sm'
-                        : 'bg-white text-slate-700 hover:bg-violet-100 dark:bg-slate-800 dark:text-slate-200'
-                    }`}
-                  >
-                    {lvl}
-                  </button>
-                ))}
               </div>
             )}
           </div>
 
-          {/* 2. Mode & Count Picker */}
+          {/* 2. Mode & Count Picker (Unified Orange / Coral Palette) */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="space-y-2.5">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
-                <Target className="h-4 w-4 text-rose-500" />
+                <Target className="h-4 w-4 text-orange-500" />
                 2. Chế độ chơi
               </h2>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1100,15 +1398,13 @@ export function VocabTargetRangeGame({
                   onClick={() => setMode('en_to_vi')}
                   className={`rounded-2xl border p-3.5 text-left transition-all ${
                     mode === 'en_to_vi'
-                      ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/20 dark:bg-indigo-950/40'
-                      : 'border-slate-200 hover:border-indigo-300 dark:border-slate-700'
+                      ? ACTIVE_CORAL_CLASSES
+                      : INACTIVE_CARD_CLASSES
                   }`}
                 >
-                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Anh → Việt
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Nhìn từ tiếng Anh & IPA, bắn nghĩa Việt đúng
+                  <p className="text-sm font-bold">Anh → Việt</p>
+                  <p className="mt-0.5 text-xs opacity-80">
+                    Nhìn từ tiếng Anh &amp; IPA, bắn nghĩa Việt đúng
                   </p>
                 </button>
                 <button
@@ -1116,15 +1412,13 @@ export function VocabTargetRangeGame({
                   onClick={() => setMode('vi_listen_to_en')}
                   className={`rounded-2xl border p-3.5 text-left transition-all ${
                     mode === 'vi_listen_to_en'
-                      ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/20 dark:bg-indigo-950/40'
-                      : 'border-slate-200 hover:border-indigo-300 dark:border-slate-700'
+                      ? ACTIVE_CORAL_CLASSES
+                      : INACTIVE_CARD_CLASSES
                   }`}
                 >
-                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Việt / Nghe → Anh
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Nghe phát âm & nghĩa Việt, bắn đúng từ tiếng Anh
+                  <p className="text-sm font-bold">Việt / Nghe → Anh</p>
+                  <p className="mt-0.5 text-xs opacity-80">
+                    Nghe phát âm &amp; nghĩa Việt, bắn đúng từ tiếng Anh
                   </p>
                 </button>
               </div>
@@ -1132,28 +1426,39 @@ export function VocabTargetRangeGame({
 
             <div className="space-y-2.5">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
-                <Zap className="h-4 w-4 text-amber-500" />
+                <Zap className="h-4 w-4 text-orange-500" />
                 3. Số lượng mục tiêu mỗi ván
               </h2>
               <div className="flex flex-wrap gap-2.5">
-                {([10, 15, 20, 'all'] as const).map((cnt) => (
-                  <button
-                    key={String(cnt)}
-                    type="button"
-                    onClick={() => setQuestionCountChoice(cnt)}
-                    className={`rounded-xl border px-4 py-2.5 text-sm font-bold transition-all ${
-                      questionCountChoice === cnt
-                        ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-amber-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                    }`}
-                  >
-                    {cnt === 'all' ? 'Tất cả thẻ' : `${cnt} câu`}
-                  </button>
-                ))}
+                {([10, 15, 20, 'all'] as const).map((cnt) => {
+                  const isAllOverCap =
+                    cnt === 'all' && availableCount > MAX_QUESTIONS_PER_ROUND;
+                  const label =
+                    cnt === 'all'
+                      ? isAllOverCap
+                        ? `Tối đa (${MAX_QUESTIONS_PER_ROUND} câu)`
+                        : `Tất cả (${availableCount} câu)`
+                      : `${cnt} câu`;
+                  return (
+                    <button
+                      key={String(cnt)}
+                      type="button"
+                      onClick={() => setQuestionCountChoice(cnt)}
+                      className={`rounded-xl border px-4 py-2.5 text-sm font-bold transition-all ${
+                        questionCountChoice === cnt
+                          ? ACTIVE_CORAL_CLASSES
+                          : INACTIVE_CARD_CLASSES
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Mẹo: Tự động hạ nhỏ nhạc khi đọc từ vựng. Nhấn phím{' '}
-                <strong>M</strong> để bật/tắt nhanh nhạc nền.
+                {availableCount > MAX_QUESTIONS_PER_ROUND
+                  ? `Giới hạn an toàn tối đa ${MAX_QUESTIONS_PER_ROUND} câu/ván (ưu tiên các từ bạn chưa thuộc).`
+                  : 'Mẹo: Tự động hạ nhỏ nhạc khi đọc từ vựng. Trong trận nhấn 1–4 bắn, R nghe lại, M tắt/bật nhạc.'}
               </p>
             </div>
           </div>
@@ -1174,24 +1479,31 @@ export function VocabTargetRangeGame({
               </Link>
             </Button>
 
-            <Button
-              type="button"
-              onClick={handleStartFromLobby}
-              disabled={isLoadingSource}
-              className="h-12 rounded-2xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 px-6 text-base font-extrabold text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl"
-            >
-              {isLoadingSource ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Đang chuẩn bị bia ngắm...
-                </>
-              ) : (
-                <>
-                  <Crosshair className="h-5 w-5" />
-                  Bắt đầu bắn mục tiêu!
-                </>
+            <div className="flex flex-col items-end gap-1.5">
+              <Button
+                type="button"
+                onClick={handleStartFromLobby}
+                disabled={isLoadingSource || availableCount === 0}
+                className="h-12 rounded-2xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 px-6 text-base font-extrabold text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+              >
+                {isLoadingSource ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Đang chuẩn bị bia ngắm...
+                  </>
+                ) : (
+                  <>
+                    <Crosshair className="h-5 w-5" />
+                    Bắt đầu bắn mục tiêu!
+                  </>
+                )}
+              </Button>
+              {availableCount === 0 && (
+                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                  Nguồn hiện tại có 0 từ — hãy chọn nguồn có từ vựng để bắt đầu.
+                </p>
               )}
-            </Button>
+            </div>
           </div>
         </div>
       </div>

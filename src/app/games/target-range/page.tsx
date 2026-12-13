@@ -45,6 +45,7 @@ export default async function VocabTargetRangePage({
         userDisplayName={lobbyData.userDisplayName}
         dueCards={lobbyData.dueCards}
         weakCards={lobbyData.weakCards}
+        masteredCardIds={lobbyData.masteredCardIds}
         allDecks={lobbyData.allDecks}
         distractorPool={lobbyData.distractorPool}
         preloadedDeck={lobbyData.preloadedDeck}
