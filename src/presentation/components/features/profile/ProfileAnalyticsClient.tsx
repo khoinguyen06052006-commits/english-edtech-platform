@@ -1,0 +1,726 @@
+'use client';
+
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  AlertTriangle,
+  Award,
+  BarChart3,
+  BookOpen,
+  CheckCircle2,
+  Flame,
+  LogOut,
+  RotateCcw,
+  Save,
+  Settings,
+  Target,
+  User as UserIcon,
+} from 'lucide-react';
+import {
+  DailyStudyLog,
+  MasteryBreakdown,
+  ProfileTargetGoal,
+  UserProfile,
+} from '@/core/entities/profile.entity';
+import {
+  resetLearningProgressAction,
+  signOutAction,
+  updateProfileSettingsAction,
+} from '@/presentation/actions/profile.actions';
+import { Badge } from '@/presentation/components/ui/badge';
+import { Button } from '@/presentation/components/ui/button';
+import { Card } from '@/presentation/components/ui/card';
+import { Input } from '@/presentation/components/ui/input';
+import { Modal } from '@/presentation/components/ui/modal';
+import { Progress } from '@/presentation/components/ui/progress';
+import { Tabs, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
+import {
+  LOCAL_QUIZ_ATTEMPTS_STORAGE_KEY,
+  SAVED_MISTAKES_STORAGE_KEY,
+} from '@/shared/data/demo-learning-data';
+import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
+
+interface ProfileAnalyticsClientProps {
+  profile: UserProfile;
+  logs: DailyStudyLog[];
+  mastery: MasteryBreakdown;
+  todayDateStr: string;
+}
+
+const GOALS: ProfileTargetGoal[] = ['IELTS', 'TOEIC', 'Giao tiếp'];
+
+const COMMON_TIMEZONES = [
+  'Asia/Ho_Chi_Minh',
+  'Asia/Tokyo',
+  'Asia/Singapore',
+  'America/New_York',
+  'America/Los_Angeles',
+  'Europe/London',
+];
+
+function buildContinuousTimeline(
+  logs: DailyStudyLog[],
+  endDateStr: string,
+  daysCount: 7 | 30
+) {
+  const byDate = new Map(logs.map((l) => [l.studyDate, l]));
+  const [y, m, d] = endDateStr.split('-').map(Number);
+  const endUtc = new Date(Date.UTC(y!, (m ?? 1) - 1, d ?? 1));
+
+  const series: Array<{
+    date: string;
+    label: string;
+    cardsReviewed: number;
+    avgScore: number;
+    quizzesCompleted: number;
+  }> = [];
+
+  for (let offset = daysCount - 1; offset >= 0; offset--) {
+    const dt = new Date(endUtc);
+    dt.setUTCDate(dt.getUTCDate() - offset);
+    const iso = dt.toISOString().slice(0, 10);
+    const matched = byDate.get(iso);
+    const [, mm, dd] = iso.split('-');
+
+    series.push({
+      date: iso,
+      label: `${dd}/${mm}`,
+      cardsReviewed: matched?.cardsReviewed ?? 0,
+      avgScore: matched?.avgScore ?? 0,
+      quizzesCompleted: matched?.quizzesCompleted ?? 0,
+    });
+  }
+
+  return series;
+}
+
+export function ProfileAnalyticsClient({
+  profile,
+  logs,
+  mastery,
+  todayDateStr,
+}: ProfileAnalyticsClientProps) {
+  const router = useRouter();
+  const [chartRange, setChartRange] = useState<'7' | '30'>('7');
+  const [mounted, setMounted] = useState(false);
+
+  // Reset learning progress modal state
+  const { memesEnabled, setMemesEnabled } = useExperiencePreferences();
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const [resetFeedback, setResetFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  // Settings form state
+  const [fullName, setFullName] = useState(profile.fullName ?? '');
+  const [targetGoal, setTargetGoal] = useState<ProfileTargetGoal>(
+    profile.targetGoal
+  );
+  const [dailyWordGoal, setDailyWordGoal] = useState(
+    String(profile.dailyWordGoal)
+  );
+  const [timezone, setTimezone] = useState(profile.timezone);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const todayLog = logs.find((l) => l.studyDate === todayDateStr);
+  const todayCards = todayLog?.cardsReviewed ?? 0;
+  const activeGoalNumber = Math.max(1, Number(dailyWordGoal) || profile.dailyWordGoal);
+  const dailyGoalPercent = Math.min(
+    100,
+    Math.round((todayCards / activeGoalNumber) * 100)
+  );
+
+  const chartData = useMemo(
+    () =>
+      buildContinuousTimeline(
+        logs,
+        todayDateStr,
+        chartRange === '7' ? 7 : 30
+      ),
+    [chartRange, logs, todayDateStr]
+  );
+
+  const masteryTotal = Math.max(1, mastery.totalCount);
+  const newPct = Math.round((mastery.newCount / masteryTotal) * 100);
+  const reviewPct = Math.round((mastery.reviewCount / masteryTotal) * 100);
+  const masteredPct =
+    mastery.totalCount === 0
+      ? 0
+      : Math.max(0, 100 - newPct - reviewPct);
+
+  const handleResetProgress = async () => {
+    setIsResetting(true);
+    setResetFeedback(null);
+
+    const result = await resetLearningProgressAction();
+    setIsResetting(false);
+
+    if (!result.ok) {
+      setResetFeedback({ type: 'error', text: result.error });
+      return;
+    }
+
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(SAVED_MISTAKES_STORAGE_KEY);
+      window.localStorage.removeItem(LOCAL_QUIZ_ATTEMPTS_STORAGE_KEY);
+    }
+
+    setResetModalOpen(false);
+    setResetFeedback({
+      type: 'success',
+      text: 'Đã đặt lại toàn bộ tiến độ học tập về 0 thành công.',
+    });
+    router.refresh();
+  };
+
+  const handleSaveSettings = async (e: FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    setSaveMessage(null);
+
+    const parsedGoal = Math.max(1, Math.min(500, Number(dailyWordGoal) || 20));
+    const result = await updateProfileSettingsAction({
+      fullName,
+      targetGoal,
+      dailyWordGoal: parsedGoal,
+      timezone,
+    });
+
+    setIsSaving(false);
+
+    if (!result.ok) {
+      setSaveMessage({ type: 'error', text: result.error });
+      return;
+    }
+
+    setSaveMessage({
+      type: 'success',
+      text: 'Đã cập nhật hồ sơ & mục tiêu học tập thành công!',
+    });
+  };
+
+  return (
+    <div className="space-y-7">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+            <UserIcon className="h-7 w-7" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
+                {fullName || profile.email || 'Học viên LinguaCore'}
+              </h1>
+              <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50">
+                Mục tiêu: {targetGoal}
+              </Badge>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {profile.email} · Múi giờ: {timezone}
+            </p>
+          </div>
+        </div>
+
+        <form action={signOutAction}>
+          <Button type="submit" variant="outline" size="sm">
+            <LogOut className="h-4 w-4" />
+            Đăng xuất
+          </Button>
+        </form>
+      </div>
+
+      {/* 1. Streak & Daily Goal Row */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="flex flex-col justify-between p-6">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Chuỗi ngày học (Streak)
+              </span>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-4xl font-extrabold text-slate-900">
+                  {profile.currentStreak}
+                </span>
+                <span className="text-sm font-bold text-amber-600">
+                  ngày liên tiếp
+                </span>
+              </div>
+            </div>
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50">
+              <Flame className="h-7 w-7 fill-amber-500 text-amber-500" />
+            </span>
+          </div>
+
+          <div className="mt-5 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600">
+              <Award className="h-4 w-4 text-amber-500" />
+              Kỷ lục dài nhất
+            </span>
+            <span className="font-extrabold text-slate-900">
+              {profile.longestStreak} ngày
+            </span>
+          </div>
+        </Card>
+
+        <Card className="flex flex-col justify-between p-6">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Mục tiêu hôm nay ({todayDateStr})
+              </span>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-4xl font-extrabold text-slate-900">
+                  {todayCards}
+                </span>
+                <span className="text-sm font-semibold text-slate-500">
+                  / {activeGoalNumber} từ ({dailyGoalPercent}%)
+                </span>
+              </div>
+            </div>
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-600">
+              <Target className="h-6 w-6" />
+            </span>
+          </div>
+
+          <div className="mt-5 space-y-2">
+            <Progress value={dailyGoalPercent} className="h-3.5" />
+            <p className="text-xs text-slate-500">
+              {todayCards >= activeGoalNumber
+                ? 'Tuyệt vời! Bạn đã hoàn thành mục tiêu hôm nay.'
+                : `Còn ${activeGoalNumber - todayCards} từ nữa để đạt mục tiêu ngày.`}
+            </p>
+          </div>
+        </Card>
+      </div>
+
+      {/* 2. Progress Chart (Recharts 7d / 30d) */}
+      <Card className="space-y-5 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <BarChart3 className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">
+                Biểu đồ tiến độ ôn tập &amp; điểm bài test
+              </h2>
+              <p className="text-xs text-slate-500">
+                Theo dõi số thẻ đã ôn (cột) và điểm trung bình bài test (đường)
+              </p>
+            </div>
+          </div>
+
+          <Tabs
+            value={chartRange}
+            onValueChange={(v) => setChartRange(v as '7' | '30')}
+          >
+            <TabsList>
+              <TabsTrigger value="7">7 ngày</TabsTrigger>
+              <TabsTrigger value="30">30 ngày</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+
+        <div className="h-72 w-full">
+          {mounted ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart
+                data={chartData}
+                margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  axisLine={{ stroke: '#CBD5E1' }}
+                />
+                <YAxis
+                  yAxisId="left"
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: '#64748B' }}
+                />
+                <YAxis
+                  yAxisId="right"
+                  orientation="right"
+                  domain={[0, 100]}
+                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  unit="%"
+                />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: '14px',
+                    borderColor: '#E2E8F0',
+                    fontSize: '12px',
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                <Bar
+                  yAxisId="left"
+                  dataKey="cardsReviewed"
+                  name="Số từ đã ôn"
+                  fill="#10B981"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={32}
+                />
+                <Line
+                  yAxisId="right"
+                  type="monotone"
+                  dataKey="avgScore"
+                  name="Điểm TB bài test (%)"
+                  stroke="#4F46E5"
+                  strokeWidth={2.5}
+                  dot={{ r: 3 }}
+                  activeDot={{ r: 5 }}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex h-full items-center justify-center rounded-2xl bg-slate-50 text-xs text-slate-400">
+              Đang tải biểu đồ tiến độ...
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {/* 3. Mastery Breakdown & 4. Personal Settings */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Mastery Breakdown */}
+        <Card className="flex flex-col justify-between space-y-5 p-6 lg:col-span-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <BookOpen className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">
+                Thống kê độ thành thạo
+              </h2>
+              <p className="text-xs text-slate-500">
+                Tổng {mastery.totalCount} thẻ Flashcard theo trạng thái SM-2
+              </p>
+            </div>
+          </div>
+
+          {/* Multi-segment proportion bar */}
+          <div className="space-y-2">
+            <div className="flex h-4 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                style={{ width: `${newPct}%` }}
+                className="bg-slate-400 transition-all"
+                title={`Mới học: ${mastery.newCount}`}
+              />
+              <div
+                style={{ width: `${reviewPct}%` }}
+                className="bg-amber-400 transition-all"
+                title={`Đang ôn: ${mastery.reviewCount}`}
+              />
+              <div
+                style={{ width: `${masteredPct}%` }}
+                className="bg-emerald-500 transition-all"
+                title={`Đã thuộc lòng: ${mastery.masteredCount}`}
+              />
+            </div>
+            <div className="flex justify-between text-[11px] font-semibold text-slate-500">
+              <span>Mới học {newPct}%</span>
+              <span>Đang ôn {reviewPct}%</span>
+              <span>Đã thuộc {masteredPct}%</span>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-xs">
+              <span className="inline-flex items-center gap-2 font-bold text-slate-700">
+                <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
+                Mới học
+              </span>
+              <span className="font-extrabold text-slate-900">
+                {mastery.newCount} thẻ
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between rounded-2xl border border-amber-100 bg-amber-50/60 px-4 py-3 text-xs">
+              <span className="inline-flex items-center gap-2 font-bold text-amber-800">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+                Đang ôn tập
+              </span>
+              <span className="font-extrabold text-amber-900">
+                {mastery.reviewCount} thẻ
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between rounded-2xl border border-emerald-100 bg-emerald-50/60 px-4 py-3 text-xs">
+              <span className="inline-flex items-center gap-2 font-bold text-emerald-800">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                Đã thuộc lòng
+              </span>
+              <span className="font-extrabold text-emerald-900">
+                {mastery.masteredCount} thẻ
+              </span>
+            </div>
+          </div>
+        </Card>
+
+        {/* Personal Settings Form */}
+        <Card className="space-y-5 p-6 lg:col-span-7">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <Settings className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">
+                Cài đặt cá nhân
+              </h2>
+              <p className="text-xs text-slate-500">
+                Tùy chỉnh tên hiển thị, mục tiêu học và số từ mục tiêu mỗi ngày
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveSettings} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700">
+                Tên hiển thị
+              </label>
+              <Input
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Nhập tên của bạn..."
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700">
+                Mục tiêu học chính
+              </label>
+              <div className="grid grid-cols-3 gap-2.5">
+                {GOALS.map((goalOption) => (
+                  <button
+                    key={goalOption}
+                    type="button"
+                    onClick={() => setTargetGoal(goalOption)}
+                    className={`rounded-xl border-2 px-3 py-2.5 text-xs font-bold transition ${
+                      targetGoal === goalOption
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {goalOption}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  Mục tiêu số từ / ngày
+                </label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={dailyWordGoal}
+                  onChange={(e) => setDailyWordGoal(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  Múi giờ tính Streak
+                </label>
+                <select
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  className="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {COMMON_TIMEZONES.map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {saveMessage && (
+              <div
+                className={`flex items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
+                  saveMessage.type === 'success'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border-rose-200 bg-rose-50 text-rose-700'
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{saveMessage.text}</span>
+              </div>
+            )}
+
+            <div className="flex justify-end pt-2">
+              <Button
+                type="submit"
+                disabled={isSaving}
+                className="border-b-4 border-emerald-700 bg-emerald-500 px-6 font-extrabold text-white hover:bg-emerald-600"
+              >
+                <Save className="h-4 w-4" />
+                {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      </div>
+
+      {/* 3.5 Meme Preference Toggle */}
+      <Card className="p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800">
+              Hiển thị Meme học tiếng Anh
+            </h2>
+            <p className="text-xs leading-relaxed text-slate-500">
+              Hiển thị meme vui nhộn kèm từ vựng &ldquo;học lỏm&rdquo; tại Trang chủ,
+              màn hình hoàn thành Flashcard và kết quả Bài Test.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={memesEnabled}
+            onClick={() => setMemesEnabled(!memesEnabled)}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition ${
+              memesEnabled
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                : 'border-slate-200 bg-slate-100 text-slate-600'
+            }`}
+          >
+            <span
+              className={`inline-block h-2.5 w-2.5 rounded-full ${
+                memesEnabled ? 'bg-emerald-500' : 'bg-slate-400'
+              }`}
+            />
+            {memesEnabled ? 'Đang bật Meme' : 'Đã tắt Meme'}
+          </button>
+        </div>
+      </Card>
+
+      {/* 4. Reset Progress Danger Zone */}
+      <Card className="border-rose-200/80 bg-rose-50/30 p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-rose-700">
+              <AlertTriangle className="h-4 w-4" />
+              <h2 className="text-sm font-bold uppercase tracking-wider">
+                Đặt lại dữ liệu học tập
+              </h2>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600">
+              Xóa toàn bộ lịch sử ôn tập SRS, nhật ký học hằng ngày, lượt làm bài
+              Test và đưa chuỗi ngày học (Streak) về 0. Bộ thẻ từ vựng cá nhân của
+              bạn vẫn được giữ nguyên.
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setResetFeedback(null);
+              setResetModalOpen(true);
+            }}
+            className="shrink-0 border-rose-300 bg-white font-bold text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Reset tiến độ học tập
+          </Button>
+        </div>
+
+        {resetFeedback && !resetModalOpen && (
+          <div
+            className={`mt-4 flex items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
+              resetFeedback.type === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : 'border-rose-200 bg-rose-50 text-rose-700'
+            }`}
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{resetFeedback.text}</span>
+          </div>
+        )}
+      </Card>
+
+      <Modal
+        open={resetModalOpen}
+        onOpenChange={(open) => {
+          if (!isResetting) {
+            setResetModalOpen(open);
+          }
+        }}
+        title="Xác nhận Reset tiến độ học tập?"
+        description="Hành động này không thể hoàn tác. Dữ liệu thống kê học tập của tài khoản sẽ được đưa về 0."
+      >
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-xs leading-relaxed text-rose-900">
+            <p className="font-bold">Những dữ liệu sau sẽ bị xóa / đặt về 0:</p>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4">
+              <li>Tiến độ ghi nhớ thẻ Flashcard (SM-2) và từ đã thuộc</li>
+              <li>Chuỗi ngày học liên tiếp (Streak) và kỷ lục cá nhân</li>
+              <li>Biểu đồ lịch sử học hằng ngày &amp; lịch sử làm bài Test</li>
+              <li>Danh sách thẻ lỗi sai đã lưu trên trình duyệt này</li>
+            </ul>
+            <p className="mt-2 font-medium text-slate-700">
+              * Các bộ thẻ từ vựng (Decks) và thẻ từ vựng (Cards) không bị ảnh hưởng.
+            </p>
+          </div>
+
+          {resetFeedback?.type === 'error' && (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+              {resetFeedback.text}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2.5 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isResetting}
+              onClick={() => setResetModalOpen(false)}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              disabled={isResetting}
+              onClick={handleResetProgress}
+              className="border-b-4 border-rose-800 bg-rose-600 font-extrabold text-white hover:bg-rose-700"
+            >
+              <RotateCcw className="h-4 w-4" />
+              {isResetting ? 'Đang đặt lại...' : 'Xác nhận Reset về 0'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

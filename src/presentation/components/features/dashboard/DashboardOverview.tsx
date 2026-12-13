@@ -1,0 +1,621 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  BookmarkCheck,
+  Check,
+  CheckCircle2,
+  Compass,
+  Flame,
+  GitBranch,
+  GraduationCap,
+  Layers,
+  MessageCircle,
+  Sparkles,
+  Target,
+  Zap,
+} from 'lucide-react';
+import {
+  DashboardStats,
+  GoalQuickTarget,
+} from '@/core/entities/profile.entity';
+import {
+  loadSavedMistakeCards,
+  SavedMistakeCard,
+} from '@/shared/data/demo-learning-data';
+import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
+import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
+import {
+  getDailyMemes,
+  getStreakMilestoneMeme,
+} from '@/shared/constants/english-memes';
+import {
+  MINDMAP_TOTAL_COUNTS,
+  VOCABULARY_MINDMAP_BRANCHES,
+} from '@/shared/constants/vocabulary-tree-taxonomy';
+
+export type DashboardStatsProps = DashboardStats;
+
+export interface FeaturedDeckSummary {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  topic: string;
+  cefrLevel: string;
+  cardsCount: number;
+}
+
+interface QuickGoalMeta {
+  id: GoalQuickTarget['id'];
+  title: string;
+  subtitle: string;
+  badge: string;
+  icon: typeof GraduationCap;
+  accentBg: string;
+  accentBorder: string;
+  iconBg: string;
+  badgeClass: string;
+}
+
+const QUICK_GOALS: QuickGoalMeta[] = [
+  {
+    id: 'exam_prep',
+    title: 'Luyện thi IELTS / TOEIC',
+    subtitle: 'Từ vựng học thuật, ngữ pháp đảo ngữ & đề thi chuẩn hóa',
+    badge: 'IELTS · TOEIC',
+    icon: GraduationCap,
+    accentBg: 'bg-indigo-50',
+    accentBorder: 'border-indigo-200/80 hover:border-indigo-300',
+    iconBg: 'bg-indigo-600 text-white',
+    badgeClass: 'bg-indigo-100/80 text-indigo-700',
+  },
+  {
+    id: 'communication',
+    title: 'Giao tiếp hàng ngày',
+    subtitle: 'Phrasal verbs tự nhiên, mẫu câu phản xạ công sở & du lịch',
+    badge: 'Thực chiến B1–B2',
+    icon: MessageCircle,
+    accentBg: 'bg-emerald-50',
+    accentBorder: 'border-emerald-200/80 hover:border-emerald-300',
+    iconBg: 'bg-emerald-500 text-white',
+    badgeClass: 'bg-emerald-100/80 text-emerald-700',
+  },
+  {
+    id: 'vocabulary',
+    title: 'Từ vựng cơ bản',
+    subtitle: 'Xây nền tảng A1–B1 với phát âm chuẩn IPA & ví dụ trực quan',
+    badge: 'Nền tảng A1–B1',
+    icon: Layers,
+    accentBg: 'bg-amber-50',
+    accentBorder: 'border-amber-200/80 hover:border-amber-300',
+    iconBg: 'bg-amber-500 text-white',
+    badgeClass: 'bg-amber-100/80 text-amber-800',
+  },
+];
+
+export function DashboardOverview({
+  stats,
+  availableDecks = [],
+}: {
+  stats: DashboardStatsProps;
+  availableDecks?: FeaturedDeckSummary[];
+}) {
+  const [savedMistakes, setSavedMistakes] = useState<SavedMistakeCard[]>([]);
+  const { activeTheme } = useExperiencePreferences();
+  const dailyMemePool = useMemo(() => getDailyMemes(), []);
+  const [memeIndex, setMemeIndex] = useState(0);
+
+  useEffect(() => {
+    setSavedMistakes(loadSavedMistakeCards());
+    if (dailyMemePool.length > 0) {
+      setMemeIndex(new Date().getDate() % dailyMemePool.length);
+    }
+  }, [dailyMemePool.length]);
+
+  const dailyMeme = dailyMemePool[memeIndex % dailyMemePool.length]!;
+  const streakMilestoneMeme = useMemo(
+    () => getStreakMilestoneMeme(stats.streakDays),
+    [stats.streakDays]
+  );
+
+  const featuredDecks = useMemo(() => {
+    if (availableDecks.length === 0) return [];
+    const keywords = activeTheme.recommendedKeywords.map((k) => k.toLowerCase());
+    const scored = availableDecks.map((deck) => {
+      const haystack = `${deck.title} ${deck.topic} ${deck.description ?? ''} ${deck.cefrLevel}`.toLowerCase();
+      let score = 0;
+      for (const kw of keywords) {
+        if (haystack.includes(kw)) score += 2;
+      }
+      return { deck, score };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 2).map((item) => item.deck);
+  }, [availableDecks, activeTheme.recommendedKeywords]);
+
+  const handleShuffleMeme = () => {
+    if (dailyMemePool.length <= 1) return;
+    setMemeIndex((prev) => (prev + 1) % dailyMemePool.length);
+  };
+
+  const masteryPercent = Math.min(
+    100,
+    Math.round((stats.masteredWords / Math.max(1, stats.totalTargetWords)) * 100)
+  );
+  const dailyPercent = Math.min(
+    100,
+    Math.round((stats.dailyCardsDone / Math.max(1, stats.dailyCardsGoal)) * 100)
+  );
+  const completedDaysCount = stats.weeklyDays.filter((d) => d.completed).length;
+  const goalTargetMap = new Map(stats.goalTargets.map((t) => [t.id, t]));
+
+  return (
+    <div className="space-y-8">
+      {/* Greeting & Quick Resume (Monthly Theme Engine) */}
+      <section
+        className={`relative flex flex-col justify-between gap-5 overflow-hidden rounded-3xl border p-6 shadow-sm sm:flex-row sm:items-center sm:p-8 ${activeTheme.bannerBorderClass} ${activeTheme.bannerBgClass}`}
+      >
+        {activeTheme.motif !== 'minimal' && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-6 top-3 flex select-none gap-3 text-2xl opacity-35"
+          >
+            <span>{activeTheme.emoji}</span>
+            <span className="translate-y-2 text-lg">{activeTheme.emoji}</span>
+          </div>
+        )}
+
+        <div className="relative space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${activeTheme.badgeClass}`}
+            >
+              <span>{activeTheme.seasonBadge}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-slate-700">
+              <Sparkles className={`h-3.5 w-3.5 ${activeTheme.accentTextClass}`} />
+              <span>Mục tiêu hôm nay: {stats.dailyCardsDone}/{stats.dailyCardsGoal} thẻ SRS</span>
+            </span>
+          </div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            {stats.isAuthenticated && stats.userName
+              ? `Chào ${stats.userName}, tiếp tục giữ nhịp học hôm nay nhé!`
+              : 'Chào bạn, bắt đầu hành trình chinh phục tiếng Anh hôm nay!'}
+          </h1>
+          <p className="max-w-xl text-sm leading-relaxed text-slate-600">
+            {activeTheme.greeting} Bạn đang có{' '}
+            <strong className="text-slate-900">{stats.dueCardsToday} thẻ</strong> đến hạn ôn
+            tập theo thuật toán SM-2.
+            {!stats.isAuthenticated && (
+              <>
+                {' '}
+                <Link
+                  href="/login"
+                  className={`font-semibold underline underline-offset-2 ${activeTheme.accentTextClass}`}
+                >
+                  Đăng nhập để đồng bộ tiến độ →
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
+
+        <div className="relative flex flex-wrap items-center gap-3">
+          <Link
+            href={stats.studyDeckHref}
+            className={`inline-flex items-center gap-2 rounded-2xl border-b-4 px-5 py-3 text-sm font-bold text-white transition active:translate-y-0.5 active:border-b-2 ${activeTheme.ctaClass}`}
+          >
+            <Zap className="h-4 w-4 fill-current" />
+            Ôn Flashcard ngay
+          </Link>
+          <Link
+            href={stats.quizHref}
+            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5"
+          >
+            Làm bài Test nhanh
+          </Link>
+        </div>
+      </section>
+
+      {/* Streak Milestone Celebration Meme (3, 7, 14, 30 days) */}
+      {streakMilestoneMeme && (
+        <section>
+          <MemeCard
+            meme={streakMilestoneMeme}
+            heading={`🎉 Chúc mừng cột mốc ${stats.streakDays} ngày Streak!`}
+          />
+        </section>
+      )}
+
+      {/* Bento Stats: Streak & Vocabulary Mastery */}
+      <section className="grid gap-6 lg:grid-cols-12">
+        {/* Streak Card */}
+        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm lg:col-span-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Chuỗi ngày học (Streak)
+              </span>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-4xl font-extrabold text-slate-900">
+                  {stats.streakDays}
+                </span>
+                <span className="text-sm font-semibold text-amber-600">
+                  ngày liên tiếp
+                </span>
+              </div>
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                <Award className="h-3.5 w-3.5 text-amber-500" />
+                Kỷ lục cá nhân: {stats.bestStreakDays} ngày
+              </p>
+            </div>
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50">
+              <Flame className="h-8 w-8 fill-amber-500 text-amber-500" />
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-2xl bg-slate-50/90 p-4">
+            <div className="mb-3 flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-600">
+                Lịch học tuần này
+              </span>
+              <span className="font-medium text-emerald-600">
+                {completedDaysCount}/7 ngày
+              </span>
+            </div>
+            <div className="grid grid-cols-7 gap-2">
+              {stats.weeklyDays.map((day) => (
+                <div key={day.date} className="flex flex-col items-center gap-1.5">
+                  <div
+                    className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold transition ${
+                      day.completed
+                        ? 'border-amber-300 bg-amber-400 text-white shadow-sm'
+                        : day.isToday
+                        ? 'border-dashed border-amber-400 bg-amber-50 text-amber-600'
+                        : 'border-slate-200 bg-white text-slate-400'
+                    }`}
+                  >
+                    {day.completed ? (
+                      <Check className="h-4 w-4 stroke-[3]" />
+                    ) : (
+                      <Flame className="h-4 w-4" />
+                    )}
+                  </div>
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      day.isToday ? 'text-amber-600' : 'text-slate-500'
+                    }`}
+                  >
+                    {day.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Vocabulary Mastery Progress Card */}
+        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm lg:col-span-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Tiến độ từ vựng đã thuộc
+              </span>
+              <div className="mt-2 flex items-baseline gap-2.5">
+                <span className="text-4xl font-extrabold text-slate-900">
+                  {stats.masteredWords}
+                </span>
+                <span className="text-sm font-medium text-slate-500">
+                  / {stats.totalTargetWords} từ mục tiêu ({masteryPercent}%)
+                </span>
+              </div>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700">
+              <Target className="h-4 w-4" />
+              Hôm nay: {dailyPercent}% mục tiêu ngày
+            </div>
+          </div>
+
+          <div className="mt-5 space-y-2">
+            <div className="h-4 w-full overflow-hidden rounded-full bg-slate-100 p-0.5">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+                style={{ width: `${masteryPercent}%` }}
+              />
+            </div>
+            <div className="flex justify-between text-xs text-slate-500">
+              <span>Mức độ ghi nhớ dài hạn (SM-2)</span>
+              <span>
+                Còn {Math.max(0, stats.totalTargetWords - stats.masteredWords)} từ để đạt mốc {stats.totalTargetWords}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5">
+              <p className="text-xs font-medium text-slate-500">Cần ôn hôm nay</p>
+              <p className="mt-1 text-xl font-bold text-rose-600">
+                {stats.dueCardsToday}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5">
+              <p className="text-xs font-medium text-slate-500">Đang ghi nhớ</p>
+              <p className="mt-1 text-xl font-bold text-sky-600">
+                {stats.learningWords}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5">
+              <p className="text-xs font-medium text-slate-500">Đã thuộc sâu</p>
+              <p className="mt-1 text-xl font-bold text-emerald-600">
+                {stats.masteredWords}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Quick Learning Goal Cards */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Compass className="h-5 w-5 text-slate-700" />
+            <h2 className="text-lg font-bold text-slate-900">
+              Chọn nhanh mục tiêu học
+            </h2>
+          </div>
+          <Link
+            href="/decks"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+          >
+            Xem tất cả bộ thẻ
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-3">
+          {QUICK_GOALS.map((goal) => {
+            const Icon = goal.icon;
+            const target = goalTargetMap.get(goal.id);
+            const decksCount = target?.decksCount ?? 0;
+            const quizzesCount = target?.quizzesCount ?? 0;
+            const studyHref = target?.studyHref ?? '/flashcards';
+            const testHref = target?.testHref ?? '/quizzes';
+            return (
+              <div
+                key={goal.id}
+                className={`group flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${goal.accentBorder}`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${goal.iconBg}`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${goal.badgeClass}`}
+                    >
+                      {goal.badge}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-4 text-lg font-bold text-slate-900">
+                    {goal.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                    {goal.subtitle}
+                  </p>
+                </div>
+
+                <div className="mt-6 space-y-3 border-t border-slate-100 pt-4">
+                  <p className="text-xs font-medium text-slate-500">
+                    {decksCount} bộ thẻ · {quizzesCount} bài test
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={studyHref}
+                      className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-800 transition hover:bg-slate-100"
+                    >
+                      Học Flashcard
+                    </Link>
+                    <Link
+                      href={testHref}
+                      className="flex-1 rounded-xl bg-slate-900 px-3 py-2 text-center text-xs font-bold text-white transition hover:bg-slate-800"
+                    >
+                      Làm Test
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Monthly Featured Decks & Daily English Meme */}
+      <section className="grid gap-6 lg:grid-cols-12">
+        <div className={`rounded-3xl border p-6 shadow-sm lg:col-span-6 ${activeTheme.bannerBorderClass} ${activeTheme.bannerBgClass}`}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${activeTheme.badgeClass}`}>
+                <span>{activeTheme.emoji}</span>
+                <span>Chủ đề nổi bật tháng này</span>
+              </span>
+              <h2 className="mt-2 text-lg font-extrabold text-slate-900">
+                {activeTheme.featuredTitle}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-600">
+                {activeTheme.featuredSubtitle}
+              </p>
+            </div>
+            <Link
+              href="/flashcards"
+              className="shrink-0 text-xs font-bold text-slate-600 hover:text-slate-900"
+            >
+              Xem tất cả →
+            </Link>
+          </div>
+
+          {featuredDecks.length > 0 ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {featuredDecks.map((deck) => (
+                <Link
+                  key={deck.id}
+                  href={`/flashcards/${deck.id}`}
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white/95 p-4 transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                        {deck.cefrLevel}
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-400">
+                        {deck.cardsCount} thẻ
+                      </span>
+                    </div>
+                    <h3 className="mt-2 line-clamp-1 text-sm font-bold text-slate-900 group-hover:text-indigo-700">
+                      {deck.title}
+                    </h3>
+                    {deck.description && (
+                      <p className="mt-1 line-clamp-2 text-xs text-slate-500">
+                        {deck.description}
+                      </p>
+                    )}
+                  </div>
+                  <span className={`mt-3 inline-flex items-center gap-1 text-xs font-bold ${activeTheme.accentTextClass}`}>
+                    Học bộ thẻ này
+                    <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-white/80 p-4 text-xs text-slate-500">
+              Khám phá kho Flashcard từ vựng phong phú theo chủ đề trong mục{' '}
+              <Link href="/flashcards" className="font-bold text-indigo-600 underline">
+                Flashcards
+              </Link>
+              .
+            </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-6">
+          <MemeCard
+            meme={dailyMeme}
+            heading="Meme tiếng Anh hôm nay"
+            onShuffle={handleShuffleMeme}
+            compact
+          />
+        </div>
+      </section>
+
+      {/* Vocabulary Mindmap Tree Quick Access */}
+      <section className="rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
+              <GitBranch className="h-3.5 w-3.5" />
+              Cây Tri Thức Từ Vựng · {MINDMAP_TOTAL_COUNTS.branches} Nhánh ·{' '}
+              {MINDMAP_TOTAL_COUNTS.subBranches} Nhánh phụ ·{' '}
+              {MINDMAP_TOTAL_COUNTS.leaves} Chủ đề
+            </span>
+            <h2 className="text-lg font-extrabold text-slate-900">
+              Lộ trình {MINDMAP_TOTAL_COUNTS.targetTotalWords.toLocaleString()} từ vựng theo Sơ đồ Cây Mindmap
+            </h2>
+            <p className="text-xs text-slate-600">
+              Chọn một trong 8 cành kiến thức bên dưới để mở ngay nhánh chủ đề muốn chinh phục:
+            </p>
+          </div>
+          <Link
+            href="/mindmap"
+            className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-600"
+          >
+            <GitBranch className="h-4 w-4" />
+            Mở Cây Từ Vựng
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {VOCABULARY_MINDMAP_BRANCHES.map((branch) => {
+            const leavesCount = branch.subBranches.reduce(
+              (s, sb) => s + sb.leaves.length,
+              0
+            );
+            return (
+              <Link
+                key={branch.id}
+                href={`/mindmap?branch=${branch.id}`}
+                className={`flex items-center justify-between gap-2 rounded-2xl border bg-white/95 px-3.5 py-2.5 text-xs font-bold transition hover:-translate-y-0.5 hover:shadow-sm ${branch.color.nodeBorder}`}
+              >
+                <span className="flex items-center gap-2 truncate text-slate-900">
+                  <span className="text-base">{branch.emoji}</span>
+                  <span className="truncate">{branch.shortTitle}</span>
+                </span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${branch.color.badgeBg} ${branch.color.badgeText}`}>
+                  {leavesCount} lá
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Saved Mistake Flashcards Strip (populated from QuizRunner) */}
+      <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+              <BookmarkCheck className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Từ &amp; câu sai đã lưu vào Flashcard
+              </h2>
+              <p className="text-xs text-slate-500">
+                Những câu bạn làm sai trong bài Test sẽ xuất hiện ở đây để ôn tập lại bằng SM-2.
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/decks/demo-deck-mistakes/study"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            Ôn {savedMistakes.length} thẻ đã lưu
+          </Link>
+        </div>
+
+        {savedMistakes.length > 0 ? (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {savedMistakes.slice(0, 3).map((item) => (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 text-sm"
+              >
+                <p className="line-clamp-2 font-semibold text-slate-900">
+                  {item.frontText}
+                </p>
+                <p className="mt-1 line-clamp-1 text-xs font-medium text-emerald-700">
+                  → {item.backText}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-4 flex items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-3 text-xs text-slate-500">
+            <CheckCircle2 className="h-4 w-4 text-slate-400" />
+            Chưa có thẻ lỗi sai nào được lưu trên trình duyệt. Hãy thử làm 1 bài Test và nhấn &ldquo;Lưu từ/câu sai vào Flashcard&rdquo;!
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
