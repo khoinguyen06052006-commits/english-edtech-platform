@@ -8,7 +8,7 @@
     --foreground: 222.2 47.4% 11.2%;
     --card: 0 0% 100%;
     --card-foreground: 222.2 47.4% 11.2%;
-    --primary: 238.7 83.5% 58.6%;
+    --primary: 160 84% 39%;
     --primary-foreground: 0 0% 100%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
@@ -20,8 +20,21 @@
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 238.7 83.5% 58.6%;
+    --ring: 160 84% 39%;
     --radius: 0.85rem;
+  }
+
+  .dark {
+    --background: 222 47% 8%;
+    --foreground: 210 40% 96%;
+    --card: 222 47% 11%;
+    --card-foreground: 210 40% 96%;
+    --secondary: 217 32% 17%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 217 32% 17%;
+    --muted-foreground: 215 20% 65%;
+    --border: 217 26% 22%;
+    --input: 217 26% 22%;
   }
 
   * {
@@ -29,8 +42,63 @@
   }
 
   body {
-    @apply bg-[#FAF9F7] text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900;
+    @apply bg-transparent text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-950 dark:text-slate-100 dark:selection:bg-emerald-500/30 dark:selection:text-emerald-100;
   }
+}
+
+/* Dark Aurora Glass Surfaces for existing light-toned content panels */
+html.linguacore-aurora .bg-white {
+  background-color: rgba(15, 23, 42, 0.8) !important;
+  backdrop-filter: blur(12px);
+}
+
+html.linguacore-aurora .bg-white\/95,
+html.linguacore-aurora .bg-white\/90,
+html.linguacore-aurora .bg-white\/85,
+html.linguacore-aurora .bg-white\/80,
+html.linguacore-aurora .bg-white\/75 {
+  background-color: rgba(15, 23, 42, 0.8) !important;
+}
+
+html.linguacore-aurora .bg-slate-50,
+html.linguacore-aurora .bg-slate-50\/90,
+html.linguacore-aurora .bg-slate-50\/80,
+html.linguacore-aurora .bg-slate-50\/70,
+html.linguacore-aurora .bg-slate-100 {
+  background-color: rgba(30, 41, 59, 0.72) !important;
+}
+
+html.linguacore-aurora .border-slate-200,
+html.linguacore-aurora .border-slate-200\/90,
+html.linguacore-aurora .border-slate-200\/80,
+html.linguacore-aurora .border-slate-100 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html.linguacore-aurora .text-slate-950,
+html.linguacore-aurora .text-slate-900,
+html.linguacore-aurora .text-slate-800 {
+  color: rgb(241, 245, 249) !important;
+}
+
+html.linguacore-aurora .text-slate-700,
+html.linguacore-aurora .text-slate-600 {
+  color: rgb(203, 213, 225) !important;
+}
+
+html.linguacore-aurora .text-slate-500,
+html.linguacore-aurora .text-slate-400 {
+  color: rgb(148, 163, 184) !important;
+}
+
+html.linguacore-aurora .aurora-keep-banner {
+  background: linear-gradient(
+    135deg,
+    rgba(16, 185, 129, 0.16) 0%,
+    rgba(15, 23, 42, 0.86) 52%,
+    rgba(99, 102, 241, 0.18) 100%
+  ) !important;
+  border-color: rgba(52, 211, 153, 0.25) !important;
 }
 
 @layer utilities {

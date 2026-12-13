@@ -13,6 +13,7 @@ import {
   Flame,
   GitBranch,
   GraduationCap,
+  HelpCircle,
   Layers,
   MessageCircle,
   Sparkles,
@@ -44,6 +45,8 @@ import {
   MINDMAP_TOTAL_COUNTS,
   VOCABULARY_MINDMAP_BRANCHES,
 } from '@/shared/constants/vocabulary-tree-taxonomy';
+import { formatFriendlyDisplayName } from '@/shared/utils/display-name';
+import { SeasonalBannerArt } from './SeasonalBannerArt';
 
 export type DashboardStatsProps = DashboardStats;
 
@@ -76,10 +79,10 @@ const QUICK_GOALS: QuickGoalMeta[] = [
     subtitle: 'Từ vựng học thuật, ngữ pháp đảo ngữ & đề thi chuẩn hóa',
     badge: 'IELTS · TOEIC',
     icon: GraduationCap,
-    accentBg: 'bg-indigo-50',
-    accentBorder: 'border-indigo-200/80 hover:border-indigo-300',
-    iconBg: 'bg-indigo-600 text-white',
-    badgeClass: 'bg-indigo-100/80 text-indigo-700',
+    accentBg: 'bg-teal-50',
+    accentBorder: 'border-teal-200/80 hover:border-teal-300',
+    iconBg: 'bg-teal-600 text-white',
+    badgeClass: 'bg-teal-100/80 text-teal-800',
   },
   {
     id: 'communication',
@@ -116,6 +119,7 @@ export function DashboardOverview({
   const { activeTheme } = useExperiencePreferences();
   const dailyMemePool = useMemo(() => getDailyMemes(), []);
   const [memeIndex, setMemeIndex] = useState(0);
+  const [showSrsHelp, setShowSrsHelp] = useState(false);
 
   useEffect(() => {
     setSavedMistakes(loadSavedMistakeCards());
@@ -160,50 +164,49 @@ export function DashboardOverview({
   );
   const completedDaysCount = stats.weeklyDays.filter((d) => d.completed).length;
   const goalTargetMap = new Map(stats.goalTargets.map((t) => [t.id, t]));
+  const friendlyName = formatFriendlyDisplayName(stats.userName);
+  const totalLearned = stats.masteredWords + stats.learningWords;
+  const hasDueCards = stats.dueCardsToday > 0;
+  const isColdStartUser = totalLearned === 0 && stats.dueCardsToday === 0;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Greeting & Quick Resume (Monthly Theme Engine) */}
       <section
-        className={`relative flex flex-col justify-between gap-5 overflow-hidden rounded-3xl border p-6 shadow-sm sm:flex-row sm:items-center sm:p-8 ${activeTheme.bannerBorderClass} ${activeTheme.bannerBgClass}`}
+        className={`aurora-keep-banner relative flex flex-col justify-between gap-4 overflow-hidden rounded-3xl border p-5 shadow-sm sm:flex-row sm:items-center sm:p-6 ${activeTheme.bannerBorderClass} ${activeTheme.bannerBgClass}`}
       >
         {activeTheme.motif !== 'minimal' && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-6 top-3 flex select-none gap-3 text-2xl opacity-35"
-          >
-            <span>{activeTheme.emoji}</span>
-            <span className="translate-y-2 text-lg">{activeTheme.emoji}</span>
+          <div className="pointer-events-none absolute right-5 top-3 z-0">
+            <SeasonalBannerArt motif={activeTheme.motif} />
           </div>
         )}
 
-        <div className="relative space-y-2">
+        <div className="relative z-10 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${activeTheme.badgeClass}`}
             >
               <span>{activeTheme.seasonBadge}</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-slate-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800/85 dark:text-slate-200">
               <Sparkles className={`h-3.5 w-3.5 ${activeTheme.accentTextClass}`} />
-              <span>Mục tiêu hôm nay: {stats.dailyCardsDone}/{stats.dailyCardsGoal} thẻ SRS</span>
+              <span>Mục tiêu hôm nay: {stats.dailyCardsDone}/{stats.dailyCardsGoal} thẻ</span>
             </span>
           </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            {stats.isAuthenticated && stats.userName
-              ? `Chào ${stats.userName}, tiếp tục giữ nhịp học hôm nay nhé!`
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+            {stats.isAuthenticated && friendlyName
+              ? `Chào ${friendlyName}, tiếp tục hành trình chinh phục tiếng Anh hôm nay nhé!`
               : 'Chào bạn, bắt đầu hành trình chinh phục tiếng Anh hôm nay!'}
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-slate-600">
             {activeTheme.greeting} Bạn đang có{' '}
-            <strong className="text-slate-900">{stats.dueCardsToday} thẻ</strong> đến hạn ôn
-            tập theo thuật toán SM-2.
+            <strong className="text-slate-900">{stats.dueCardsToday} thẻ</strong> đến hạn ôn tập theo lộ trình ghi nhớ thông minh.
             {!stats.isAuthenticated && (
               <>
                 {' '}
                 <Link
                   href="/login"
-                  className={`font-semibold underline underline-offset-2 ${activeTheme.accentTextClass}`}
+                  className="font-semibold text-emerald-600 underline underline-offset-2 hover:text-emerald-700 dark:text-emerald-400"
                 >
                   Đăng nhập để đồng bộ tiến độ →
                 </Link>
@@ -212,20 +215,57 @@ export function DashboardOverview({
           </p>
         </div>
 
-        <div className="relative flex flex-wrap items-center gap-3">
-          <Link
-            href={stats.studyDeckHref}
-            className={`inline-flex items-center gap-2 rounded-2xl border-b-4 px-5 py-3 text-sm font-bold text-white transition active:translate-y-0.5 active:border-b-2 ${activeTheme.ctaClass}`}
-          >
-            <Zap className="h-4 w-4 fill-current" />
-            Ôn Flashcard ngay
-          </Link>
-          <Link
-            href={stats.quizHref}
-            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5"
-          >
-            Làm bài Test nhanh
-          </Link>
+        <div className="relative z-10 flex flex-wrap items-center gap-2.5 sm:shrink-0">
+          {hasDueCards ? (
+            <>
+              <Link
+                href="/flashcards?mode=due"
+                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600 active:translate-y-0.5 active:border-b-2"
+              >
+                <Zap className="h-4 w-4 fill-current" />
+                Ôn Flashcard ngay ({stats.dueCardsToday} thẻ)
+              </Link>
+              <Link
+                href={stats.quizHref}
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5"
+              >
+                Làm bài Test nhanh
+              </Link>
+            </>
+          ) : isColdStartUser ? (
+            <>
+              <Link
+                href="/flashcards"
+                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600 active:translate-y-0.5 active:border-b-2"
+              >
+                <Compass className="h-4 w-4" />
+                Khám phá Cây Từ Vựng
+              </Link>
+              <Link
+                href="/reading"
+                className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 border-b-4 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-800 transition hover:bg-amber-100 active:translate-y-0.5 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300"
+              >
+                <BookOpen className="h-4 w-4" />
+                Đọc bài A1 đầu tiên
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/flashcards"
+                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600 active:translate-y-0.5 active:border-b-2"
+              >
+                <Zap className="h-4 w-4 fill-current" />
+                Học từ mới ngay
+              </Link>
+              <Link
+                href="/quiz"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5"
+              >
+                Làm bài Test nhanh
+              </Link>
+            </>
+          )}
         </div>
       </section>
 
@@ -240,16 +280,16 @@ export function DashboardOverview({
       )}
 
       {/* Bento Stats: Streak & Vocabulary Mastery */}
-      <section className="grid gap-6 lg:grid-cols-12">
+      <section className="grid gap-5 lg:grid-cols-12">
         {/* Streak Card */}
-        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm lg:col-span-5">
+        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-5">
           <div className="flex items-start justify-between">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Chuỗi ngày học (Streak)
+                Chuỗi ngày học
               </span>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-4xl font-extrabold text-slate-900">
+              <div className="mt-1.5 flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
                   {stats.streakDays}
                 </span>
                 <span className="text-sm font-semibold text-amber-600">
@@ -261,12 +301,12 @@ export function DashboardOverview({
                 Kỷ lục cá nhân: {stats.bestStreakDays} ngày
               </p>
             </div>
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50">
-              <Flame className="h-8 w-8 fill-amber-500 text-amber-500" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50">
+              <Flame className="h-7 w-7 fill-amber-500 text-amber-500" />
             </div>
           </div>
 
-          <div className="mt-6 rounded-2xl bg-slate-50/90 p-4">
+          <div className="mt-4 rounded-2xl bg-slate-50/90 p-3.5">
             <div className="mb-3 flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-600">
                 Lịch học tuần này
@@ -307,14 +347,14 @@ export function DashboardOverview({
         </div>
 
         {/* Vocabulary Mastery Progress Card */}
-        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm lg:col-span-7">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-7">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Tiến độ từ vựng đã thuộc
               </span>
-              <div className="mt-2 flex items-baseline gap-2.5">
-                <span className="text-4xl font-extrabold text-slate-900">
+              <div className="mt-1.5 flex items-baseline gap-2.5">
+                <span className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
                   {stats.masteredWords}
                 </span>
                 <span className="text-sm font-medium text-slate-500">
@@ -322,43 +362,66 @@ export function DashboardOverview({
                 </span>
               </div>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700">
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
               <Target className="h-4 w-4" />
               Hôm nay: {dailyPercent}% mục tiêu ngày
             </div>
           </div>
 
-          <div className="mt-5 space-y-2">
-            <div className="h-4 w-full overflow-hidden rounded-full bg-slate-100 p-0.5">
+          <div className="mt-4 space-y-1.5">
+            <div className="h-3.5 w-full overflow-hidden rounded-full bg-slate-100 p-0.5">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
                 style={{ width: `${masteryPercent}%` }}
               />
             </div>
-            <div className="flex justify-between text-xs text-slate-500">
-              <span>Mức độ ghi nhớ dài hạn (SM-2)</span>
+            <div className="relative flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <div className="relative inline-flex items-center gap-1.5">
+                <span>Mức độ ghi nhớ dài hạn</span>
+                <button
+                  type="button"
+                  onClick={() => setShowSrsHelp((prev) => !prev)}
+                  onMouseEnter={() => setShowSrsHelp(true)}
+                  onMouseLeave={() => setShowSrsHelp(false)}
+                  aria-label="Giải thích cơ chế ghi nhớ dài hạn SM-2"
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" />
+                </button>
+                {showSrsHelp && (
+                  <div
+                    role="tooltip"
+                    className="absolute bottom-6 left-0 z-30 w-64 rounded-2xl border border-emerald-200 bg-white p-3 text-[11px] leading-relaxed text-slate-700 shadow-xl dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    <strong className="text-emerald-700 dark:text-emerald-400">
+                      Cơ chế lặp lại ngắt quãng (SM-2):
+                    </strong>{' '}
+                    Hệ thống tự động tính thời điểm bạn sắp quên để nhắc ôn lại đúng lúc, giúp nhớ từ sâu và tiết kiệm thời gian.
+                  </div>
+                )}
+              </div>
               <span>
                 Còn {Math.max(0, stats.totalTargetWords - stats.masteredWords)} từ để đạt mốc {stats.totalTargetWords}
               </span>
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-3 gap-3">
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5">
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
               <p className="text-xs font-medium text-slate-500">Cần ôn hôm nay</p>
-              <p className="mt-1 text-xl font-bold text-rose-600">
+              <p className="mt-0.5 text-xl font-bold text-orange-600">
                 {stats.dueCardsToday}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
               <p className="text-xs font-medium text-slate-500">Đang ghi nhớ</p>
-              <p className="mt-1 text-xl font-bold text-sky-600">
+              <p className="mt-0.5 text-xl font-bold text-amber-600">
                 {stats.learningWords}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
               <p className="text-xs font-medium text-slate-500">Đã thuộc sâu</p>
-              <p className="mt-1 text-xl font-bold text-emerald-600">
+              <p className="mt-0.5 text-xl font-bold text-emerald-600">
                 {stats.masteredWords}
               </p>
             </div>
@@ -367,24 +430,24 @@ export function DashboardOverview({
       </section>
 
       {/* Quick Learning Goal Cards */}
-      <section className="space-y-4">
+      <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Compass className="h-5 w-5 text-slate-700" />
+            <Compass className="h-5 w-5 text-emerald-600" />
             <h2 className="text-lg font-bold text-slate-900">
               Chọn nhanh mục tiêu học
             </h2>
           </div>
           <Link
             href="/decks"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:text-emerald-700"
           >
             Xem tất cả bộ thẻ
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3">
           {QUICK_GOALS.map((goal) => {
             const Icon = goal.icon;
             const target = goalTargetMap.get(goal.id);
@@ -395,31 +458,31 @@ export function DashboardOverview({
             return (
               <div
                 key={goal.id}
-                className={`group flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${goal.accentBorder}`}
+                className={`group flex flex-col justify-between rounded-3xl border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${goal.accentBorder}`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${goal.iconBg}`}
+                      className={`flex h-10 w-10 items-center justify-center rounded-2xl shadow-sm ${goal.iconBg}`}
                     >
                       <Icon className="h-5 w-5" />
                     </span>
                     <span
-                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${goal.badgeClass}`}
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${goal.badgeClass}`}
                     >
                       {goal.badge}
                     </span>
                   </div>
 
-                  <h3 className="mt-4 text-lg font-bold text-slate-900">
+                  <h3 className="mt-3 text-base font-bold text-slate-900">
                     {goal.title}
                   </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
                     {goal.subtitle}
                   </p>
                 </div>
 
-                <div className="mt-6 space-y-3 border-t border-slate-100 pt-4">
+                <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3">
                   <p className="text-xs font-medium text-slate-500">
                     {decksCount} bộ thẻ · {quizzesCount} bài test
                   </p>
@@ -446,7 +509,7 @@ export function DashboardOverview({
 
       {/* Monthly Featured Decks & Daily English Meme */}
       <section className="grid gap-6 lg:grid-cols-12">
-        <div className={`rounded-3xl border p-6 shadow-sm lg:col-span-6 ${activeTheme.bannerBorderClass} ${activeTheme.bannerBgClass}`}>
+        <div className={`aurora-keep-banner rounded-3xl border p-5 shadow-sm lg:col-span-6 ${activeTheme.bannerBorderClass} ${activeTheme.bannerBgClass}`}>
           <div className="flex items-start justify-between gap-3">
             <div>
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${activeTheme.badgeClass}`}>
@@ -462,7 +525,7 @@ export function DashboardOverview({
             </div>
             <Link
               href="/flashcards"
-              className="shrink-0 text-xs font-bold text-slate-600 hover:text-slate-900"
+              className="shrink-0 text-xs font-bold text-emerald-600 hover:text-emerald-700"
             >
               Xem tất cả →
             </Link>
@@ -485,7 +548,7 @@ export function DashboardOverview({
                         {deck.cardsCount} thẻ
                       </span>
                     </div>
-                    <h3 className="mt-2 line-clamp-1 text-sm font-bold text-slate-900 group-hover:text-indigo-700">
+                    <h3 className="mt-2 line-clamp-1 text-sm font-bold text-slate-900 group-hover:text-emerald-700">
                       {deck.title}
                     </h3>
                     {deck.description && (
@@ -504,7 +567,7 @@ export function DashboardOverview({
           ) : (
             <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-white/80 p-4 text-xs text-slate-500">
               Khám phá kho Flashcard từ vựng phong phú theo chủ đề trong mục{' '}
-              <Link href="/flashcards" className="font-bold text-indigo-600 underline">
+              <Link href="/flashcards" className="font-bold text-emerald-600 underline hover:text-emerald-700">
                 Flashcards
               </Link>
               .
@@ -523,7 +586,7 @@ export function DashboardOverview({
       </section>
 
       {/* Vocabulary Mindmap Tree Quick Access */}
-      <section className="rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 p-6 shadow-sm">
+      <section className="aurora-keep-banner rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
@@ -575,7 +638,7 @@ export function DashboardOverview({
       </section>
 
       {/* Graded Reading Library A1–C2 Quick Access */}
-      <section className="rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/50 p-6 shadow-sm">
+      <section className="aurora-keep-banner rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/50 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-[11px] font-bold text-indigo-800">
@@ -618,7 +681,7 @@ export function DashboardOverview({
       </section>
 
       {/* Grammar Mastery Studio 116 Topics A1–C2 Quick Access */}
-      <section className="rounded-3xl border border-violet-200/80 bg-gradient-to-br from-violet-50/70 via-white to-fuchsia-50/40 p-6 shadow-sm">
+      <section className="aurora-keep-banner rounded-3xl border border-violet-200/80 bg-gradient-to-br from-violet-50/70 via-white to-fuchsia-50/40 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-[11px] font-bold text-violet-800">

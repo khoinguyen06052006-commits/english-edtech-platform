@@ -18,6 +18,9 @@ import {
 export const THEME_PREFERENCE_STORAGE_KEY = 'linguacore_monthly_theme_mode';
 export const MEMES_ENABLED_STORAGE_KEY = 'linguacore_memes_enabled';
 export const SNOWFALL_ENABLED_STORAGE_KEY = 'linguacore_snowfall_enabled';
+export const SURFACE_MODE_STORAGE_KEY = 'linguacore_surface_mode';
+
+export type SurfaceMode = 'light' | 'aurora';
 
 interface ExperiencePreferencesContextValue {
   themeMode: ThemePreferenceMode;
@@ -28,6 +31,10 @@ interface ExperiencePreferencesContextValue {
   snowfallEnabled: boolean;
   setSnowfallEnabled: (enabled: boolean) => void;
   toggleSnowfall: () => void;
+  surfaceMode: SurfaceMode;
+  isAuroraDark: boolean;
+  setSurfaceMode: (mode: SurfaceMode) => void;
+  toggleSurfaceMode: () => void;
 }
 
 const ExperiencePreferencesContext =
@@ -51,6 +58,7 @@ export function ExperiencePreferencesProvider({
   const [themeMode, setThemeModeState] = useState<ThemePreferenceMode>('auto');
   const [memesEnabled, setMemesEnabledState] = useState<boolean>(true);
   const [snowfallOverride, setSnowfallOverride] = useState<boolean | null>(null);
+  const [surfaceMode, setSurfaceModeState] = useState<SurfaceMode>('light');
 
   useEffect(() => {
     try {
@@ -76,10 +84,26 @@ export function ExperiencePreferencesProvider({
       } else {
         setSnowfallOverride(null);
       }
+
+      const storedSurface = window.localStorage.getItem(
+        SURFACE_MODE_STORAGE_KEY
+      );
+      if (storedSurface === 'aurora') {
+        setSurfaceModeState('aurora');
+      } else {
+        setSurfaceModeState('light');
+      }
     } catch {
       // Safe fallback when localStorage is unavailable
     }
   }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const isDark = surfaceMode === 'aurora';
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.classList.toggle('linguacore-aurora', isDark);
+  }, [surfaceMode]);
 
   const setThemeMode = useCallback((mode: ThemePreferenceMode) => {
     setThemeModeState(mode);
@@ -126,6 +150,21 @@ export function ExperiencePreferencesProvider({
     setSnowfallEnabled(!snowfallEnabled);
   }, [snowfallEnabled, setSnowfallEnabled]);
 
+  const setSurfaceMode = useCallback((mode: SurfaceMode) => {
+    setSurfaceModeState(mode);
+    try {
+      window.localStorage.setItem(SURFACE_MODE_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, []);
+
+  const toggleSurfaceMode = useCallback(() => {
+    setSurfaceMode(surfaceMode === 'aurora' ? 'light' : 'aurora');
+  }, [surfaceMode, setSurfaceMode]);
+
+  const isAuroraDark = surfaceMode === 'aurora';
+
   const value = useMemo(
     () => ({
       themeMode,
@@ -136,6 +175,10 @@ export function ExperiencePreferencesProvider({
       snowfallEnabled,
       setSnowfallEnabled,
       toggleSnowfall,
+      surfaceMode,
+      isAuroraDark,
+      setSurfaceMode,
+      toggleSurfaceMode,
     }),
     [
       themeMode,
@@ -146,6 +189,10 @@ export function ExperiencePreferencesProvider({
       snowfallEnabled,
       setSnowfallEnabled,
       toggleSnowfall,
+      surfaceMode,
+      isAuroraDark,
+      setSurfaceMode,
+      toggleSurfaceMode,
     ]
   );
 
@@ -168,6 +215,10 @@ export function useExperiencePreferences(): ExperiencePreferencesContextValue {
       snowfallEnabled: false,
       setSnowfallEnabled: () => {},
       toggleSnowfall: () => {},
+      surfaceMode: 'light',
+      isAuroraDark: false,
+      setSurfaceMode: () => {},
+      toggleSurfaceMode: () => {},
     };
   }
   return ctx;

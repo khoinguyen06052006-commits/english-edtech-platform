@@ -41,7 +41,7 @@ export function MonthlyThemeSelector() {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         title="Chọn giao diện theo chủ đề tháng"
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-bold transition ${activeTheme.pillClass}`}
+        className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-xs font-bold transition dark:border-white/15 dark:bg-slate-800/85 dark:text-slate-100 ${activeTheme.pillClass}`}
       >
         <span>{activeTheme.emoji}</span>
         <span className="hidden sm:inline">
@@ -51,11 +51,11 @@ export function MonthlyThemeSelector() {
               ? `Tháng ${currentMonth}`
               : `Tháng ${themeMode}`}
         </span>
-        <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+        <div className="absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-white/15 dark:bg-slate-900">
           <div className="px-2.5 py-1.5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Chủ đề giao diện

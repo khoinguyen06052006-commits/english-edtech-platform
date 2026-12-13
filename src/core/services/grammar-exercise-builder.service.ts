@@ -257,6 +257,18 @@ const GRAMMAR_CLOZE_RULES: ClozeRule[] = [
     explainSuffix: 'Hiện tại đơn với ngôi thứ 3 số ít cần thêm -s/-es/-ies.',
   },
   {
+    slugMatch: /articles-/,
+    regex: /\b(an|the|a)\b/i,
+    distractors: (ans) => {
+      const lower = ans.toLowerCase();
+      return ['a', 'an', 'the', 'Ø (không dùng mạo từ)'].filter(
+        (d) => d.toLowerCase() !== lower
+      );
+    },
+    explainSuffix:
+      'Chọn a/an theo âm đầu danh từ đếm được số ít lần đầu nhắc tới, và the khi đã xác định.',
+  },
+  {
     slugMatch: /past-simple-was-were/,
     regex: /\b(was|were)\b/i,
     distractors: (ans) =>
@@ -521,11 +533,21 @@ function makeFillBlankQuestion(
     };
   }
 
-  // Generic token cloze fallback: blank key middle word >= 4 chars
+  // Generic token cloze fallback: blank first clean alphabetical token >= 2 chars
   const tokens = sentence.split(/\s+/);
-  const candidateIdx = Math.max(1, Math.min(tokens.length - 2, Math.floor(tokens.length / 2)));
+  let candidateIdx = Math.max(
+    1,
+    Math.min(tokens.length - 1, Math.floor(tokens.length / 2))
+  );
+  const cleanedAtDefault = (tokens[candidateIdx] ?? '').replace(/[.,;!?]+$/, '');
+  if (cleanedAtDefault.length < 2) {
+    const foundIdx = tokens.findIndex(
+      (t, i) => i >= 1 && /^[A-Za-z]{2,}/.test(t.replace(/[.,;!?]+$/, ''))
+    );
+    if (foundIdx !== -1) candidateIdx = foundIdx;
+  }
   const rawToken = tokens[candidateIdx]?.replace(/[.,;!?]+$/, '') ?? '';
-  if (!rawToken || rawToken.length < 2) return null;
+  if (!rawToken || rawToken.length < 1) return null;
 
   const cloned = [...tokens];
   cloned[candidateIdx] = tokens[candidateIdx]!.replace(rawToken, '_____');

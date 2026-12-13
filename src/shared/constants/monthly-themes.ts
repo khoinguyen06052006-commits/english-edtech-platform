@@ -24,6 +24,14 @@ export type ThemePreferenceMode =
   | 11
   | 12;
 
+export interface MonthlyMeshPalette {
+  baseGradient: string;
+  orbTopLeft: string;
+  orbTopRight: string;
+  orbBottomCenter: string;
+  headerBorderClass: string;
+}
+
 export interface MonthlyThemeConfig {
   id: string;
   month: number | null;
@@ -42,7 +50,56 @@ export interface MonthlyThemeConfig {
   featuredTitle: string;
   featuredSubtitle: string;
   recommendedKeywords: string[];
+  meshPalette: MonthlyMeshPalette;
 }
+
+const SPRING_TET_MESH: MonthlyMeshPalette = {
+  baseGradient: 'linear-gradient(135deg, #FFF1F2 0%, #FFFBEB 52%, #ECFDF5 100%)',
+  orbTopLeft: 'rgba(251, 113, 133, 0.22)',
+  orbTopRight: 'rgba(251, 191, 36, 0.22)',
+  orbBottomCenter: 'rgba(52, 211, 153, 0.16)',
+  headerBorderClass: 'border-rose-200/70 dark:border-emerald-400/20',
+};
+
+const SPRING_BLOOM_MESH: MonthlyMeshPalette = {
+  baseGradient: 'linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 50%, #FFFDF8 100%)',
+  orbTopLeft: 'rgba(74, 222, 128, 0.22)',
+  orbTopRight: 'rgba(45, 212, 191, 0.2)',
+  orbBottomCenter: 'rgba(244, 114, 182, 0.14)',
+  headerBorderClass: 'border-emerald-200/75 dark:border-emerald-400/20',
+};
+
+const SUMMER_OCEAN_MESH: MonthlyMeshPalette = {
+  baseGradient: 'linear-gradient(135deg, #ECFEFF 0%, #E0F2FE 52%, #F0FDF4 100%)',
+  orbTopLeft: 'rgba(34, 211, 238, 0.24)',
+  orbTopRight: 'rgba(56, 189, 248, 0.24)',
+  orbBottomCenter: 'rgba(251, 191, 36, 0.14)',
+  headerBorderClass: 'border-cyan-200/75 dark:border-cyan-400/20',
+};
+
+const AUTUMN_AMBER_MESH: MonthlyMeshPalette = {
+  baseGradient: 'linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 48%, #FFF7ED 100%)',
+  orbTopLeft: 'rgba(245, 158, 11, 0.22)',
+  orbTopRight: 'rgba(251, 146, 60, 0.2)',
+  orbBottomCenter: 'rgba(253, 224, 71, 0.18)',
+  headerBorderClass: 'border-amber-200/75 dark:border-amber-400/20',
+};
+
+const WINTER_XMAS_MESH: MonthlyMeshPalette = {
+  baseGradient: 'linear-gradient(135deg, #EAF4FF 0%, #ECFDF5 52%, #F3F0FF 100%)',
+  orbTopLeft: 'rgba(56, 189, 248, 0.24)',
+  orbTopRight: 'rgba(16, 185, 129, 0.22)',
+  orbBottomCenter: 'rgba(167, 139, 250, 0.2)',
+  headerBorderClass: 'border-sky-200/75 dark:border-emerald-400/20',
+};
+
+const MINIMAL_MESH: MonthlyMeshPalette = {
+  baseGradient: 'linear-gradient(135deg, #FAF9F7 0%, #F8FAFC 55%, #F0FDF4 100%)',
+  orbTopLeft: 'rgba(16, 185, 129, 0.08)',
+  orbTopRight: 'rgba(56, 189, 248, 0.08)',
+  orbBottomCenter: 'rgba(245, 158, 11, 0.06)',
+  headerBorderClass: 'border-slate-200/80 dark:border-white/10',
+};
 
 export const MINIMAL_THEME: MonthlyThemeConfig = {
   id: 'minimal',
@@ -62,6 +119,7 @@ export const MINIMAL_THEME: MonthlyThemeConfig = {
   featuredTitle: 'Bộ từ vựng gợi ý cho bạn',
   featuredSubtitle: 'Chọn một bộ thẻ cốt lõi để duy trì nhịp ôn tập đều đặn.',
   recommendedKeywords: ['core', 'daily', 'business', 'ielts'],
+  meshPalette: MINIMAL_MESH,
 };
 
 export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
@@ -83,6 +141,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Lì xì từ vựng đầu năm',
     featuredSubtitle: 'Khởi động nhẹ nhàng với từ vựng cốt lõi và giao tiếp hằng ngày.',
     recommendedKeywords: ['core', 'daily', 'giao tiếp', 'cơ bản'],
+    meshPalette: SPRING_TET_MESH,
   },
   2: {
     id: 'month-2',
@@ -102,6 +161,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 2',
     featuredSubtitle: 'Cụm động từ và giao tiếp tự nhiên để mở rộng phản xạ đầu năm.',
     recommendedKeywords: ['phrasal', 'daily', 'core', 'giao tiếp'],
+    meshPalette: SPRING_TET_MESH,
   },
   3: {
     id: 'month-3',
@@ -121,6 +181,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 3',
     featuredSubtitle: 'Từ vựng giao tiếp đời sống và nền tảng học thuật nhẹ nhàng.',
     recommendedKeywords: ['daily', 'academic', 'ielts', 'core'],
+    meshPalette: SPRING_BLOOM_MESH,
   },
   4: {
     id: 'month-4',
@@ -140,6 +201,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 4',
     featuredSubtitle: 'Tăng tốc từ vựng IELTS & Giao tiếp công sở trước mùa hè.',
     recommendedKeywords: ['ielts', 'business', 'academic', 'phrasal'],
+    meshPalette: SPRING_BLOOM_MESH,
   },
   5: {
     id: 'month-5',
@@ -159,6 +221,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 5',
     featuredSubtitle: 'Tiếng Anh Du lịch, Sân bay và Giao tiếp thực tế mùa hè.',
     recommendedKeywords: ['travel', 'du lịch', 'hospitality', 'daily'],
+    meshPalette: SPRING_BLOOM_MESH,
   },
   6: {
     id: 'month-6',
@@ -178,6 +241,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 6',
     featuredSubtitle: 'Từ vựng Du lịch & Sân bay giúp bạn tự tin giao tiếp khắp nơi.',
     recommendedKeywords: ['travel', 'du lịch', 'hospitality', 'giao tiếp'],
+    meshPalette: SUMMER_OCEAN_MESH,
   },
   7: {
     id: 'month-7',
@@ -197,6 +261,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 7',
     featuredSubtitle: 'Khám phá từ vựng Du lịch & Phản xạ giao tiếp tự nhiên.',
     recommendedKeywords: ['travel', 'du lịch', 'phrasal', 'daily'],
+    meshPalette: SUMMER_OCEAN_MESH,
   },
   8: {
     id: 'month-8',
@@ -216,6 +281,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 8',
     featuredSubtitle: 'Từ vựng Học thuật IELTS & Ngữ pháp chuẩn bị cho học kỳ mới.',
     recommendedKeywords: ['academic', 'ielts', 'core', 'vocabulary'],
+    meshPalette: SUMMER_OCEAN_MESH,
   },
   9: {
     id: 'month-9',
@@ -235,6 +301,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 9',
     featuredSubtitle: 'Tập trung từ vựng Học thuật & TOEIC Business.',
     recommendedKeywords: ['ielts', 'toeic', 'academic', 'business'],
+    meshPalette: AUTUMN_AMBER_MESH,
   },
   10: {
     id: 'month-10',
@@ -254,6 +321,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 10',
     featuredSubtitle: 'Thử thách những từ vựng nâng cao & thành ngữ thú vị.',
     recommendedKeywords: ['c1', 'c2', 'ielts', 'phrasal'],
+    meshPalette: AUTUMN_AMBER_MESH,
   },
   11: {
     id: 'month-11',
@@ -273,6 +341,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 11',
     featuredSubtitle: 'Tổng ôn từ vựng Công sở, Hợp đồng & Tài chính TOEIC.',
     recommendedKeywords: ['business', 'toeic', 'tài chính', 'công sở'],
+    meshPalette: AUTUMN_AMBER_MESH,
   },
   12: {
     id: 'month-12',
@@ -292,6 +361,7 @@ export const MONTHLY_THEMES: Record<number, MonthlyThemeConfig> = {
     featuredTitle: 'Chủ đề nổi bật tháng 12',
     featuredSubtitle: 'Giao tiếp cuối năm, Phrasal Verbs & Bộ thẻ tổng kết kiến thức.',
     recommendedKeywords: ['giao tiếp', 'daily', 'business', 'core'],
+    meshPalette: WINTER_XMAS_MESH,
   },
 };
 

@@ -24,18 +24,18 @@ export function SnowfallToggle() {
           ? 'Tắt hiệu ứng tuyết rơi'
           : 'Bật hiệu ứng tuyết rơi'
       }
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-bold transition ${
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-xs font-bold transition ${
         isActive
-          ? 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100'
-          : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+          ? 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-400/35 dark:bg-sky-950/60 dark:text-sky-200'
+          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-300'
       }`}
     >
       <Snowflake
-        className={`h-3.5 w-3.5 ${isActive ? 'text-sky-500' : 'text-slate-400'}`}
+        className={`h-3.5 w-3.5 shrink-0 ${
+          isActive ? 'text-sky-500 dark:text-sky-300' : 'text-slate-400'
+        }`}
       />
-      <span className="hidden lg:inline">
-        {isActive ? 'Tuyết: Bật' : 'Tuyết'}
-      </span>
+      <span className="hidden sm:inline">Tuyết</span>
     </button>
   );
 }
