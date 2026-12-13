@@ -394,6 +394,103 @@ export interface Database {
         };
         Relationships: [];
       };
+      reading_passages: {
+        Row: {
+          id: string;
+          slug: string;
+          title: string;
+          title_vi: string;
+          cefr_level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+          category:
+            | 'short_story'
+            | 'science_tech'
+            | 'culture_travel'
+            | 'psychology_mindset'
+            | 'business_economics'
+            | 'exam_prep';
+          summary_vi: string;
+          estimated_minutes: number;
+          word_count: number;
+          paragraphs: Json;
+          vocabulary_notes: Json;
+          grammar_highlights: Json;
+          comprehension_questions: Json;
+          is_public: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title: string;
+          title_vi: string;
+          cefr_level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+          category:
+            | 'short_story'
+            | 'science_tech'
+            | 'culture_travel'
+            | 'psychology_mindset'
+            | 'business_economics'
+            | 'exam_prep';
+          summary_vi?: string;
+          estimated_minutes?: number;
+          word_count?: number;
+          paragraphs: Json;
+          vocabulary_notes: Json;
+          grammar_highlights: Json;
+          comprehension_questions: Json;
+          is_public?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          slug?: string;
+          title?: string;
+          title_vi?: string;
+          cefr_level?: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+          category?:
+            | 'short_story'
+            | 'science_tech'
+            | 'culture_travel'
+            | 'psychology_mindset'
+            | 'business_economics'
+            | 'exam_prep';
+          summary_vi?: string;
+          estimated_minutes?: number;
+          word_count?: number;
+          paragraphs?: Json;
+          vocabulary_notes?: Json;
+          grammar_highlights?: Json;
+          comprehension_questions?: Json;
+          is_public?: boolean;
+        };
+        Relationships: [];
+      };
+      user_reading_progress: {
+        Row: {
+          id: string;
+          user_id: string;
+          passage_id: string;
+          status: 'in_progress' | 'completed';
+          quiz_score: number | null;
+          saved_words_count: number;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          passage_id: string;
+          status?: 'in_progress' | 'completed';
+          quiz_score?: number | null;
+          saved_words_count?: number;
+          completed_at?: string | null;
+        };
+        Update: {
+          status?: 'in_progress' | 'completed';
+          quiz_score?: number | null;
+          saved_words_count?: number;
+          completed_at?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       quiz_questions_public: {

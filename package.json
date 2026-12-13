@@ -14,6 +14,7 @@
     "seed:core3000": "tsx scripts/import-core-3000.ts",
     "seed:vocab-quizzes": "tsx scripts/seed-vocab-quizzes.ts",
     "seed:mindmap": "tsx scripts/seed-mindmap-110-topics.ts",
+    "seed:reading": "tsx scripts/seed-reading-passages.ts",
     "audit:pos": "tsx scripts/audit-fix-pos-and-synonyms.ts"
   },
   "dependencies": {

@@ -34,6 +34,10 @@ import {
   getStreakMilestoneMeme,
 } from '@/shared/constants/english-memes';
 import {
+  READING_LEVEL_META,
+} from '@/core/entities/reading.entity';
+import { CURATED_READING_PASSAGES } from '@/shared/data/graded-reading-passages';
+import {
   MINDMAP_TOTAL_COUNTS,
   VOCABULARY_MINDMAP_BRANCHES,
 } from '@/shared/constants/vocabulary-tree-taxonomy';
@@ -564,6 +568,49 @@ export function DashboardOverview({
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      {/* Graded Reading Library A1–C2 Quick Access */}
+      <section className="rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/50 p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-[11px] font-bold text-indigo-800">
+              <BookOpen className="h-3.5 w-3.5" />
+              Luyện đọc phân cấp A1–C2 · {CURATED_READING_PASSAGES.length}+ Bài đọc tương tác
+            </span>
+            <h2 className="text-lg font-extrabold text-slate-900">
+              Đọc hiểu song ngữ · Chạm tra từ vựng &amp; Soi ngữ pháp trực tiếp
+            </h2>
+            <p className="text-xs text-slate-600">
+              Chọn trình độ phù hợp bên dưới để mở thư viện bài đọc có âm thanh từng câu và lưu Flashcard tức thì:
+            </p>
+          </div>
+          <Link
+            href="/reading"
+            className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-indigo-700 bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700"
+          >
+            <BookOpen className="h-4 w-4" />
+            Mở Thư viện Bài Đọc
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {READING_LEVEL_META.map((meta) => (
+            <Link
+              key={meta.level}
+              href={`/reading?level=${meta.level}`}
+              className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 text-xs font-bold text-slate-800 transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-sm"
+            >
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${meta.badgeClass}`}>
+                {meta.level}
+              </span>
+              <span className="truncate text-[11px] font-semibold text-slate-600">
+                {meta.label.replace(`${meta.level} `, '')}
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 

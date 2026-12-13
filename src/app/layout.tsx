@@ -39,6 +39,7 @@ export const metadata: Metadata = {
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
   { href: '/mindmap', label: 'Cây Từ Vựng', icon: GitBranch },
+  { href: '/reading', label: 'Bài Đọc', icon: BookOpen },
   { href: '/flashcards', label: 'Flashcards', icon: BookOpen },
   { href: '/quizzes', label: 'Bài Test', icon: CheckSquare },
   { href: '/review-mistakes', label: 'Ôn lỗi sai', icon: RotateCcw },
