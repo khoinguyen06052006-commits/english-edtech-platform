@@ -16,12 +16,14 @@ import {
   RotateCcw,
   Sparkles,
   User as UserIcon,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { MonthlyThemeSelector } from '@/presentation/components/layout/MonthlyThemeSelector';
 import { SnowfallToggle } from '@/presentation/components/layout/SnowfallToggle';
 import { SurfaceModeToggle } from '@/presentation/components/layout/SurfaceModeToggle';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
+import { buildAuthHref } from '@/shared/utils/auth-redirect';
 
 const PRIMARY_NAV_ITEMS = [
   { href: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
@@ -101,10 +103,13 @@ export function SiteHeader({
             {PRIMARY_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = isNavItemActive(item.href);
+              const navHref = isAuthenticated
+                ? item.href
+                : buildAuthHref('/login', item.href);
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={navHref}
                   className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition ${
                     active
                       ? 'bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
@@ -118,37 +123,48 @@ export function SiteHeader({
             })}
           </nav>
 
-          {/* Right: Controls + Streak + Single Profile/Login Button */}
+          {/* Right: Controls + Authenticated Streak/Profile OR Guest Login/Register */}
           <div className="flex shrink-0 items-center gap-2">
             <SnowfallToggle />
             <SurfaceModeToggle />
             <MonthlyThemeSelector />
 
-            <Link
-              href="/profile"
-              title="Chuỗi ngày học liên tiếp"
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-700 transition hover:bg-amber-100 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300"
-            >
-              <Flame className="h-4 w-4 shrink-0 fill-amber-500 text-amber-500" />
-              <span>{currentStreak} ngày</span>
-            </Link>
-
             {isAuthenticated ? (
-              <Link
-                href="/profile"
-                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-b-2 border-emerald-700 bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-600 active:translate-y-px"
-              >
-                <UserIcon className="h-4 w-4 shrink-0" />
-                <span>Hồ sơ</span>
-              </Link>
+              <>
+                <Link
+                  href="/profile"
+                  title="Chuỗi ngày học liên tiếp"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-700 transition hover:bg-amber-100 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300"
+                >
+                  <Flame className="h-4 w-4 shrink-0 fill-amber-500 text-amber-500" />
+                  <span>{currentStreak} ngày</span>
+                </Link>
+
+                <Link
+                  href="/profile"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-b-2 border-emerald-700 bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-600 active:translate-y-px"
+                >
+                  <UserIcon className="h-4 w-4 shrink-0" />
+                  <span>Hồ sơ</span>
+                </Link>
+              </>
             ) : (
-              <Link
-                href="/login"
-                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-b-2 border-emerald-700 bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-600 active:translate-y-px"
-              >
-                <LogIn className="h-4 w-4 shrink-0" />
-                <span>Đăng nhập</span>
-              </Link>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Link
+                  href="/login"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800/90 dark:text-slate-100"
+                >
+                  <LogIn className="h-3.5 w-3.5 shrink-0" />
+                  <span>Đăng nhập</span>
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-b-2 border-emerald-700 bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-600 active:translate-y-px"
+                >
+                  <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                  <span>Đăng ký</span>
+                </Link>
+              </div>
             )}
           </div>
         </div>
@@ -196,10 +212,13 @@ export function SiteHeader({
                 {PRIMARY_NAV_ITEMS.map((item) => {
                   const Icon = item.icon;
                   const active = isNavItemActive(item.href);
+                  const navHref = isAuthenticated
+                    ? item.href
+                    : buildAuthHref('/login', item.href);
                   return (
                     <Link
                       key={item.href}
-                      href={item.href}
+                      href={navHref}
                       onClick={() => setDrawerOpen(false)}
                       className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
                         active
@@ -216,23 +235,35 @@ export function SiteHeader({
             </div>
 
             <div className="border-t border-slate-100 pt-4 dark:border-white/10">
-              <Link
-                href={isAuthenticated ? '/profile' : '/login'}
-                onClick={() => setDrawerOpen(false)}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600"
-              >
-                {isAuthenticated ? (
-                  <>
-                    <UserIcon className="h-4 w-4" />
-                    Trang Hồ sơ ({currentStreak} ngày)
-                  </>
-                ) : (
-                  <>
+              {isAuthenticated ? (
+                <Link
+                  href="/profile"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600"
+                >
+                  <UserIcon className="h-4 w-4" />
+                  Trang Hồ sơ ({currentStreak} ngày)
+                </Link>
+              ) : (
+                <div className="space-y-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600"
+                  >
                     <LogIn className="h-4 w-4" />
-                    Đăng nhập / Đồng bộ
-                  </>
-                )}
-              </Link>
+                    Đăng nhập để bắt đầu học
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-800 transition hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    Tạo tài khoản miễn phí
+                  </Link>
+                </div>
+              )}
             </div>
           </aside>
         </div>

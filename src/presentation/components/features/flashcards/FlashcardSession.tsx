@@ -365,18 +365,16 @@ export function FlashcardSession({
         prevEF
       );
 
-      if (!isDemoMode) {
-        const result = await submitCardReviewAction({
-          cardId: currentItem.card.id,
-          deckId,
-          rating,
-        });
+      const result = await submitCardReviewAction({
+        cardId: currentItem.card.id,
+        deckId,
+        rating,
+      });
 
-        if (!result.ok && result.error !== 'DEMO_MODE') {
-          setNotice(result.error);
-          setIsSubmitting(false);
-          return;
-        }
+      if (!result.ok) {
+        setNotice(result.error);
+        setIsSubmitting(false);
+        return;
       }
 
       const updatedItem: DueFlashcardItem = {

@@ -24,7 +24,6 @@ import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
 import { Input } from '@/presentation/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
-import { persistSavedMistakeCard } from '@/shared/data/demo-learning-data';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { getMemeForQuizScore } from '@/shared/constants/english-memes';
 
@@ -83,12 +82,11 @@ export function QuizResult({ result, onRetake, onNewTest }: QuizResultProps) {
     const actionRes = await saveMistakeToFlashcardAction(
       item.flashcardSuggestion
     );
-    if (!actionRes.ok) {
-      persistSavedMistakeCard(item.flashcardSuggestion);
-    }
 
     setSavingCards((prev) => ({ ...prev, [item.questionId]: false }));
-    setSavedCards((prev) => ({ ...prev, [item.questionId]: true }));
+    if (actionRes.ok) {
+      setSavedCards((prev) => ({ ...prev, [item.questionId]: true }));
+    }
   };
 
   const sendTutorQuestion = async (

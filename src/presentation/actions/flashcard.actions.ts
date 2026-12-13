@@ -19,6 +19,7 @@ import {
 import { DomainError } from '@/core/errors/domain.error';
 import { createServerContainer } from '@/infrastructure/di/container';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
+import { requireActionUser } from '@/infrastructure/supabase/require-auth';
 import { recordStudyActivity } from '@/presentation/actions/profile.actions';
 
 export type ActionResult<T> =
@@ -31,19 +32,12 @@ export async function submitCardReviewAction(input: {
   rating: StudyRating;
 }): Promise<ActionResult<UserCardProgress>> {
   try {
-    if (!isSupabaseConfigured()) {
-      return { ok: false, error: 'DEMO_MODE' };
+    const auth = await requireActionUser();
+    if (!auth.ok) {
+      return { ok: false, error: auth.error };
     }
-
-    const { supabase, useCases } = createServerContainer();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return { ok: false, error: 'DEMO_MODE' };
-    }
+    const { user } = auth;
+    const { useCases } = createServerContainer();
 
     const parsed = SubmitCardReviewSchema.safeParse({
       userId: user.id,

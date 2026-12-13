@@ -38,11 +38,7 @@ import {
   saveReadingWordToFlashcardAction,
 } from '@/presentation/actions/reading.actions';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
-import {
-  loadLocalCustomPassages,
-  loadLocalReadingProgress,
-  saveLocalReadingProgress,
-} from '@/presentation/components/features/reading/ReadingCatalogClient';
+import { loadLocalCustomPassages } from '@/presentation/components/features/reading/ReadingCatalogClient';
 import { Button } from '@/presentation/components/ui/button';
 import {
   SpeechSequenceItem,
@@ -50,7 +46,6 @@ import {
 } from '@/presentation/hooks/useReadingSpeech';
 import { findMatchingGrammarTopicForHighlight } from '@/shared/utils/grammar-matcher';
 import { getMemeForQuizScore } from '@/shared/constants/english-memes';
-import { persistSavedMistakeCard } from '@/shared/data/demo-learning-data';
 import {
   findVocabularyNoteForWord,
   normalizeLookupWord,
@@ -171,7 +166,7 @@ export function InteractiveReader({
   // Speech engine
   const speech = useReadingSpeech();
 
-  // Check localStorage for custom AI passage or saved progress if not loaded from DB
+  // Check localStorage for custom AI passage if not persisted to DB yet
   useEffect(() => {
     if (!initialPassage) {
       const localMatch = loadLocalCustomPassages().find((p) => p.slug === slug);
@@ -180,15 +175,7 @@ export function InteractiveReader({
       }
       setCheckedLocalPassage(true);
     }
-
-    const localProg = loadLocalReadingProgress()[slug];
-    if (localProg && localProg.status === 'completed' && !initialProgress) {
-      setHasLocalCompletion(true);
-      if (localProg.quizScore != null) {
-        setQuizScorePercent(localProg.quizScore);
-      }
-    }
-  }, [initialPassage, initialProgress, slug]);
+  }, [initialPassage, slug]);
 
   // Parsed paragraphs with exact grammar segments & word tokens
   const parsedParagraphs = useMemo(() => {
@@ -394,29 +381,13 @@ export function InteractiveReader({
         return;
       }
 
-      if (res.data.mode === 'DEMO_MODE') {
-        persistSavedMistakeCard({
-          frontText: front,
-          backText: meaning,
-          ipa: selectedWord.note?.ipa ?? null,
-          exampleSentence: selectedWord.sentenceText,
-          exampleTranslation: selectedWord.paragraphTranslationVi,
-          usageNote: `Lưu từ bài đọc: ${passage.titleVi}`,
-          topic: 'Reading Comprehension',
-        });
-      }
-
       setSavedWordsSet((prev) => {
         const next = new Set(prev);
         next.add(front.toLowerCase());
         next.add(selectedWord.normalizedWord.toLowerCase());
         return next;
       });
-      setSaveFeedback(
-        res.data.mode === 'SUPABASE'
-          ? 'Đã lưu vào bộ thẻ "Từ vựng từ Bài Đọc"!'
-          : 'Đã lưu tạm trên trình duyệt (đăng nhập để đồng bộ SM-2)!'
-      );
+      setSaveFeedback('Đã lưu vào bộ thẻ "Từ vựng từ Bài Đọc"!');
     } catch {
       setSaveFeedback('Không thể lưu thẻ lúc này.');
     } finally {
@@ -461,16 +432,11 @@ export function InteractiveReader({
         savedWordsCount: savedWordsSet.size,
       });
 
-      saveLocalReadingProgress(passage.slug, {
-        status: 'completed',
-        quizScore: percent,
-        savedWordsCount: savedWordsSet.size,
-        completedAt: new Date().toISOString(),
-      });
-      setHasLocalCompletion(true);
-
-      if (res.ok && res.data.currentStreak != null) {
-        setStreakDays(res.data.currentStreak);
+      if (res.ok) {
+        setHasLocalCompletion(true);
+        if (res.data.currentStreak != null) {
+          setStreakDays(res.data.currentStreak);
+        }
       }
     } finally {
       setIsSubmittingQuiz(false);

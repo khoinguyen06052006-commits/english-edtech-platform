@@ -3,8 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { GrammarProgressStatus } from '@/core/entities/grammar.entity';
-import { createServerContainer } from '@/infrastructure/di/container';
-import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
+import { requireActionUser } from '@/infrastructure/supabase/require-auth';
 import { recordStudyActivity } from '@/presentation/actions/profile.actions';
 
 export type GrammarActionResult<T> =
@@ -30,9 +29,14 @@ export async function submitGrammarPracticeAction(input: {
     bestScore: number;
     attemptsCount: number;
     currentStreak?: number;
-    mode: 'SUPABASE' | 'DEMO_MODE';
   }>
 > {
+  const auth = await requireActionUser();
+  if (!auth.ok) {
+    return { ok: false, error: auth.error };
+  }
+  const { user, supabase } = auth;
+
   const parsed = SubmitGrammarPracticeSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: 'Dữ liệu kết quả luyện tập không hợp lệ.' };
@@ -42,43 +46,12 @@ export async function submitGrammarPracticeAction(input: {
   const earnedStatus: GrammarProgressStatus =
     roundedScore >= 80 ? 'mastered' : 'learning';
 
-  if (!isSupabaseConfigured()) {
-    return {
-      ok: true,
-      data: {
-        status: earnedStatus,
-        bestScore: roundedScore,
-        attemptsCount: 1,
-        mode: 'DEMO_MODE',
-      },
-    };
-  }
-
   try {
-    const { supabase } = createServerContainer();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return {
-        ok: true,
-        data: {
-          status: earnedStatus,
-          bestScore: roundedScore,
-          attemptsCount: 1,
-          mode: 'DEMO_MODE',
-        },
-      };
-    }
-
     let finalStatus: GrammarProgressStatus = earnedStatus;
     let finalBestScore = roundedScore;
     let finalAttempts = 1;
 
     try {
-      // Resolve real UUID if client used static fallback ID `local-...`
       let dbTopicId: string | null = null;
       if (UUID_REGEX.test(parsed.data.topicId)) {
         dbTopicId = parsed.data.topicId;
@@ -128,15 +101,15 @@ export async function submitGrammarPracticeAction(input: {
         }
       }
     } catch {
-      // Non-blocking if migration 0005 hasn't been applied on remote Supabase yet
+      // Non-blocking if migration 0005_grammar_mastery_system hasn't been applied
     }
 
-    // Log grammar practice + score into daily_study_logs & maintain Streak
     const streakResult = await recordStudyActivity(user.id, 1, roundedScore);
 
     revalidatePath('/grammar');
     revalidatePath(`/grammar/${parsed.data.topicSlug}`);
     revalidatePath('/profile');
+    revalidatePath('/dashboard');
     revalidatePath('/');
 
     return {
@@ -146,7 +119,6 @@ export async function submitGrammarPracticeAction(input: {
         bestScore: finalBestScore,
         attemptsCount: finalAttempts,
         currentStreak: streakResult?.currentStreak,
-        mode: 'SUPABASE',
       },
     };
   } catch (err) {

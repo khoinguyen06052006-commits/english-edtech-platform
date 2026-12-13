@@ -7,6 +7,10 @@ import { computeNextStreak } from '@/core/services/streak-calculator.service';
 import { createServerContainer } from '@/infrastructure/di/container';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import { createSupabaseServerClient } from '@/infrastructure/supabase/server';
+import {
+  requireActionUser,
+  UNAUTHORIZED_MESSAGE,
+} from '@/infrastructure/supabase/require-auth';
 
 const UpdateProfileSchema = z.object({
   fullName: z.string().trim().min(1, 'Vui lòng nhập tên hiển thị.').max(100),
@@ -39,6 +43,14 @@ export async function recordStudyActivity(
   }
 
   const supabase = createSupabaseServerClient();
+  const {
+    data: { user: authUser },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !authUser || authUser.id !== userId) {
+    throw new Error(UNAUTHORIZED_MESSAGE);
+  }
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
@@ -137,9 +149,11 @@ export async function updateProfileSettingsAction(input: {
   dailyWordGoal: number;
   timezone?: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!isSupabaseConfigured()) {
-    return { ok: false, error: 'Chưa cấu hình kết nối Supabase.' };
+  const auth = await requireActionUser();
+  if (!auth.ok) {
+    return { ok: false, error: auth.error };
   }
+  const { user, supabase } = auth;
 
   const parsed = UpdateProfileSchema.safeParse(input);
   if (!parsed.success) {
@@ -147,16 +161,6 @@ export async function updateProfileSettingsAction(input: {
       ok: false,
       error: parsed.error.issues[0]?.message ?? 'Thông tin cập nhật không hợp lệ.',
     };
-  }
-
-  const supabase = createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { ok: false, error: 'Vui lòng đăng nhập lại.' };
   }
 
   const { error } = await supabase

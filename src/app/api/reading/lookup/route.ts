@@ -3,6 +3,7 @@ import { PartOfSpeech } from '@/core/entities/flashcard.entity';
 import { ReadingVocabularyNote } from '@/core/entities/reading.entity';
 import { normalizePartOfSpeechTag } from '@/core/services/vocab-sanitization.service';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
+import { requireApiUser } from '@/infrastructure/supabase/require-auth';
 import { createSupabaseServerClient } from '@/infrastructure/supabase/server';
 
 interface FreeDictionaryMeaning {
@@ -23,6 +24,9 @@ interface FreeDictionaryEntry {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireApiUser();
+  if (!auth.ok) return auth.response;
+
   const { searchParams } = new URL(request.url);
   const rawWord = (searchParams.get('word') ?? '').trim();
   const cleanWord = rawWord

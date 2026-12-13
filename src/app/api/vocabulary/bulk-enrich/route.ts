@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { z } from 'zod';
+import { requireApiUser } from '@/infrastructure/supabase/require-auth';
 
 const BulkInputItemSchema = z.object({
   word: z.string().trim().min(1).max(200),
@@ -52,6 +53,9 @@ const GeminiBulkEnrichResponseSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireApiUser();
+    if (!auth.ok) return auth.response;
+
     const body = await request.json();
     const parsed = BulkEnrichRequestSchema.safeParse(body);
 

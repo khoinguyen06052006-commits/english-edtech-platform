@@ -2,9 +2,13 @@ import { NextResponse } from 'next/server';
 import { GenerateVocabQuizRequestSchema } from '@/application/dtos/vocab-quiz.dto';
 import { DomainError } from '@/core/errors/domain.error';
 import { buildVocabQuizSessionFromRequest } from '@/infrastructure/services/vocab-quiz-session.service';
+import { requireApiUser } from '@/infrastructure/supabase/require-auth';
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireApiUser();
+    if (!auth.ok) return auth.response;
+
     const body = await request.json();
     const parsed = GenerateVocabQuizRequestSchema.safeParse(body);
 

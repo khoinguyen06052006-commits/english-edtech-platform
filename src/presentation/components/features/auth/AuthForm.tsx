@@ -17,10 +17,15 @@ import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
 import { Input } from '@/presentation/components/ui/input';
+import {
+  buildAuthHref,
+  sanitizeInternalRedirectPath,
+} from '@/shared/utils/auth-redirect';
 
 interface AuthFormProps {
   mode: 'login' | 'register';
-  nextPath?: string;
+  redirectTo?: string;
+  showRedirectNotice?: boolean;
   initialError?: string | null;
   supabaseConfigured?: boolean;
 }
@@ -29,7 +34,8 @@ const GOALS: ProfileTargetGoal[] = ['IELTS', 'TOEIC', 'Giao tiếp'];
 
 export function AuthForm({
   mode,
-  nextPath = '/dashboard',
+  redirectTo = '/',
+  showRedirectNotice = false,
   initialError = null,
   supabaseConfigured = true,
 }: AuthFormProps) {
@@ -45,10 +51,11 @@ export function AuthForm({
   const [errorMsg, setErrorMsg] = useState<string | null>(initialError);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const safeNextPath =
-    nextPath.startsWith('/') && !nextPath.startsWith('//')
-      ? nextPath
-      : '/dashboard';
+  const safeRedirectTo = sanitizeInternalRedirectPath(redirectTo, '/');
+  const switchTargetHref = buildAuthHref(
+    isRegister ? '/login' : '/register',
+    showRedirectNotice ? safeRedirectTo : null
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -82,7 +89,7 @@ export function AuthForm({
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNextPath)}`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?redirectTo=${encodeURIComponent(safeRedirectTo)}`,
             data: {
               full_name: fullName.trim(),
               target_goal: targetGoal,
@@ -96,7 +103,7 @@ export function AuthForm({
         }
 
         if (data.session) {
-          router.push(safeNextPath);
+          router.push(safeRedirectTo);
           router.refresh();
           return;
         }
@@ -119,7 +126,7 @@ export function AuthForm({
           return;
         }
 
-        router.push(safeNextPath);
+        router.push(safeRedirectTo);
         router.refresh();
       }
     } catch {
@@ -144,7 +151,7 @@ export function AuthForm({
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNextPath)}`,
+          redirectTo: `${window.location.origin}/auth/callback?redirectTo=${encodeURIComponent(safeRedirectTo)}`,
         },
       });
       if (error) {
@@ -174,6 +181,15 @@ export function AuthForm({
               : 'Đăng nhập để tiếp tục giữ chuỗi Streak và đồng bộ tiến độ trên Supabase.'}
           </p>
         </div>
+
+        {showRedirectNotice && (
+          <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-xs font-semibold leading-relaxed text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <span>
+              Vui lòng đăng nhập hoặc tạo tài khoản miễn phí để sử dụng tính năng học tập này.
+            </span>
+          </div>
+        )}
 
         <Button
           type="button"
@@ -317,8 +333,8 @@ export function AuthForm({
             <>
               Đã có tài khoản?{' '}
               <Link
-                href="/login"
-                className="font-bold text-indigo-600 hover:underline"
+                href={switchTargetHref}
+                className="font-bold text-emerald-600 hover:underline"
               >
                 Đăng nhập ngay
               </Link>
@@ -327,8 +343,8 @@ export function AuthForm({
             <>
               Chưa có tài khoản?{' '}
               <Link
-                href="/register"
-                className="font-bold text-indigo-600 hover:underline"
+                href={switchTargetHref}
+                className="font-bold text-emerald-600 hover:underline"
               >
                 Đăng ký miễn phí
               </Link>

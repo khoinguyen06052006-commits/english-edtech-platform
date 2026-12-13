@@ -1,9 +1,23 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { sanitizeInternalRedirectPath } from '@/shared/utils/auth-redirect';
 import { Database } from './database.types';
 
-const PROTECTED_PREFIXES = ['/dashboard', '/flashcards', '/quiz', '/profile'];
-const AUTH_ROUTES = ['/login', '/register'];
+const PROTECTED_PREFIXES = [
+  '/dashboard',
+  '/flashcards',
+  '/mindmap',
+  '/decks',
+  '/reading',
+  '/grammar',
+  '/quiz',
+  '/quizzes',
+  '/mistakes',
+  '/review-mistakes',
+  '/profile',
+];
+
+const AUTH_PAGES = ['/login', '/register'];
 
 function matchesPrefix(pathname: string, prefixes: string[]): boolean {
   return prefixes.some(
@@ -12,8 +26,32 @@ function matchesPrefix(pathname: string, prefixes: string[]): boolean {
 }
 
 export function isProtectedRoute(pathname: string): boolean {
-  // Match /quiz and /quiz/... cleanly without breaking public /quizzes catalog if desired
+  // Explicitly allow /, /login, /register, /auth/callback, and /api/** (API routes enforce 401 JSON directly)
+  if (
+    pathname === '/' ||
+    matchesPrefix(pathname, AUTH_PAGES) ||
+    pathname === '/auth/callback' ||
+    pathname.startsWith('/auth/callback/') ||
+    pathname.startsWith('/api/')
+  ) {
+    return false;
+  }
+
   return matchesPrefix(pathname, PROTECTED_PREFIXES);
+}
+
+export function buildLoginRedirectUrl(request: NextRequest): URL {
+  const loginUrl = request.nextUrl.clone();
+  const originalTarget = sanitizeInternalRedirectPath(
+    `${request.nextUrl.pathname}${request.nextUrl.search}`,
+    '/'
+  );
+  loginUrl.pathname = '/login';
+  loginUrl.search = '';
+  if (originalTarget !== '/') {
+    loginUrl.searchParams.set('redirectTo', originalTarget);
+  }
+  return loginUrl;
 }
 
 export async function updateSession(request: NextRequest) {
@@ -50,20 +88,19 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname, search } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
 
   if (!user && isProtectedRoute(pathname)) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = '/login';
-    loginUrl.searchParams.set('next', `${pathname}${search}`);
-    return NextResponse.redirect(loginUrl);
+    return NextResponse.redirect(buildLoginRedirectUrl(request));
   }
 
-  if (user && matchesPrefix(pathname, AUTH_ROUTES)) {
-    const dashboardUrl = request.nextUrl.clone();
-    dashboardUrl.pathname = '/dashboard';
-    dashboardUrl.search = '';
-    return NextResponse.redirect(dashboardUrl);
+  // Already logged-in user visiting /login or /register -> redirect cleanly to safe target (or /)
+  if (user && matchesPrefix(pathname, AUTH_PAGES)) {
+    const rawTarget =
+      searchParams.get('redirectTo') ?? searchParams.get('next') ?? '/';
+    const safeTarget = sanitizeInternalRedirectPath(rawTarget, '/');
+    const finalTarget = matchesPrefix(safeTarget, AUTH_PAGES) ? '/' : safeTarget;
+    return NextResponse.redirect(new URL(finalTarget, request.url));
   }
 
   return supabaseResponse;

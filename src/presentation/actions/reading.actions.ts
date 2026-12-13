@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { CEFRLevel, PART_OF_SPEECH_VALUES } from '@/core/entities/flashcard.entity';
 import { normalizePartOfSpeechTag } from '@/core/services/vocab-sanitization.service';
 import { createServerContainer } from '@/infrastructure/di/container';
-import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
+import { requireActionUser } from '@/infrastructure/supabase/require-auth';
 import { recordStudyActivity } from '@/presentation/actions/profile.actions';
 
 export type ActionResult<T> =
@@ -73,9 +73,14 @@ export async function saveReadingWordToFlashcardAction(input: {
     deckId: string;
     cardId: string;
     savedWord: string;
-    mode: 'SUPABASE' | 'DEMO_MODE';
   }>
 > {
+  const auth = await requireActionUser();
+  if (!auth.ok) {
+    return { ok: false, error: auth.error };
+  }
+  const { user, supabase } = auth;
+
   const parsed = SaveReadingWordSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -84,36 +89,8 @@ export async function saveReadingWordToFlashcardAction(input: {
     };
   }
 
-  if (!isSupabaseConfigured()) {
-    return {
-      ok: true,
-      data: {
-        deckId: 'local-reading-vocab',
-        cardId: `local-${Date.now()}`,
-        savedWord: parsed.data.word,
-        mode: 'DEMO_MODE',
-      },
-    };
-  }
-
   try {
-    const { supabase, repositories } = createServerContainer();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return {
-        ok: true,
-        data: {
-          deckId: 'local-reading-vocab',
-          cardId: `local-${Date.now()}`,
-          savedWord: parsed.data.word,
-          mode: 'DEMO_MODE',
-        },
-      };
-    }
+    const { repositories } = createServerContainer();
 
     const deck = await repositories.deckRepository.findOrCreatePersonalDeck({
       slug: `reading-vocab-${user.id.slice(0, 8)}`,
@@ -144,7 +121,6 @@ export async function saveReadingWordToFlashcardAction(input: {
       usageNote: `Lưu từ bài đọc: ${parsed.data.passageSlug}`,
     });
 
-    // Best-effort increment saved_words_count if passage row exists in Supabase
     try {
       const dbPassageId = await resolveDatabasePassageId(
         parsed.data.passageId,
@@ -173,7 +149,7 @@ export async function saveReadingWordToFlashcardAction(input: {
         }
       }
     } catch {
-      // Table not migrated yet or curated fallback passage — non-blocking
+      // Non-blocking if migration 0004_graded_reading_system hasn't been applied
     }
 
     revalidatePath('/flashcards');
@@ -186,7 +162,6 @@ export async function saveReadingWordToFlashcardAction(input: {
         deckId: deck.id,
         cardId: card.id,
         savedWord: card.frontText,
-        mode: 'SUPABASE',
       },
     };
   } catch (err) {
@@ -208,9 +183,14 @@ export async function completeReadingPassageAction(input: {
     status: 'completed';
     quizScore: number;
     currentStreak?: number;
-    mode: 'SUPABASE' | 'DEMO_MODE';
   }>
 > {
+  const auth = await requireActionUser();
+  if (!auth.ok) {
+    return { ok: false, error: auth.error };
+  }
+  const { user, supabase } = auth;
+
   const parsed = CompleteReadingPassageSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -221,36 +201,7 @@ export async function completeReadingPassageAction(input: {
 
   const roundedScore = Math.round(parsed.data.scorePercent);
 
-  if (!isSupabaseConfigured()) {
-    return {
-      ok: true,
-      data: {
-        status: 'completed',
-        quizScore: roundedScore,
-        mode: 'DEMO_MODE',
-      },
-    };
-  }
-
   try {
-    const { supabase } = createServerContainer();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return {
-        ok: true,
-        data: {
-          status: 'completed',
-          quizScore: roundedScore,
-          mode: 'DEMO_MODE',
-        },
-      };
-    }
-
-    // Update user_reading_progress when the passage row exists in Supabase
     try {
       const dbPassageId = await resolveDatabasePassageId(
         parsed.data.passageId,
@@ -265,9 +216,10 @@ export async function completeReadingPassageAction(input: {
           .eq('passage_id', dbPassageId)
           .maybeSingle();
 
-        const bestScore = existing?.quiz_score != null
-          ? Math.max(existing.quiz_score, roundedScore)
-          : roundedScore;
+        const bestScore =
+          existing?.quiz_score != null
+            ? Math.max(existing.quiz_score, roundedScore)
+            : roundedScore;
 
         const savedCount =
           parsed.data.savedWordsCount ?? existing?.saved_words_count ?? 0;
@@ -294,15 +246,15 @@ export async function completeReadingPassageAction(input: {
         }
       }
     } catch {
-      // Non-blocking if migration 0004_graded_reading_system hasn't been applied yet
+      // Non-blocking if migration 0004_graded_reading_system hasn't been applied
     }
 
-    // Log quiz score + activity into daily_study_logs and extend Streak
     const streakResult = await recordStudyActivity(user.id, 1, roundedScore);
 
     revalidatePath('/reading');
     revalidatePath(`/reading/${parsed.data.passageSlug}`);
     revalidatePath('/profile');
+    revalidatePath('/dashboard');
     revalidatePath('/');
 
     return {
@@ -311,7 +263,6 @@ export async function completeReadingPassageAction(input: {
         status: 'completed',
         quizScore: roundedScore,
         currentStreak: streakResult?.currentStreak,
-        mode: 'SUPABASE',
       },
     };
   } catch (err) {

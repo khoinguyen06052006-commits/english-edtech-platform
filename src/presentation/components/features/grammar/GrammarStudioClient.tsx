@@ -29,10 +29,6 @@ import {
 import { GrammarTopicNeighbor } from '@/infrastructure/queries/grammar.queries';
 import { submitGrammarPracticeAction } from '@/presentation/actions/grammar.actions';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
-import {
-  loadLocalGrammarProgress,
-  saveLocalGrammarProgress,
-} from '@/presentation/components/features/grammar/GrammarCatalogClient';
 import { Button } from '@/presentation/components/ui/button';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
 import { getMemeForQuizScore } from '@/shared/constants/english-memes';
@@ -121,14 +117,6 @@ export function GrammarStudioClient({
   const [hasSavedCompletion, setHasSavedCompletion] = useState(false);
   const [streakDays, setStreakDays] = useState<number | null>(null);
 
-  useEffect(() => {
-    const local = loadLocalGrammarProgress()[topic.slug];
-    if (local && !initialProgress) {
-      setStatus(local.status);
-      setBestScore(local.bestScore);
-    }
-  }, [initialProgress, topic.slug]);
-
   const totalExercises = topic.exercises.length;
   const answeredCount = Object.keys(checkedAnswers).length;
   const correctCount = useMemo(
@@ -155,13 +143,6 @@ export function GrammarStudioClient({
           scorePercent: currentScorePercent,
         });
 
-        saveLocalGrammarProgress(topic.slug, {
-          status: currentScorePercent >= 80 ? 'mastered' : 'learning',
-          bestScore: currentScorePercent,
-          attemptsCount: 1,
-          lastPracticedAt: new Date().toISOString(),
-        });
-
         if (!cancelled) {
           if (res.ok) {
             setStatus(res.data.status);
@@ -169,13 +150,6 @@ export function GrammarStudioClient({
             if (res.data.currentStreak != null) {
               setStreakDays(res.data.currentStreak);
             }
-          } else {
-            setStatus((prev) =>
-              prev === 'mastered' || currentScorePercent >= 80
-                ? 'mastered'
-                : 'learning'
-            );
-            setBestScore((prev) => Math.max(prev, currentScorePercent));
           }
           setHasSavedCompletion(true);
         }

@@ -17,12 +17,16 @@ import {
   isSupabaseAdminConfigured,
 } from '@/infrastructure/supabase/admin';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
+import { requireApiUser } from '@/infrastructure/supabase/require-auth';
 import { createSupabaseServerClient } from '@/infrastructure/supabase/server';
 
 const SECONDS_PER_QUESTION = 45;
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireApiUser();
+    if (!auth.ok) return auth.response;
+
     const body = await request.json();
     const parsed = GenerateQuizRequestSchema.safeParse(body);
 

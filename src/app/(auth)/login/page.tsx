@@ -1,11 +1,16 @@
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import { AuthForm } from '@/presentation/components/features/auth/AuthForm';
+import { sanitizeInternalRedirectPath } from '@/shared/utils/auth-redirect';
 
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: { next?: string; error?: string };
+  searchParams: { redirectTo?: string; next?: string; error?: string };
 }) {
+  const rawRedirect = searchParams.redirectTo ?? searchParams.next;
+  const redirectTo = sanitizeInternalRedirectPath(rawRedirect, '/');
+  const showRedirectNotice = Boolean(rawRedirect && redirectTo !== '/');
+
   const initialError =
     searchParams.error === 'auth_callback_failed'
       ? 'Xác thực OAuth không thành công. Vui lòng thử lại.'
@@ -14,7 +19,8 @@ export default function LoginPage({
   return (
     <AuthForm
       mode="login"
-      nextPath={searchParams.next ?? '/dashboard'}
+      redirectTo={redirectTo}
+      showRedirectNotice={showRedirectNotice}
       initialError={initialError}
       supabaseConfigured={isSupabaseConfigured()}
     />

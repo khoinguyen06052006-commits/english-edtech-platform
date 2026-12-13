@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import { AiTutorRequestSchema } from '@/application/dtos/ai-quiz.dto';
 import { askAiTutorForMistake } from '@/infrastructure/ai/ai-quiz.service';
+import { requireApiUser } from '@/infrastructure/supabase/require-auth';
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireApiUser();
+    if (!auth.ok) return auth.response;
+
     const body = await request.json();
     const parsed = AiTutorRequestSchema.safeParse(body);
 

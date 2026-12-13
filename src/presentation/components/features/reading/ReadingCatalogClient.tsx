@@ -116,9 +116,6 @@ export function ReadingCatalogClient({
   const router = useRouter();
 
   const [customPassages, setCustomPassages] = useState<ReadingPassage[]>([]);
-  const [localProgress, setLocalProgress] = useState<
-    Record<string, LocalReadingProgressRecord>
-  >({});
 
   const [selectedLevel, setSelectedLevel] = useState<CEFRLevel | 'ALL'>(
     initialLevel
@@ -144,7 +141,6 @@ export function ReadingCatalogClient({
 
   useEffect(() => {
     setCustomPassages(loadLocalCustomPassages());
-    setLocalProgress(loadLocalReadingProgress());
   }, []);
 
   const allPassages = useMemo(() => {
@@ -161,15 +157,15 @@ export function ReadingCatalogClient({
   }, [passages, customPassages]);
 
   const mergedProgressBySlug = useMemo(() => {
-    const combined: Record<string, { status: 'in_progress' | 'completed'; quizScore: number | null }> = {};
-    for (const [slug, lp] of Object.entries(localProgress)) {
-      combined[slug] = { status: lp.status, quizScore: lp.quizScore };
-    }
+    const combined: Record<
+      string,
+      { status: 'in_progress' | 'completed'; quizScore: number | null }
+    > = {};
     for (const [slug, sp] of Object.entries(initialProgressBySlug)) {
       combined[slug] = { status: sp.status, quizScore: sp.quizScore };
     }
     return combined;
-  }, [initialProgressBySlug, localProgress]);
+  }, [initialProgressBySlug]);
 
   const statsByLevel = useMemo(() => {
     const map: Record<string, { total: number; completed: number }> = {

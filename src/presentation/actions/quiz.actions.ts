@@ -23,6 +23,7 @@ import {
   isSupabaseAdminConfigured,
 } from '@/infrastructure/supabase/admin';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
+import { requireActionUser } from '@/infrastructure/supabase/require-auth';
 import { createServerContainer } from '@/infrastructure/di/container';
 import { ActionResult } from './flashcard.actions';
 
@@ -33,19 +34,12 @@ export async function submitQuizAttemptAction(input: {
   answers: SubmittedQuestionAnswer[];
 }): Promise<ActionResult<QuizAttempt>> {
   try {
-    if (!isSupabaseConfigured()) {
-      return { ok: false, error: 'DEMO_MODE' };
+    const auth = await requireActionUser();
+    if (!auth.ok) {
+      return { ok: false, error: auth.error };
     }
-
-    const { supabase, useCases } = createServerContainer();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return { ok: false, error: 'DEMO_MODE' };
-    }
+    const { user } = auth;
+    const { useCases } = createServerContainer();
 
     const parsed = SubmitQuizAttemptSchema.safeParse({
       userId: user.id,
@@ -115,22 +109,12 @@ export async function saveMistakeToFlashcardAction(input: {
   topic?: string;
 }): Promise<ActionResult<SaveMistakeResult>> {
   try {
-    if (!isSupabaseConfigured()) {
-      return {
-        ok: false,
-        error: 'DEMO_MODE',
-      };
+    const auth = await requireActionUser();
+    if (!auth.ok) {
+      return { ok: false, error: auth.error };
     }
-
-    const { supabase, useCases } = createServerContainer();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return { ok: false, error: 'DEMO_MODE' };
-    }
+    const { user } = auth;
+    const { useCases } = createServerContainer();
 
     const parsed = SaveMistakeToFlashcardSchema.safeParse({
       userId: user.id,
@@ -159,6 +143,11 @@ export async function generateVocabQuizAction(
   input: unknown
 ): Promise<ActionResult<VocabQuizSessionResponse>> {
   try {
+    const auth = await requireActionUser();
+    if (!auth.ok) {
+      return { ok: false, error: auth.error };
+    }
+
     const parsed = GenerateVocabQuizRequestSchema.safeParse(input);
     if (!parsed.success) {
       return {
@@ -182,6 +171,11 @@ export async function seedSampleVocabQuizzesAction(): Promise<
   ActionResult<SeedSampleVocabQuizzesResult>
 > {
   try {
+    const auth = await requireActionUser();
+    if (!auth.ok) {
+      return { ok: false, error: auth.error };
+    }
+
     if (!isSupabaseAdminConfigured()) {
       return {
         ok: false,

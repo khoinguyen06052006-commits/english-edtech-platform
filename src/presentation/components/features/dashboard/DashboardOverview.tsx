@@ -16,9 +16,11 @@ import {
   GraduationCap,
   HelpCircle,
   Layers,
+  LogIn,
   MessageCircle,
   Sparkles,
   Target,
+  UserPlus,
   Zap,
 } from 'lucide-react';
 import {
@@ -47,13 +49,11 @@ import {
   MindmapBranchId,
   VOCABULARY_MINDMAP_BRANCHES,
 } from '@/shared/constants/vocabulary-tree-taxonomy';
-import { loadLocalGrammarProgress } from '@/presentation/components/features/grammar/GrammarCatalogClient';
-import { loadLocalReadingProgress } from '@/presentation/components/features/reading/ReadingCatalogClient';
+import { buildAuthHref } from '@/shared/utils/auth-redirect';
 import { formatFriendlyDisplayName } from '@/shared/utils/display-name';
 import {
   createEmptyPillarProgress,
   DashboardPillarProgress,
-  mergeClientPillarProgress,
 } from '@/shared/utils/pillar-progress';
 import { SeasonalBannerArt } from './SeasonalBannerArt';
 
@@ -181,25 +181,19 @@ export function DashboardOverview({
   const dailyMemePool = useMemo(() => getDailyMemes(), []);
   const [memeIndex, setMemeIndex] = useState(0);
   const [showSrsHelp, setShowSrsHelp] = useState(false);
-  const [livePillarProgress, setLivePillarProgress] =
-    useState<DashboardPillarProgress>(
-      () => pillarProgress ?? createEmptyPillarProgress()
-    );
+  const livePillarProgress = useMemo(
+    () => pillarProgress ?? createEmptyPillarProgress(),
+    [pillarProgress]
+  );
 
   useEffect(() => {
-    setSavedMistakes(loadSavedMistakeCards());
+    if (stats.isAuthenticated) {
+      setSavedMistakes(loadSavedMistakeCards());
+    }
     if (dailyMemePool.length > 0) {
       setMemeIndex(new Date().getDate() % dailyMemePool.length);
     }
-    const base = pillarProgress ?? createEmptyPillarProgress();
-    setLivePillarProgress(
-      mergeClientPillarProgress(
-        base,
-        loadLocalReadingProgress(),
-        loadLocalGrammarProgress()
-      )
-    );
-  }, [dailyMemePool.length, pillarProgress]);
+  }, [dailyMemePool.length, stats.isAuthenticated]);
 
   const dailyMeme = dailyMemePool[memeIndex % dailyMemePool.length]!;
   const streakMilestoneMeme = useMemo(
@@ -241,9 +235,67 @@ export function DashboardOverview({
   const totalLearned = stats.masteredWords + stats.learningWords;
   const hasDueCards = stats.dueCardsToday > 0;
   const isColdStartUser = totalLearned === 0 && stats.dueCardsToday === 0;
+  const isAuth = stats.isAuthenticated;
+
+  const featureHref = (targetPath: string) =>
+    isAuth ? targetPath : buildAuthHref('/login', targetPath);
 
   return (
     <div className="space-y-5">
+      {!isAuth ? (
+        /* GUEST HERO BANNER */
+        <section
+          className={`aurora-keep-banner relative overflow-hidden rounded-3xl border p-6 shadow-sm sm:p-8 ${activeTheme.bannerBorderClass} ${activeTheme.bannerBgClass}`}
+        >
+          {activeTheme.motif !== 'minimal' && (
+            <div className="pointer-events-none absolute right-6 top-5 z-0">
+              <SeasonalBannerArt motif={activeTheme.motif} />
+            </div>
+          )}
+
+          <div className="relative z-10 max-w-3xl space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${activeTheme.badgeClass}`}
+              >
+                <span>{activeTheme.seasonBadge}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-slate-800/85 dark:text-emerald-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                Nền tảng học tiếng Anh chuẩn CEFR A1 → C2
+              </span>
+            </div>
+
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              Chinh phục Tiếng Anh Toàn diện cùng LinguaCore
+            </h1>
+            <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
+              Hệ sinh thái học tập thông minh với{' '}
+              <strong className="text-slate-900">Cây Từ Vựng 114 chủ đề</strong>,{' '}
+              <strong className="text-slate-900">90–120 Bài Đọc A1–C2 tương tác</strong> và{' '}
+              <strong className="text-slate-900">Kho Ngữ Pháp 116 chủ điểm</strong> tích hợp thuật toán ghi nhớ dài hạn và bài tập thực hành tức thì.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-emerald-600 active:translate-y-0.5 active:border-b-2"
+              >
+                <LogIn className="h-4 w-4" />
+                Đăng nhập để bắt đầu học
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-6 py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-50 active:translate-y-0.5 dark:border-white/15 dark:bg-slate-800 dark:text-slate-100"
+              >
+                <UserPlus className="h-4 w-4 text-emerald-600" />
+                Tạo tài khoản miễn phí
+              </Link>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <>
       {/* Greeting & Quick Resume (Monthly Theme Engine) */}
       <section
         className={`aurora-keep-banner relative flex flex-col justify-between gap-4 overflow-hidden rounded-3xl border p-5 shadow-sm sm:flex-row sm:items-center sm:p-6 ${activeTheme.bannerBorderClass} ${activeTheme.bannerBgClass}`}
@@ -267,24 +319,13 @@ export function DashboardOverview({
             </span>
           </div>
           <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-            {stats.isAuthenticated && friendlyName
+            {friendlyName
               ? `Chào ${friendlyName}, tiếp tục hành trình chinh phục tiếng Anh hôm nay nhé!`
-              : 'Chào bạn, bắt đầu hành trình chinh phục tiếng Anh hôm nay!'}
+              : 'Chào bạn, tiếp tục hành trình chinh phục tiếng Anh hôm nay nhé!'}
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-slate-600">
             {activeTheme.greeting} Bạn đang có{' '}
             <strong className="text-slate-900">{stats.dueCardsToday} thẻ</strong> đến hạn ôn tập theo lộ trình ghi nhớ thông minh.
-            {!stats.isAuthenticated && (
-              <>
-                {' '}
-                <Link
-                  href="/login"
-                  className="font-semibold text-emerald-600 underline underline-offset-2 hover:text-emerald-700 dark:text-emerald-400"
-                >
-                  Đăng nhập để đồng bộ tiến độ →
-                </Link>
-              </>
-            )}
           </p>
         </div>
 
@@ -658,6 +699,10 @@ export function DashboardOverview({
         </div>
       </section>
 
+      {/* Vocabulary Mindmap Tree Quick Access (Preview for guest, live progress when signed in) */}
+      </>
+      )}
+
       {/* Vocabulary Mindmap Tree Quick Access */}
       <section className="aurora-keep-banner rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -676,7 +721,7 @@ export function DashboardOverview({
             </p>
           </div>
           <Link
-            href="/mindmap"
+            href={featureHref('/mindmap')}
             className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-600"
           >
             <GitBranch className="h-4 w-4" />
@@ -707,8 +752,10 @@ export function DashboardOverview({
             return (
               <Link
                 key={branch.id}
-                href={`/mindmap?branch=${branch.id}`}
-                className={`group flex flex-col justify-between gap-2 rounded-2xl border bg-white/95 px-3.5 pt-2.5 pb-2 text-xs font-bold transition-all hover:-translate-y-0.5 hover:shadow-md ${style.cardBorder}`}
+                href={featureHref(`/mindmap?branch=${branch.id}`)}
+                className={`group flex flex-col justify-between gap-2 rounded-2xl border bg-white/95 px-3.5 ${
+                  isAuth ? 'pt-2.5 pb-2' : 'py-2.5'
+                } text-xs font-bold transition-all hover:-translate-y-0.5 hover:shadow-md ${style.cardBorder}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2 text-slate-900">
@@ -718,16 +765,20 @@ export function DashboardOverview({
                   <span
                     className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${style.badgeClass}`}
                   >
-                    {prog.completedTopics}/{prog.totalTopics} chủ đề
+                    {isAuth
+                      ? `${prog.completedTopics}/${prog.totalTopics} chủ đề`
+                      : `${prog.totalTopics} chủ đề`}
                   </span>
                 </div>
 
-                <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
+                {isAuth && (
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
               </Link>
             );
           })}
@@ -750,7 +801,7 @@ export function DashboardOverview({
             </p>
           </div>
           <Link
-            href="/reading"
+            href={featureHref('/reading')}
             className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-indigo-700 bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700"
           >
             <BookOpen className="h-4 w-4" />
@@ -774,8 +825,10 @@ export function DashboardOverview({
             return (
               <Link
                 key={meta.level}
-                href={`/reading?level=${meta.level}`}
-                className="group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3 pt-2.5 pb-2 text-xs font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md dark:border-white/10 dark:hover:border-sky-400/60"
+                href={featureHref(`/reading?level=${meta.level}`)}
+                className={`group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3 ${
+                  isAuth ? 'pt-2.5 pb-2' : 'py-2.5'
+                } text-xs font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md dark:border-white/10 dark:hover:border-sky-400/60`}
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -789,19 +842,21 @@ export function DashboardOverview({
                         {shortDesc}
                       </span>
                       <span className="block text-[10px] font-semibold text-slate-500">
-                        {prog.completed}/{prog.total} bài
+                        {isAuth ? `${prog.completed}/${prog.total} bài` : `${prog.total} bài đọc`}
                       </span>
                     </div>
                   </div>
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-50 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-600 group-hover:opacity-100" />
                 </div>
 
-                <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-sky-500 transition-all duration-500"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
+                {isAuth && (
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-sky-500 transition-all duration-500"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
               </Link>
             );
           })}
@@ -824,7 +879,7 @@ export function DashboardOverview({
             </p>
           </div>
           <Link
-            href="/grammar"
+            href={featureHref('/grammar')}
             className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-violet-700 bg-violet-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-violet-700"
           >
             <GraduationCap className="h-4 w-4" />
@@ -848,8 +903,10 @@ export function DashboardOverview({
             return (
               <Link
                 key={meta.level}
-                href={`/grammar?level=${meta.level}`}
-                className="group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3 pt-2.5 pb-2 text-xs font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md dark:border-white/10 dark:hover:border-violet-400/60"
+                href={featureHref(`/grammar?level=${meta.level}`)}
+                className={`group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3 ${
+                  isAuth ? 'pt-2.5 pb-2' : 'py-2.5'
+                } text-xs font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md dark:border-white/10 dark:hover:border-violet-400/60`}
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -863,26 +920,29 @@ export function DashboardOverview({
                         {shortDesc}
                       </span>
                       <span className="block text-[10px] font-semibold text-slate-500">
-                        {prog.completed}/{prog.total} bài
+                        {isAuth ? `${prog.completed}/${prog.total} bài` : `${prog.total} chủ điểm`}
                       </span>
                     </div>
                   </div>
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-50 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-violet-600 group-hover:opacity-100" />
                 </div>
 
-                <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-violet-500 transition-all duration-500"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
+                {isAuth && (
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-violet-500 transition-all duration-500"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
               </Link>
             );
           })}
         </div>
       </section>
 
-      {/* Saved Mistake Flashcards Strip (populated from QuizRunner) */}
+      {/* Saved Mistake Flashcards Strip (authenticated learners only) */}
+      {isAuth && (
       <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -931,6 +991,7 @@ export function DashboardOverview({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

@@ -29,7 +29,6 @@ import {
   loadLocalQuizAttempts,
   loadSavedMistakeCards,
   LocalQuizAttemptRecord,
-  persistSavedMistakeCard,
   saveEphemeralVocabQuiz,
   SavedMistakeCard,
 } from '@/shared/data/demo-learning-data';
@@ -231,13 +230,11 @@ export function ReviewMistakesClient({
         };
 
     const actionRes = await saveMistakeToFlashcardAction(suggestion);
-    if (!actionRes.ok) {
-      persistSavedMistakeCard(suggestion);
-      setLocalSavedCards(loadSavedMistakeCards());
-    }
 
     setSavingKeys((prev) => ({ ...prev, [key]: false }));
-    setSavedKeys((prev) => ({ ...prev, [key]: true }));
+    if (actionRes.ok) {
+      setSavedKeys((prev) => ({ ...prev, [key]: true }));
+    }
   };
 
   return (

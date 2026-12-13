@@ -22,7 +22,6 @@ import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
 import { Input } from '@/presentation/components/ui/input';
 import { Progress } from '@/presentation/components/ui/progress';
-import { persistLocalQuizAttempt } from '@/shared/data/demo-learning-data';
 
 interface QuizRoomProps {
   quizId: string;
@@ -227,18 +226,6 @@ export function QuizRoom({
         questionReviews,
       };
 
-      persistLocalQuizAttempt({
-        attemptId: localResult.attemptId,
-        quizId: localResult.quizId,
-        quizTitle: localResult.quizTitle,
-        scorePercent: localResult.scorePercent,
-        correctCount: localResult.correctCount,
-        wrongCount: localResult.wrongCount,
-        timeSpentSeconds: localResult.timeSpentSeconds,
-        completedAt: new Date().toISOString(),
-        wrongReviews: questionReviews.filter((r) => !r.isCorrect),
-      });
-
       onSubmitted(localResult);
       setIsSubmitting(false);
       return;
@@ -269,20 +256,6 @@ export function QuizRoom({
         );
         setIsSubmitting(false);
         return;
-      }
-
-      if (!payload.persistedToDb) {
-        persistLocalQuizAttempt({
-          attemptId: payload.attemptId,
-          quizId: payload.quizId,
-          quizTitle: payload.quizTitle,
-          scorePercent: payload.scorePercent,
-          correctCount: payload.correctCount,
-          wrongCount: payload.wrongCount,
-          timeSpentSeconds: payload.timeSpentSeconds,
-          completedAt: new Date().toISOString(),
-          wrongReviews: payload.questionReviews.filter((r) => !r.isCorrect),
-        });
       }
 
       onSubmitted(payload);

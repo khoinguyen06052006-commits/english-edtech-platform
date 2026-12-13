@@ -14,6 +14,7 @@ import {
   isSupabaseAdminConfigured,
 } from '@/infrastructure/supabase/admin';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
+import { requireApiUser } from '@/infrastructure/supabase/require-auth';
 import { Json } from '@/infrastructure/supabase/database.types';
 import { CURATED_READING_PASSAGES } from '@/shared/data/graded-reading-passages';
 
@@ -102,6 +103,9 @@ async function collectMistakeWordsForCurrentUser(
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireApiUser();
+    if (!auth.ok) return auth.response;
+
     const body = await request.json();
     const parsed = GenerateReadingRequestSchema.safeParse(body);
 

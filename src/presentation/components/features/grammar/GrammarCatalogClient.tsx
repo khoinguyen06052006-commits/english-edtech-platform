@@ -85,10 +85,6 @@ export function GrammarCatalogClient({
   initialLevel = 'ALL',
   initialCategory = 'ALL',
 }: GrammarCatalogClientProps) {
-  const [localProgress, setLocalProgress] = useState<
-    Record<string, LocalGrammarProgressRecord>
-  >({});
-
   const [selectedLevel, setSelectedLevel] = useState<CEFRLevel | 'ALL'>(
     initialLevel
   );
@@ -100,30 +96,20 @@ export function GrammarCatalogClient({
   >('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  useEffect(() => {
-    setLocalProgress(loadLocalGrammarProgress());
-  }, []);
-
   const mergedProgressBySlug = useMemo(() => {
     const combined: Record<
       string,
       { status: GrammarProgressStatus; bestScore: number }
     > = {};
 
-    for (const [slug, lp] of Object.entries(localProgress)) {
-      combined[slug] = { status: lp.status, bestScore: lp.bestScore };
-    }
     for (const [slug, sp] of Object.entries(initialProgressBySlug)) {
       combined[slug] = {
-        status:
-          combined[slug]?.status === 'mastered' || sp.status === 'mastered'
-            ? 'mastered'
-            : sp.status,
-        bestScore: Math.max(combined[slug]?.bestScore ?? 0, sp.bestScore),
+        status: sp.status,
+        bestScore: sp.bestScore,
       };
     }
     return combined;
-  }, [initialProgressBySlug, localProgress]);
+  }, [initialProgressBySlug]);
 
   const levelStats = useMemo(() => {
     const stats: Record<

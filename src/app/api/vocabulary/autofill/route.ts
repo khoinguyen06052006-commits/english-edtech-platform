@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { z } from 'zod';
+import { requireApiUser } from '@/infrastructure/supabase/require-auth';
 
 const AutofillRequestSchema = z.object({
   word: z.string().trim().min(1, 'Vui lòng nhập từ tiếng Anh.').max(120),
@@ -34,6 +35,9 @@ const AutofillResponseSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireApiUser();
+    if (!auth.ok) return auth.response;
+
     const body = await request.json();
     const parsed = AutofillRequestSchema.safeParse(body);
 

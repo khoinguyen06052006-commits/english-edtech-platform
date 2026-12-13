@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import {
+  buildLoginRedirectUrl,
   isProtectedRoute,
   updateSession,
 } from '@/infrastructure/supabase/middleware';
@@ -8,13 +9,7 @@ import {
 export async function middleware(request: NextRequest) {
   if (!isSupabaseConfigured()) {
     if (isProtectedRoute(request.nextUrl.pathname)) {
-      const loginUrl = request.nextUrl.clone();
-      loginUrl.pathname = '/login';
-      loginUrl.searchParams.set(
-        'next',
-        `${request.nextUrl.pathname}${request.nextUrl.search}`
-      );
-      return NextResponse.redirect(loginUrl);
+      return NextResponse.redirect(buildLoginRedirectUrl(request));
     }
     return NextResponse.next();
   }

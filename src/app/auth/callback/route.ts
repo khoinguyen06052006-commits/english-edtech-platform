@@ -1,17 +1,15 @@
 import { NextResponse } from 'next/server';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import { createSupabaseServerClient } from '@/infrastructure/supabase/server';
+import { sanitizeInternalRedirectPath } from '@/shared/utils/auth-redirect';
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const rawNext = searchParams.get('next') ?? '/dashboard';
+  const rawRedirect =
+    searchParams.get('redirectTo') ?? searchParams.get('next') ?? '/';
 
-  // Prevent open-redirect attacks
-  const nextPath =
-    rawNext.startsWith('/') && !rawNext.startsWith('//')
-      ? rawNext
-      : '/dashboard';
+  const safeRedirectTo = sanitizeInternalRedirectPath(rawRedirect, '/');
 
   if (code && isSupabaseConfigured()) {
     const supabase = createSupabaseServerClient();
@@ -22,12 +20,12 @@ export async function GET(request: Request) {
       const isLocalEnv = process.env.NODE_ENV === 'development';
 
       if (isLocalEnv) {
-        return NextResponse.redirect(`${origin}${nextPath}`);
+        return NextResponse.redirect(`${origin}${safeRedirectTo}`);
       }
       if (forwardedHost) {
-        return NextResponse.redirect(`https://${forwardedHost}${nextPath}`);
+        return NextResponse.redirect(`https://${forwardedHost}${safeRedirectTo}`);
       }
-      return NextResponse.redirect(`${origin}${nextPath}`);
+      return NextResponse.redirect(`${origin}${safeRedirectTo}`);
     }
   }
 
