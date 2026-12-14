@@ -113,8 +113,8 @@ export function DeckQuickQuizTrigger({
         className={
           className ??
           (compact
-            ? 'border-indigo-200 bg-indigo-50/70 font-bold text-indigo-700 hover:bg-indigo-100'
-            : 'border-indigo-200 border-b-4 bg-indigo-50/80 font-extrabold text-indigo-700 hover:bg-indigo-100')
+            ? 'border-indigo-200 bg-indigo-50/70 font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200 dark:hover:bg-indigo-500/30'
+            : 'border-indigo-200 border-b-4 bg-indigo-50/80 font-extrabold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/40 dark:border-b-indigo-500/60 dark:bg-indigo-500/20 dark:text-indigo-200 dark:hover:bg-indigo-500/30')
         }
       >
         <CheckSquare className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
@@ -132,7 +132,7 @@ export function DeckQuickQuizTrigger({
         <div className="space-y-5">
           {/* Quick count */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Chọn số lượng câu hỏi
             </label>
             <div className="grid grid-cols-3 gap-2.5">
@@ -155,14 +155,14 @@ export function DeckQuickQuizTrigger({
                     onClick={() => setQuestionCount(opt.id)}
                     className={`rounded-2xl border-2 p-3 text-left transition ${
                       selected
-                        ? 'border-indigo-500 bg-indigo-50/80'
-                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                        ? 'border-indigo-500 bg-indigo-50/80 dark:border-indigo-400/60 dark:bg-indigo-500/20'
+                        : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-white/20 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <p className="text-sm font-extrabold text-slate-900">
+                    <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                       {opt.label}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
+                    <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                       {opt.sub}
                     </p>
                   </button>
@@ -173,7 +173,7 @@ export function DeckQuickQuizTrigger({
 
           {/* Question mode */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Hình thức câu hỏi
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -190,8 +190,8 @@ export function DeckQuickQuizTrigger({
                   onClick={() => setQuestionMode(m.id)}
                   className={`rounded-xl border-2 px-3 py-2 text-xs font-bold transition ${
                     questionMode === m.id
-                      ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-slate-800'
                   }`}
                 >
                   {m.label}
@@ -201,12 +201,12 @@ export function DeckQuickQuizTrigger({
           </div>
 
           {errorMsg && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
               {errorMsg}
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-white/10">
             <Button
               type="button"
               variant="outline"

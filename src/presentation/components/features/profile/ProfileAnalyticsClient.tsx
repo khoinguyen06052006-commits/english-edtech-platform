@@ -116,7 +116,8 @@ export function ProfileAnalyticsClient({
   const [mounted, setMounted] = useState(false);
 
   // Reset learning progress modal state
-  const { memesEnabled, setMemesEnabled } = useExperiencePreferences();
+  const { memesEnabled, setMemesEnabled, isAuroraDark } =
+    useExperiencePreferences();
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [resetFeedback, setResetFeedback] = useState<{
@@ -223,21 +224,21 @@ export function ProfileAnalyticsClient({
   return (
     <div className="space-y-7">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/75">
         <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:border dark:border-indigo-400/35 dark:bg-indigo-500/20 dark:text-indigo-200">
             <UserIcon className="h-7 w-7" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
+              <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl dark:text-slate-100">
                 {fullName || profile.email || 'Học viên LinguaCore'}
               </h1>
-              <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50">
+              <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50 dark:border dark:border-indigo-400/35 dark:bg-indigo-500/20 dark:text-indigo-200">
                 Mục tiêu: {targetGoal}
               </Badge>
             </div>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {profile.email} · Múi giờ: {timezone}
             </p>
           </div>
@@ -260,25 +261,25 @@ export function ProfileAnalyticsClient({
                 Chuỗi ngày học (Streak)
               </span>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-4xl font-extrabold text-slate-900">
+                <span className="text-4xl font-extrabold text-slate-900 dark:text-slate-100">
                   {profile.currentStreak}
                 </span>
-                <span className="text-sm font-bold text-amber-600">
+                <span className="text-sm font-bold text-amber-600 dark:text-amber-300">
                   ngày liên tiếp
                 </span>
               </div>
             </div>
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 dark:border-amber-400/35 dark:bg-amber-500/20">
               <Flame className="h-7 w-7 fill-amber-500 text-amber-500" />
             </span>
           </div>
 
-          <div className="mt-5 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600">
+          <div className="mt-5 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-xs dark:border dark:border-white/10 dark:bg-slate-800/75">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300">
               <Award className="h-4 w-4 text-amber-500" />
               Kỷ lục dài nhất
             </span>
-            <span className="font-extrabold text-slate-900">
+            <span className="font-extrabold text-slate-900 dark:text-slate-100">
               {profile.longestStreak} ngày
             </span>
           </div>
@@ -291,22 +292,22 @@ export function ProfileAnalyticsClient({
                 Mục tiêu hôm nay ({todayDateStr})
               </span>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-4xl font-extrabold text-slate-900">
+                <span className="text-4xl font-extrabold text-slate-900 dark:text-slate-100">
                   {todayCards}
                 </span>
-                <span className="text-sm font-semibold text-slate-500">
+                <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   / {activeGoalNumber} từ ({dailyGoalPercent}%)
                 </span>
               </div>
             </div>
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-600">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-400/35 dark:bg-emerald-500/20 dark:text-emerald-300">
               <Target className="h-6 w-6" />
             </span>
           </div>
 
           <div className="mt-5 space-y-2">
             <Progress value={dailyGoalPercent} className="h-3.5" />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {todayCards >= activeGoalNumber
                 ? 'Tuyệt vời! Bạn đã hoàn thành mục tiêu hôm nay.'
                 : `Còn ${activeGoalNumber - todayCards} từ nữa để đạt mục tiêu ngày.`}
@@ -319,14 +320,14 @@ export function ProfileAnalyticsClient({
       <Card className="space-y-5 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:border dark:border-indigo-400/30 dark:bg-indigo-500/20 dark:text-indigo-300">
               <BarChart3 className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 Biểu đồ tiến độ ôn tập &amp; điểm bài test
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Theo dõi số thẻ đã ôn (cột) và điểm trung bình bài test (đường)
               </p>
             </div>
@@ -350,32 +351,61 @@ export function ProfileAnalyticsClient({
                 data={chartData}
                 margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={isAuroraDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}
+                />
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                  axisLine={{ stroke: '#CBD5E1' }}
+                  tick={{
+                    fontSize: 11,
+                    fill: isAuroraDark ? '#94A3B8' : '#64748B',
+                  }}
+                  axisLine={{
+                    stroke: isAuroraDark ? 'rgba(255,255,255,0.16)' : '#CBD5E1',
+                  }}
                 />
                 <YAxis
                   yAxisId="left"
                   allowDecimals={false}
-                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  tick={{
+                    fontSize: 11,
+                    fill: isAuroraDark ? '#94A3B8' : '#64748B',
+                  }}
                 />
                 <YAxis
                   yAxisId="right"
                   orientation="right"
                   domain={[0, 100]}
-                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  tick={{
+                    fontSize: 11,
+                    fill: isAuroraDark ? '#94A3B8' : '#64748B',
+                  }}
                   unit="%"
                 />
                 <Tooltip
-                  contentStyle={{
-                    borderRadius: '14px',
-                    borderColor: '#E2E8F0',
+                  contentStyle={
+                    isAuroraDark
+                      ? {
+                          backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                          borderColor: 'rgba(255, 255, 255, 0.15)',
+                          color: '#F1F5F9',
+                          borderRadius: '14px',
+                          fontSize: '12px',
+                        }
+                      : {
+                          borderRadius: '14px',
+                          borderColor: '#E2E8F0',
+                          fontSize: '12px',
+                        }
+                  }
+                />
+                <Legend
+                  wrapperStyle={{
                     fontSize: '12px',
+                    color: isAuroraDark ? '#CBD5E1' : '#334155',
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Bar
                   yAxisId="left"
                   dataKey="cardsReviewed"
@@ -389,7 +419,7 @@ export function ProfileAnalyticsClient({
                   type="monotone"
                   dataKey="avgScore"
                   name="Điểm TB bài test (%)"
-                  stroke="#4F46E5"
+                  stroke={isAuroraDark ? '#818CF8' : '#4F46E5'}
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}
@@ -397,7 +427,7 @@ export function ProfileAnalyticsClient({
               </ComposedChart>
             </ResponsiveContainer>
           ) : (
-            <div className="flex h-full items-center justify-center rounded-2xl bg-slate-50 text-xs text-slate-400">
+            <div className="flex h-full items-center justify-center rounded-2xl bg-slate-50 text-xs text-slate-400 dark:border dark:border-white/10 dark:bg-slate-800/75">
               Đang tải biểu đồ tiến độ...
             </div>
           )}
@@ -409,14 +439,14 @@ export function ProfileAnalyticsClient({
         {/* Mastery Breakdown */}
         <Card className="flex flex-col justify-between space-y-5 p-6 lg:col-span-5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:border dark:border-emerald-400/30 dark:bg-emerald-500/20 dark:text-emerald-300">
               <BookOpen className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 Thống kê độ thành thạo
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Tổng {mastery.totalCount} thẻ Flashcard theo trạng thái SM-2
               </p>
             </div>
@@ -424,7 +454,7 @@ export function ProfileAnalyticsClient({
 
           {/* Multi-segment proportion bar */}
           <div className="space-y-2">
-            <div className="flex h-4 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="flex h-4 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/90">
               <div
                 style={{ width: `${newPct}%` }}
                 className="bg-slate-400 transition-all"
@@ -441,7 +471,7 @@ export function ProfileAnalyticsClient({
                 title={`Đã thuộc lòng: ${mastery.masteredCount}`}
               />
             </div>
-            <div className="flex justify-between text-[11px] font-semibold text-slate-500">
+            <div className="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               <span>Mới học {newPct}%</span>
               <span>Đang ôn {reviewPct}%</span>
               <span>Đã thuộc {masteredPct}%</span>
@@ -449,32 +479,32 @@ export function ProfileAnalyticsClient({
           </div>
 
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-xs">
-              <span className="inline-flex items-center gap-2 font-bold text-slate-700">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-xs dark:border-white/10 dark:bg-slate-800/75">
+              <span className="inline-flex items-center gap-2 font-bold text-slate-700 dark:text-slate-200">
                 <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
                 Mới học
               </span>
-              <span className="font-extrabold text-slate-900">
+              <span className="font-extrabold text-slate-900 dark:text-slate-100">
                 {mastery.newCount} thẻ
               </span>
             </div>
 
-            <div className="flex items-center justify-between rounded-2xl border border-amber-100 bg-amber-50/60 px-4 py-3 text-xs">
-              <span className="inline-flex items-center gap-2 font-bold text-amber-800">
+            <div className="flex items-center justify-between rounded-2xl border border-amber-100 bg-amber-50/60 px-4 py-3 text-xs dark:border-amber-400/30 dark:bg-amber-500/15">
+              <span className="inline-flex items-center gap-2 font-bold text-amber-800 dark:text-amber-200">
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
                 Đang ôn tập
               </span>
-              <span className="font-extrabold text-amber-900">
+              <span className="font-extrabold text-amber-900 dark:text-amber-100">
                 {mastery.reviewCount} thẻ
               </span>
             </div>
 
-            <div className="flex items-center justify-between rounded-2xl border border-emerald-100 bg-emerald-50/60 px-4 py-3 text-xs">
-              <span className="inline-flex items-center gap-2 font-bold text-emerald-800">
+            <div className="flex items-center justify-between rounded-2xl border border-emerald-100 bg-emerald-50/60 px-4 py-3 text-xs dark:border-emerald-400/30 dark:bg-emerald-500/15">
+              <span className="inline-flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-200">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                 Đã thuộc lòng
               </span>
-              <span className="font-extrabold text-emerald-900">
+              <span className="font-extrabold text-emerald-900 dark:text-emerald-100">
                 {mastery.masteredCount} thẻ
               </span>
             </div>
@@ -484,14 +514,14 @@ export function ProfileAnalyticsClient({
         {/* Personal Settings Form */}
         <Card className="space-y-5 p-6 lg:col-span-7">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:border dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-200">
               <Settings className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 Cài đặt cá nhân
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Tùy chỉnh tên hiển thị, mục tiêu học và số từ mục tiêu mỗi ngày
               </p>
             </div>
@@ -522,8 +552,8 @@ export function ProfileAnalyticsClient({
                     onClick={() => setTargetGoal(goalOption)}
                     className={`rounded-xl border-2 px-3 py-2.5 text-xs font-bold transition ${
                       targetGoal === goalOption
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-slate-800'
                     }`}
                   >
                     {goalOption}
@@ -554,10 +584,10 @@ export function ProfileAnalyticsClient({
                 <select
                   value={timezone}
                   onChange={(e) => setTimezone(e.target.value)}
-                  className="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100"
                 >
                   {COMMON_TIMEZONES.map((tz) => (
-                    <option key={tz} value={tz}>
+                    <option key={tz} value={tz} className="dark:bg-slate-900 dark:text-slate-100">
                       {tz}
                     </option>
                   ))}
@@ -569,8 +599,8 @@ export function ProfileAnalyticsClient({
               <div
                 className={`flex items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
                   saveMessage.type === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : 'border-rose-200 bg-rose-50 text-rose-700'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200'
+                    : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200'
                 }`}
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -596,10 +626,10 @@ export function ProfileAnalyticsClient({
       <Card className="p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-1">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
               Hiển thị Meme học tiếng Anh
             </h2>
-            <p className="text-xs leading-relaxed text-slate-500">
+            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               Hiển thị meme vui nhộn kèm từ vựng &ldquo;học lỏm&rdquo; tại Trang chủ,
               màn hình hoàn thành Flashcard và kết quả Bài Test.
             </p>
@@ -611,8 +641,8 @@ export function ProfileAnalyticsClient({
             onClick={() => setMemesEnabled(!memesEnabled)}
             className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition ${
               memesEnabled
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-slate-200 bg-slate-100 text-slate-600'
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300'
             }`}
           >
             <span
@@ -626,16 +656,16 @@ export function ProfileAnalyticsClient({
       </Card>
 
       {/* 4. Reset Progress Danger Zone */}
-      <Card className="border-rose-200/80 bg-rose-50/30 p-6">
+      <Card className="border-rose-200/80 bg-rose-50/30 p-6 dark:border-rose-400/35 dark:bg-rose-500/10">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-rose-700">
+            <div className="flex items-center gap-2 text-rose-700 dark:text-rose-300">
               <AlertTriangle className="h-4 w-4" />
               <h2 className="text-sm font-bold uppercase tracking-wider">
                 Đặt lại dữ liệu học tập
               </h2>
             </div>
-            <p className="text-xs leading-relaxed text-slate-600">
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               Xóa toàn bộ lịch sử ôn tập SRS, nhật ký học hằng ngày, lượt làm bài
               Test và đưa chuỗi ngày học (Streak) về 0. Bộ thẻ từ vựng cá nhân của
               bạn vẫn được giữ nguyên.
@@ -649,7 +679,7 @@ export function ProfileAnalyticsClient({
               setResetFeedback(null);
               setResetModalOpen(true);
             }}
-            className="shrink-0 border-rose-300 bg-white font-bold text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+            className="shrink-0 border-rose-300 bg-white font-bold text-rose-700 hover:bg-rose-50 hover:text-rose-800 dark:border-rose-400/45 dark:bg-rose-500/20 dark:text-rose-200 dark:hover:bg-rose-500/30"
           >
             <RotateCcw className="h-4 w-4" />
             Reset tiến độ học tập
@@ -660,8 +690,8 @@ export function ProfileAnalyticsClient({
           <div
             className={`mt-4 flex items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
               resetFeedback.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border-rose-200 bg-rose-50 text-rose-700'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200'
+                : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200'
             }`}
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -681,7 +711,7 @@ export function ProfileAnalyticsClient({
         description="Hành động này không thể hoàn tác. Dữ liệu thống kê học tập của tài khoản sẽ được đưa về 0."
       >
         <div className="space-y-4">
-          <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-xs leading-relaxed text-rose-900">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-xs leading-relaxed text-rose-900 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200">
             <p className="font-bold">Những dữ liệu sau sẽ bị xóa / đặt về 0:</p>
             <ul className="mt-1.5 list-disc space-y-1 pl-4">
               <li>Tiến độ ghi nhớ thẻ Flashcard (SM-2) và từ đã thuộc</li>
@@ -689,13 +719,13 @@ export function ProfileAnalyticsClient({
               <li>Biểu đồ lịch sử học hằng ngày &amp; lịch sử làm bài Test</li>
               <li>Danh sách thẻ lỗi sai đã lưu trên trình duyệt này</li>
             </ul>
-            <p className="mt-2 font-medium text-slate-700">
+            <p className="mt-2 font-medium text-slate-700 dark:text-slate-300">
               * Các bộ thẻ từ vựng (Decks) và thẻ từ vựng (Cards) không bị ảnh hưởng.
             </p>
           </div>
 
           {resetFeedback?.type === 'error' && (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
               {resetFeedback.text}
             </div>
           )}

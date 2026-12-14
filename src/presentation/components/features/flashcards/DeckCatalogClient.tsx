@@ -107,7 +107,7 @@ export function DeckCatalogClient({
           <Button
             variant="outline"
             asChild
-            className="border-orange-200 bg-orange-50 font-bold text-orange-700 hover:bg-orange-100"
+            className="border-orange-200 bg-orange-50 font-bold text-orange-700 hover:bg-orange-100 dark:border-orange-400/40 dark:bg-orange-500/20 dark:text-orange-200 dark:hover:bg-orange-500/30"
           >
             <Link href="/games/target-range">
               <Target className="h-4 w-4" />
@@ -117,7 +117,7 @@ export function DeckCatalogClient({
           <Button
             variant="outline"
             asChild
-            className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+            className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-400/40 dark:bg-rose-500/20 dark:text-rose-200 dark:hover:bg-rose-500/30"
           >
             <Link href="/decks/demo-deck-mistakes/study">
               <Sparkles className="h-4 w-4" />
@@ -129,20 +129,20 @@ export function DeckCatalogClient({
       </div>
 
       {isDemo && (
-        <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-xs font-medium text-indigo-800">
+        <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-xs font-medium text-indigo-800 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200">
           Đang hiển thị bộ thẻ mẫu. Khi cấu hình Supabase &amp; chạy migration SQL, các bộ thẻ bạn tạo sẽ lưu trực tiếp vào cơ sở dữ liệu.
         </div>
       )}
 
       {/* View Switcher Tabs: Mindmap Tree (default) vs Deck List */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xs sm:inline-flex">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xs backdrop-blur-md sm:inline-flex dark:border-white/10 dark:bg-slate-900/80">
         <button
           type="button"
           onClick={() => setActiveView('mindmap')}
-          className={`rounded-xl px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
+          className={`rounded-xl border px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
             activeView === 'mindmap'
-              ? 'bg-emerald-500 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              ? 'border-emerald-500 bg-emerald-500 text-white shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+              : 'border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/75 dark:hover:text-slate-100'
           }`}
         >
           🌳 Sơ đồ Cây Mindmap
@@ -150,10 +150,10 @@ export function DeckCatalogClient({
         <button
           type="button"
           onClick={() => setActiveView('list')}
-          className={`rounded-xl px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
+          className={`rounded-xl border px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
             activeView === 'list'
-              ? 'bg-slate-900 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+              : 'border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/75 dark:hover:text-slate-100'
           }`}
         >
           📋 Danh sách bộ thẻ ({decks.length})
@@ -186,10 +186,10 @@ export function DeckCatalogClient({
           <select
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value)}
-            className="flex h-11 rounded-xl border border-input bg-background px-3.5 text-sm font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-11 rounded-xl border border-input bg-background px-3.5 text-sm font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100"
           >
             {LEVEL_FILTERS.map((lvl) => (
-              <option key={lvl} value={lvl}>
+              <option key={lvl} value={lvl} className="dark:bg-slate-900 dark:text-slate-100">
                 {lvl === 'Tất cả' ? 'Mọi trình độ' : `Trình độ ${lvl}`}
               </option>
             ))}
@@ -204,8 +204,8 @@ export function DeckCatalogClient({
               onClick={() => setCategoryFilter(cat)}
               className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
                 categoryFilter === cat
-                  ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-slate-800'
               }`}
             >
               {cat}
@@ -236,14 +236,14 @@ export function DeckCatalogClient({
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50">
+                      <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50 dark:border dark:border-indigo-400/30 dark:bg-indigo-500/20 dark:text-indigo-200">
                         {deck.cefrLevel}
                       </Badge>
                       <Badge variant="secondary">{deck.topic}</Badge>
                       {deck.examTag && (
                         <Badge
                           variant="outline"
-                          className="border-amber-200 bg-amber-50 text-amber-800"
+                          className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200"
                         >
                           {deck.examTag}
                         </Badge>

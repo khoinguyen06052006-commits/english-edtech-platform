@@ -790,16 +790,16 @@ export function VocabularyMindmapTree({
   return (
     <div className="space-y-5">
       {/* Header Control Bar */}
-      <Card className="p-4 sm:p-5">
+      <Card className="p-4 sm:p-5 dark:border-white/10 dark:bg-slate-900/80">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-500/20 dark:text-emerald-200">
                 🌳 {MINDMAP_TOTAL_COUNTS.branches} Nhánh ·{' '}
                 {MINDMAP_TOTAL_COUNTS.subBranches} Nhánh phụ ·{' '}
                 {MINDMAP_TOTAL_COUNTS.leaves} Chủ đề
               </Badge>
-              <Badge variant="outline" className="text-slate-600 dark:text-slate-300">
+              <Badge variant="outline" className="text-slate-600 dark:border-white/15 dark:bg-slate-800/75 dark:text-slate-200">
                 Kho chuẩn:{' '}
                 {mindmapStats.seededTopics > 0
                   ? mindmapStats.seededTopics
@@ -809,7 +809,7 @@ export function VocabularyMindmapTree({
               {mindmapWordSummary.extraDecksCount > 0 && (
                 <Badge
                   variant="outline"
-                  className="border-indigo-200/80 text-indigo-700 dark:border-indigo-500/30 dark:text-indigo-300"
+                  className="border-indigo-200/80 text-indigo-700 dark:border-indigo-400/40 dark:bg-indigo-500/15 dark:text-indigo-200"
                 >
                   + {mindmapWordSummary.extraDecksCount} bộ mở rộng (
                   {mindmapWordSummary.extraWordsCount.toLocaleString()} từ)
@@ -839,7 +839,7 @@ export function VocabularyMindmapTree({
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Xóa từ khóa"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -851,7 +851,7 @@ export function VocabularyMindmapTree({
               onChange={(e) =>
                 setLevelFilter(e.target.value as 'ALL' | CEFRLevel)
               }
-              className="h-9 rounded-xl border border-input bg-white px-3 text-xs font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-slate-900 dark:text-slate-200"
+              className="h-9 rounded-xl border border-input bg-white px-3 text-xs font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/15 dark:bg-slate-800/85 dark:text-slate-100"
             >
               {LEVEL_OPTIONS.map((lvl) => (
                 <option key={lvl} value={lvl}>
@@ -860,14 +860,14 @@ export function VocabularyMindmapTree({
               ))}
             </select>
 
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800/80">
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-slate-800/75">
               <button
                 type="button"
                 onClick={() => setViewMode('canvas')}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
                   viewMode === 'canvas'
-                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    ? 'border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 <GitBranch className="h-3.5 w-3.5" />
@@ -876,10 +876,10 @@ export function VocabularyMindmapTree({
               <button
                 type="button"
                 onClick={() => setViewMode('outline')}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
                   viewMode === 'outline'
-                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    ? 'border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 <ListTree className="h-3.5 w-3.5" />
@@ -908,7 +908,7 @@ export function VocabularyMindmapTree({
                   } ${
                     active
                       ? `${branch.color.nodeBg} ${branch.color.nodeBorder} ${branch.color.badgeText} shadow-sm`
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span>{branch.emoji}</span>
@@ -964,7 +964,7 @@ export function VocabularyMindmapTree({
             onPointerUp={handleViewportPointerEnd}
             onPointerCancel={handleViewportPointerEnd}
             onClickCapture={handleViewportClickCapture}
-            className={`relative touch-none overflow-hidden select-none rounded-3xl border border-slate-200/90 bg-gradient-to-br from-[#FAF9F7] via-white to-slate-50/80 shadow-sm transition-[height] duration-300 dark:border-slate-800 dark:from-slate-950/90 dark:via-slate-900/95 dark:to-slate-950/90 ${
+            className={`relative touch-none overflow-hidden select-none rounded-3xl border border-slate-200/90 bg-gradient-to-br from-[#FAF9F7] via-white to-slate-50/80 shadow-sm backdrop-blur-md transition-[height] duration-300 dark:border-white/10 dark:bg-slate-950/60 dark:from-slate-950/65 dark:via-slate-900/55 dark:to-slate-950/65 ${
               layout.hasAnyExpanded
                 ? 'h-[640px] max-h-[76vh]'
                 : 'h-[470px]'
@@ -1038,7 +1038,7 @@ export function VocabularyMindmapTree({
                       top: layout.cy,
                       transform: 'translate(-50%, -50%)',
                     }}
-                    className="absolute z-20 flex w-[184px] flex-col items-center rounded-3xl border-2 border-emerald-400 bg-white p-4 text-center shadow-lg dark:border-emerald-500/70 dark:bg-slate-900"
+                    className="absolute z-20 flex w-[184px] flex-col items-center rounded-3xl border-2 border-emerald-400 bg-white p-4 text-center shadow-lg dark:border-emerald-400/55 dark:bg-slate-900/90"
                   >
                     <div className="relative flex h-[74px] w-[74px] items-center justify-center">
                       <svg className="h-full w-full -rotate-90" viewBox="0 0 72 72">
@@ -1047,7 +1047,7 @@ export function VocabularyMindmapTree({
                           cy="36"
                           r="30"
                           fill="none"
-                          stroke="#e2e8f0"
+                          className="stroke-slate-200 dark:stroke-slate-700"
                           strokeWidth="6"
                         />
                         <circle
@@ -1151,7 +1151,7 @@ export function VocabularyMindmapTree({
                                   top: sb.y,
                                   transform: 'translate(-50%, -50%)',
                                 }}
-                                className={`absolute z-10 flex w-[196px] items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2 text-left transition dark:bg-slate-900 ${
+                                className={`absolute z-10 flex w-[196px] items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2 text-left transition dark:bg-slate-800/85 ${
                                   isHeavyExpandedMode
                                     ? 'shadow-none'
                                     : 'shadow-sm hover:shadow'
@@ -1207,7 +1207,7 @@ export function VocabularyMindmapTree({
                                       top: lf.y,
                                       transform: 'translate(-50%, -50%)',
                                     }}
-                                    className={`group absolute z-10 flex w-[238px] items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 text-left dark:bg-slate-900 ${
+                                    className={`group absolute z-10 flex w-[238px] items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 text-left dark:bg-slate-800/80 ${
                                       isHeavyExpandedMode
                                         ? 'transition-colors'
                                         : 'shadow-xs transition hover:-translate-y-0.5 hover:shadow-md'
@@ -1216,7 +1216,7 @@ export function VocabularyMindmapTree({
                                         ? 'border-2 border-amber-400 ring-2 ring-amber-200/80 dark:border-amber-400/80 dark:ring-amber-500/25'
                                         : isHeavyLeaf
                                           ? `border-2 ${mb.branch.color.nodeBorder}`
-                                          : 'border border-slate-200/90 dark:border-slate-700'
+                                          : 'border border-slate-200/90 dark:border-white/10 dark:hover:border-white/25'
                                     } ${mb.branch.color.pillHover}`}
                                   >
                                     {isBeginnerStarter && (
@@ -1280,7 +1280,7 @@ export function VocabularyMindmapTree({
                 {/* Bottom-Right Floating Toolbar */}
                 <div
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="absolute bottom-4 right-4 z-30 flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/85 px-2.5 py-1.5 shadow-lg backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/85"
+                  className="absolute bottom-4 right-4 z-30 flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/85 px-2.5 py-1.5 shadow-lg backdrop-blur-md dark:border-white/15 dark:bg-slate-900/90"
                 >
                   <button
                     type="button"
@@ -1440,7 +1440,7 @@ export function VocabularyMindmapTree({
                 </button>
 
                 {isBranchOpen && (
-                  <div className="space-y-4 bg-white p-4 dark:bg-slate-900">
+                  <div className="space-y-4 bg-white p-4 dark:bg-slate-900/80">
                     {branch.subBranches.map((sb) => {
                       const visibleLeaves = sb.leaves.filter(matchesLeaf);
                       if (visibleLeaves.length === 0) return null;
@@ -1574,13 +1574,13 @@ export function VocabularyMindmapTree({
 
             {selectedLeaf.deck ? (
               <div className="space-y-4">
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-900">
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-900 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200">
                   <p className="font-bold">
                     ✅ Tiến độ: {deckProgressMap[selectedLeaf.deck.id]?.masteredCount ?? 0} /{' '}
                     {selectedLeaf.deck.cardsCount} từ đã thuộc (mục tiêu chủ đề:{' '}
                     {selectedLeaf.leaf.targetWordCount} từ).
                   </p>
-                  <p className="mt-1 text-emerald-800">
+                  <p className="mt-1 text-emerald-800 dark:text-emerald-300">
                     {selectedLeaf.deck.description}
                   </p>
                 </div>
@@ -1612,16 +1612,16 @@ export function VocabularyMindmapTree({
                 </div>
               </div>
             ) : (
-              <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950">
+              <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200">
                 <p className="flex items-center gap-1.5 font-bold">
-                  <Layers className="h-4 w-4 text-amber-700" />
+                  <Layers className="h-4 w-4 text-amber-700 dark:text-amber-300" />
                   Chủ đề này chưa được nạp thẻ lên Supabase.
                 </p>
-                <p className="leading-relaxed text-amber-900">
+                <p className="leading-relaxed text-amber-900 dark:text-amber-100">
                   Chạy lệnh sau trong Terminal để nạp nhanh chủ đề{' '}
                   <strong>{selectedLeaf.leaf.title}</strong> ({selectedLeaf.leaf.targetWordCount} từ, hỗ trợ cả khi không có Gemini API Key):
                 </p>
-                <div className="flex items-center gap-2 rounded-xl bg-slate-900 px-3 py-2 font-mono text-[11px] text-emerald-300">
+                <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-slate-900 px-3 py-2 font-mono text-[11px] text-emerald-300">
                   <Terminal className="h-3.5 w-3.5 shrink-0" />
                   <code>
                     npx tsx scripts/seed-mindmap-110-topics.ts --topic=

@@ -375,10 +375,10 @@ export function QuizRoom({
               </Button>
             )}
             <div>
-              <h1 className="text-base font-extrabold text-slate-900 sm:text-lg">
+              <h1 className="text-base font-extrabold text-slate-900 sm:text-lg dark:text-slate-100">
                 {quizTitle}
               </h1>
-              <p className="text-xs font-medium text-slate-500">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Đã làm {answeredCount}/{questions.length} câu ({progressPercent}%)
                 {flaggedCount > 0 ? ` · ${flaggedCount} câu cần xem lại` : ''}
               </p>
@@ -388,8 +388,8 @@ export function QuizRoom({
           <div
             className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2 font-mono text-sm font-extrabold ${
               isLowTime
-                ? 'animate-pulse border-rose-300 bg-rose-50 text-rose-700'
-                : 'border-slate-200 bg-slate-50 text-slate-800'
+                ? 'animate-pulse border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-400/50 dark:bg-rose-500/20 dark:text-rose-200'
+                : 'border-slate-200 bg-slate-50 text-slate-800 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-200'
             }`}
           >
             <Clock className="h-4 w-4" />
@@ -409,7 +409,7 @@ export function QuizRoom({
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Question Navigator
               </h2>
-              <span className="text-xs font-bold text-slate-600">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                 {answeredCount}/{questions.length}
               </span>
             </div>
@@ -427,17 +427,17 @@ export function QuizRoom({
                     onClick={() => setCurrentIdx(idx)}
                     className={`relative flex h-10 items-center justify-center rounded-xl border text-xs font-bold transition ${
                       isCurrent
-                        ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
+                        ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm dark:border-indigo-400/70 dark:bg-indigo-500/30 dark:text-indigo-100'
                         : isAnswered
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-slate-800'
                     }`}
                   >
                     {idx + 1}
                     {isFlagged && (
                       <span
                         title="Cần xem lại"
-                        className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-white"
+                        className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-slate-900"
                       />
                     )}
                   </button>
@@ -445,13 +445,13 @@ export function QuizRoom({
               })}
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-500">
+            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-500 dark:border-white/10 dark:text-slate-400">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
                 Đã làm ({answeredCount})
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full border border-slate-300 bg-white" />
+                <span className="h-2.5 w-2.5 rounded-full border border-slate-300 bg-white dark:border-white/30 dark:bg-slate-800" />
                 Chưa làm ({questions.length - answeredCount})
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -463,10 +463,10 @@ export function QuizRoom({
 
           {currentQuestion.passage && (
             <Card className="p-5">
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
                 Đoạn đọc / Ngữ cảnh
               </span>
-              <p className="mt-2 text-sm leading-relaxed text-slate-700">
+              <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
                 {currentQuestion.passage}
               </p>
             </Card>
@@ -478,7 +478,7 @@ export function QuizRoom({
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50">
+                <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50 dark:border dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200">
                   Câu {currentIdx + 1} / {questions.length}
                 </Badge>
                 <Badge variant="outline">
@@ -491,7 +491,7 @@ export function QuizRoom({
                 {currentQuestion.grammarTopic && (
                   <Badge
                     variant="secondary"
-                    className="bg-amber-50 text-amber-800"
+                    className="bg-amber-50 text-amber-800 dark:border dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200"
                   >
                     {currentQuestion.grammarTopic}
                   </Badge>
@@ -510,7 +510,7 @@ export function QuizRoom({
                 }
                 className={
                   flaggedIds[currentQuestion.id]
-                    ? 'border-amber-300 bg-amber-50 text-amber-800'
+                    ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/50 dark:bg-amber-500/20 dark:text-amber-200'
                     : ''
                 }
               >
@@ -521,7 +521,7 @@ export function QuizRoom({
               </Button>
             </div>
 
-            <h2 className="text-xl font-bold leading-snug text-slate-900">
+            <h2 className="text-xl font-bold leading-snug text-slate-900 dark:text-slate-100">
               {currentQuestion.prompt}
             </h2>
 
@@ -542,15 +542,15 @@ export function QuizRoom({
                       }
                       className={`flex items-center gap-4 rounded-2xl border-2 px-4 py-3.5 text-left transition ${
                         selected
-                          ? 'border-indigo-500 bg-indigo-50/75 text-indigo-950 shadow-sm'
-                          : 'border-slate-200/80 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                          ? 'border-indigo-500 bg-indigo-50/75 text-indigo-950 shadow-sm dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-100'
+                          : 'border-slate-200/80 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-200 dark:hover:border-white/20 dark:hover:bg-slate-800'
                       }`}
                     >
                       <span
                         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-extrabold ${
                           selected
                             ? 'bg-indigo-600 text-white'
-                            : 'bg-slate-100 text-slate-700'
+                            : 'bg-slate-100 text-slate-700 dark:border dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-300'
                         }`}
                       >
                         {opt.id}
@@ -571,7 +571,7 @@ export function QuizRoom({
                   const values = blankAnswers[currentQuestion.id] ?? [];
                   return (
                     <div key={blankIdx} className="space-y-2">
-                      <label className="block text-xs font-bold text-slate-500">
+                      <label className="block text-xs font-bold text-slate-500 dark:text-slate-400">
                         Nhập đáp án vào chỗ trống #{blankIdx + 1} (tự động chuẩn hóa chữ hoa/thường &amp; khoảng trắng):
                       </label>
                       <Input
@@ -612,7 +612,7 @@ export function QuizRoom({
                           [currentQuestion.id]: !prev[currentQuestion.id],
                         }))
                       }
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-700"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-300 dark:hover:text-indigo-200"
                     >
                       <HelpCircle className="h-3.5 w-3.5" />
                       {showHintIds[currentQuestion.id]
@@ -620,7 +620,7 @@ export function QuizRoom({
                         : 'Xem gợi ý ngữ pháp'}
                     </button>
                     {showHintIds[currentQuestion.id] && (
-                      <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                      <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200">
                         {currentQuestion.questionData.hint}
                       </p>
                     )}
@@ -632,7 +632,7 @@ export function QuizRoom({
             {/* Interaction 3: Sentence Order (if loaded from DB) */}
             {currentQuestion.questionType === 'sentence_order' && (
               <div className="space-y-4">
-                <div className="min-h-[60px] rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-3.5">
+                <div className="min-h-[60px] rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-3.5 dark:border-white/15 dark:bg-slate-900/75">
                   <div className="flex flex-wrap gap-2">
                     {(orderAnswers[currentQuestion.id] ?? []).length === 0 ? (
                       <span className="text-xs font-medium text-slate-400">
@@ -679,7 +679,7 @@ export function QuizRoom({
                         onClick={() =>
                           handleToggleOrderToken(currentQuestion.id, token.id)
                         }
-                        className="rounded-xl border border-slate-200 border-b-2 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-35"
+                        className="rounded-xl border border-slate-200 border-b-2 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-35 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-200 dark:hover:border-white/20 dark:hover:bg-slate-800"
                       >
                         {token.text}
                       </button>
@@ -690,9 +690,9 @@ export function QuizRoom({
             )}
           </div>
 
-          <div className="mt-8 space-y-3 border-t border-slate-100 pt-5">
+          <div className="mt-8 space-y-3 border-t border-slate-100 pt-5 dark:border-white/10">
             {errorMessage && (
-              <p className="flex items-center gap-2 rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
+              <p className="flex items-center gap-2 rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:border dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 {errorMessage}
               </p>

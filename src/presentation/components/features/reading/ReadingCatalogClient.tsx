@@ -296,10 +296,10 @@ export function ReadingCatalogClient({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <section className="rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/80 via-white to-sky-50/70 p-6 shadow-sm sm:p-8">
+      <section className="aurora-keep-banner rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/80 via-white to-sky-50/70 p-6 shadow-sm backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-slate-900/55">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">
               <BookOpen className="h-3.5 w-3.5" />
               Thư viện Bài Đọc Phân Cấp A1 → C2
             </span>
@@ -308,16 +308,16 @@ export function ReadingCatalogClient({
             </h1>
             <p className="text-sm leading-relaxed text-slate-600">
               Chạm vào bất kỳ từ vựng nào để xem phiên âm IPA, nghĩa sát ngữ cảnh và lưu thẳng vào Flashcard SM-2. Bật{' '}
-              <span className="font-semibold text-indigo-700">Soi Ngữ Pháp</span> để phân tích cấu trúc câu chuẩn xác ngay trên đoạn văn.
+              <span className="font-semibold text-indigo-700 dark:text-indigo-300">Soi Ngữ Pháp</span> để phân tích cấu trúc câu chuẩn xác ngay trên đoạn văn.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="rounded-2xl border border-slate-200/90 bg-white/90 px-4 py-2.5 text-center shadow-sm">
+            <div className="rounded-2xl border border-slate-200/90 bg-white/90 px-4 py-2.5 text-center shadow-sm dark:border-white/10 dark:bg-slate-800/75">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Đã hoàn thành
               </p>
-              <p className="text-lg font-extrabold text-emerald-600">
+              <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-300">
                 {statsByLevel.ALL?.completed ?? 0}{' '}
                 <span className="text-xs font-semibold text-slate-400">
                   / {statsByLevel.ALL?.total ?? 0} bài
@@ -342,7 +342,7 @@ export function ReadingCatalogClient({
       </section>
 
       {/* Level Progression Tabs (A1 -> C2) */}
-      <section className="space-y-4 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm">
+      <section className="space-y-4 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/80">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -352,16 +352,16 @@ export function ReadingCatalogClient({
             }}
             className={`inline-flex items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs font-bold transition ${
               selectedLevel === 'ALL'
-                ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20'
             }`}
           >
             <span>Tất cả trình độ</span>
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] ${
                 selectedLevel === 'ALL'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-white text-slate-600'
+                  ? 'bg-white/20 text-white dark:bg-indigo-400/25 dark:text-indigo-100'
+                  : 'bg-white text-slate-600 dark:bg-slate-900/70 dark:text-slate-300'
               }`}
             >
               {statsByLevel.ALL?.completed ?? 0}/{statsByLevel.ALL?.total ?? 0}
@@ -381,14 +381,14 @@ export function ReadingCatalogClient({
                 }}
                 className={`inline-flex items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs font-bold transition ${
                   active
-                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:bg-indigo-50/40'
+                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm dark:border-indigo-400/50 dark:bg-indigo-500/25 dark:text-indigo-100'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:bg-indigo-50/40 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20'
                 }`}
               >
                 <span>{meta.label}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    active ? 'bg-white/20 text-white' : meta.badgeClass
+                    active ? 'bg-white/20 text-white dark:bg-indigo-400/25 dark:text-indigo-100' : meta.badgeClass
                   }`}
                 >
                   {st.completed}/{st.total}
@@ -399,7 +399,7 @@ export function ReadingCatalogClient({
         </div>
 
         {/* Category Pills + Status + Search */}
-        <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 lg:flex-row lg:items-center lg:justify-between dark:border-white/10">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 inline-flex items-center gap-1 text-xs font-bold text-slate-500">
               <Filter className="h-3.5 w-3.5" />
@@ -411,10 +411,10 @@ export function ReadingCatalogClient({
                 setSelectedCategory('ALL');
                 setCurrentPage(1);
               }}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                 selectedCategory === 'ALL'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                  : 'border-transparent bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
               Tất cả
@@ -427,10 +427,10 @@ export function ReadingCatalogClient({
                   setSelectedCategory(cat);
                   setCurrentPage(1);
                 }}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                   selectedCategory === cat
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                    : 'border-transparent bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
                 {READING_CATEGORY_LABELS[cat]}
@@ -439,7 +439,7 @@ export function ReadingCatalogClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold dark:border-white/10 dark:bg-slate-800/80">
               {(
                 [
                   { id: 'ALL', label: 'Tất cả' },
@@ -455,10 +455,10 @@ export function ReadingCatalogClient({
                     setSelectedStatus(tab.id);
                     setCurrentPage(1);
                   }}
-                  className={`rounded-lg px-2.5 py-1 transition ${
+                  className={`rounded-lg border px-2.5 py-1 transition ${
                     selectedStatus === tab.id
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                   }`}
                 >
                   {tab.label}
@@ -476,7 +476,7 @@ export function ReadingCatalogClient({
                   setCurrentPage(1);
                 }}
                 placeholder="Tìm tiêu đề, từ khóa..."
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:ring-indigo-500/20"
               />
             </div>
           </div>
@@ -485,8 +485,8 @@ export function ReadingCatalogClient({
 
       {/* Passage Grid */}
       {paginatedPassages.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center">
-          <FileText className="h-10 w-10 text-slate-300" />
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center dark:border-white/15 dark:bg-slate-900/75">
+          <FileText className="h-10 w-10 text-slate-300 dark:text-slate-500" />
           <p className="mt-3 text-base font-bold text-slate-800">
             Không tìm thấy bài đọc phù hợp với bộ lọc hiện tại
           </p>
@@ -522,7 +522,7 @@ export function ReadingCatalogClient({
             return (
               <article
                 key={passage.slug}
-                className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
+                className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-white/20"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -532,28 +532,28 @@ export function ReadingCatalogClient({
                       >
                         {passage.cefrLevel}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">
                         {READING_CATEGORY_LABELS[passage.category]}
                       </span>
                     </div>
 
                     {isCompleted ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
                         <CheckCircle2 className="h-3 w-3" />
                         {prog.quizScore != null ? `${prog.quizScore}%` : 'Đã hoàn thành'}
                       </span>
                     ) : isInProgress ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
                         Đang đọc
                       </span>
                     ) : null}
                   </div>
 
                   <div>
-                    <h2 className="line-clamp-2 text-base font-extrabold text-slate-900 group-hover:text-indigo-700">
+                    <h2 className="line-clamp-2 text-base font-extrabold text-slate-900 group-hover:text-indigo-700 dark:group-hover:text-indigo-300">
                       {passage.title}
                     </h2>
-                    <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-indigo-600">
+                    <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
                       {passage.titleVi}
                     </p>
                   </div>
@@ -563,20 +563,20 @@ export function ReadingCatalogClient({
                   </p>
                 </div>
 
-                <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+                <div className="mt-4 space-y-3 border-t border-slate-100 pt-3 dark:border-white/10">
                   <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5 text-slate-400" />~
                       {passage.estimatedMinutes} phút · {passage.wordCount} từ
                     </span>
-                    <span className="inline-flex items-center gap-1 text-indigo-600">
+                    <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-300">
                       ✦ {passage.grammarHighlights.length} cấu trúc ngữ pháp
                     </span>
                   </div>
 
                   <Link
                     href={`/reading/${passage.slug}`}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-indigo-200 bg-indigo-50/80 px-4 py-2 text-xs font-bold text-indigo-700 transition group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-indigo-200 bg-indigo-50/80 px-4 py-2 text-xs font-bold text-indigo-700 transition group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200 dark:group-hover:border-indigo-400 dark:group-hover:bg-indigo-600 dark:group-hover:text-white"
                   >
                     {isCompleted
                       ? 'Đọc lại & Ôn từ'
@@ -594,7 +594,7 @@ export function ReadingCatalogClient({
 
       {/* Pagination Bar */}
       {filteredPassages.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-xs text-slate-600 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-xs text-slate-600 shadow-sm dark:border-white/10 dark:bg-slate-900/80">
           <span>
             Hiển thị{' '}
             <strong className="text-slate-900">
@@ -637,10 +637,10 @@ export function ReadingCatalogClient({
                       <button
                         type="button"
                         onClick={() => setCurrentPage(pageNum)}
-                        className={`h-8 min-w-[32px] rounded-lg px-2 text-xs font-bold transition ${
+                        className={`h-8 min-w-[32px] rounded-lg border px-2 text-xs font-bold transition ${
                           pageNum === safePage
-                            ? 'bg-indigo-600 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                            ? 'border-indigo-600 bg-indigo-600 text-white dark:border-indigo-400/50 dark:bg-indigo-500/25 dark:text-indigo-200'
+                            : 'border-transparent bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:bg-slate-800'
                         }`}
                       >
                         {pageNum}
@@ -682,7 +682,7 @@ export function ReadingCatalogClient({
               <select
                 value={aiLevel}
                 onChange={(e) => setAiLevel(e.target.value as CEFRLevel)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-indigo-500"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-indigo-500 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100"
               >
                 {READING_LEVEL_META.map((m) => (
                   <option key={m.level} value={m.level}>
@@ -701,7 +701,7 @@ export function ReadingCatalogClient({
                 onChange={(e) =>
                   setAiCategory(e.target.value as ReadingCategory)
                 }
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-indigo-500"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-indigo-500 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100"
               >
                 {READING_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -712,7 +712,7 @@ export function ReadingCatalogClient({
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5 transition hover:bg-indigo-50">
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5 transition hover:bg-indigo-50 dark:border-indigo-400/35 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/20">
             <input
               type="checkbox"
               checked={aiUseMistakes}
@@ -720,10 +720,10 @@ export function ReadingCatalogClient({
               className="mt-0.5 h-4 w-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500"
             />
             <div>
-              <p className="text-xs font-extrabold text-indigo-950">
+              <p className="text-xs font-extrabold text-indigo-950 dark:text-indigo-200">
                 🎯 Luyện từ các từ tôi hay làm sai
               </p>
-              <p className="text-[11px] text-indigo-700">
+              <p className="text-[11px] text-indigo-700 dark:text-indigo-300">
                 AI tự động lồng ghép những từ bạn từng quên trong Flashcard hoặc làm sai trong bài Test vào bài đọc mới.
               </p>
             </div>
@@ -738,20 +738,20 @@ export function ReadingCatalogClient({
               value={aiTopic}
               onChange={(e) => setAiTopic(e.target.value)}
               placeholder="Ví dụ: Công nghệ xanh tại đô thị, Mẹo phỏng vấn tiếng Anh..."
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:ring-indigo-500/20"
             />
           </div>
 
           {aiError && (
-            <div className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+            <div className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
               <div className="flex items-start gap-2">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-300" />
                 <span>{aiError}</span>
               </div>
               {aiSuggestedSlug && (
                 <Link
                   href={`/reading/${aiSuggestedSlug}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-indigo-700 shadow-sm hover:bg-indigo-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-indigo-700 shadow-sm hover:bg-indigo-50 dark:border dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
                 >
                   <BookOpen className="h-3.5 w-3.5" />
                   Mở ngay bài đọc chuẩn cấp độ {aiLevel}

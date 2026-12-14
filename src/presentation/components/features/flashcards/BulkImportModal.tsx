@@ -371,7 +371,7 @@ export function BulkImportModal({
           setOpen(true);
           setStatusBanner(null);
         }}
-        className="border-indigo-200 bg-indigo-50/80 font-bold text-indigo-700 hover:bg-indigo-100"
+        className="border-indigo-200 bg-indigo-50/80 font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200 dark:hover:bg-indigo-500/30"
       >
         <FileSpreadsheet className="h-4 w-4" />
         Nhập hàng loạt (Bulk Import)
@@ -421,7 +421,7 @@ export function BulkImportModal({
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>
                     Mỗi dòng 1 từ hoặc{' '}
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">
+                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono dark:border dark:border-white/10 dark:bg-slate-800/80 dark:text-indigo-200">
                       từ tiếng Anh - nghĩa tiếng Việt
                     </code>
                   </span>
@@ -458,14 +458,14 @@ export function BulkImportModal({
                   </button>
                 </div>
 
-                <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/30">
-                  <Upload className="mb-2 h-8 w-8 text-indigo-500" />
-                  <span className="text-sm font-bold text-slate-800">
+                <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/30 dark:border-white/15 dark:bg-slate-800/75 dark:hover:border-indigo-400/50 dark:hover:bg-slate-800">
+                  <Upload className="mb-2 h-8 w-8 text-indigo-500 dark:text-indigo-300" />
+                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
                     {csvFileName
                       ? `Đã chọn: ${csvFileName}`
                       : 'Chọn hoặc kéo thả file .csv vào đây'}
                   </span>
-                  <span className="mt-1 text-xs text-slate-500">
+                  <span className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Hỗ trợ file UTF-8 xuất từ Excel / Google Sheets
                   </span>
                   <input
@@ -478,12 +478,14 @@ export function BulkImportModal({
               </TabsContent>
             </Tabs>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-2.5 text-xs">
-              <span className="font-semibold text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-2.5 text-xs dark:border-white/10 dark:bg-slate-800/75">
+              <span className="font-semibold text-slate-600 dark:text-slate-300">
                 Số lượng đã nhận diện:{' '}
                 <strong
                   className={
-                    exceedsLimit ? 'text-rose-600' : 'text-indigo-700'
+                    exceedsLimit
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-indigo-700 dark:text-indigo-300'
                   }
                 >
                   {activeParsedRows.length} / {MAX_BULK_ITEMS} từ
@@ -494,7 +496,7 @@ export function BulkImportModal({
                 <button
                   type="button"
                   onClick={handleTrimToLimit}
-                  className="font-bold text-rose-600 hover:underline"
+                  className="font-bold text-rose-600 hover:underline dark:text-rose-400"
                 >
                   Cắt lấy 30 dòng đầu
                 </button>
@@ -505,8 +507,8 @@ export function BulkImportModal({
               <div
                 className={`flex items-start gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
                   statusBanner.type === 'error'
-                    ? 'border-rose-200 bg-rose-50 text-rose-700'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200'
                 }`}
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -514,7 +516,7 @@ export function BulkImportModal({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-white/10">
               <Button
                 type="button"
                 variant="outline"
@@ -549,14 +551,14 @@ export function BulkImportModal({
             {/* Preview Table Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
-                <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
+                <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:border dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200">
                   {validSaveableRows.length} thẻ hợp lệ sẵn sàng lưu
                 </Badge>
                 {previewRows.length > validSaveableRows.length && (
                   <button
                     type="button"
                     onClick={handleRemoveInvalidOrDuplicateRows}
-                    className="font-bold text-rose-600 hover:underline"
+                    className="font-bold text-rose-600 hover:underline dark:text-rose-400"
                   >
                     Xóa nhanh {previewRows.length - validSaveableRows.length} dòng lỗi/trùng
                   </button>
@@ -566,7 +568,7 @@ export function BulkImportModal({
               <button
                 type="button"
                 onClick={() => setStep('input')}
-                className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-slate-900"
+                className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Quay lại sửa danh sách
@@ -574,9 +576,9 @@ export function BulkImportModal({
             </div>
 
             {/* Editable Preview Table */}
-            <div className="max-h-[52vh] overflow-auto rounded-2xl border border-slate-200">
+            <div className="max-h-[52vh] overflow-auto rounded-2xl border border-slate-200 dark:border-white/10">
               <table className="w-full min-w-[920px] border-collapse text-left text-xs">
-                <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
+                <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-slate-500 dark:border-white/10 dark:bg-slate-800/95 dark:text-slate-300">
                   <tr>
                     <th className="px-3 py-2.5">#</th>
                     <th className="px-3 py-2.5">Từ vựng</th>
@@ -589,13 +591,13 @@ export function BulkImportModal({
                     <th className="px-2 py-2.5 text-center">Xóa</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 bg-white">
+                <tbody className="divide-y divide-slate-100 bg-white dark:divide-white/10 dark:bg-slate-900/80">
                   {previewRows.map((row, idx) => {
                     const status = rowStatuses[idx];
                     const rowTone = status?.hasError
-                      ? 'bg-rose-50/60'
+                      ? 'bg-rose-50/60 dark:bg-rose-500/15'
                       : status?.isWarning
-                      ? 'bg-amber-50/60'
+                      ? 'bg-amber-50/60 dark:bg-amber-500/15'
                       : '';
 
                     return (
@@ -606,8 +608,8 @@ export function BulkImportModal({
                             <span
                               className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${
                                 status.hasError
-                                  ? 'bg-rose-100 text-rose-700'
-                                  : 'bg-amber-100 text-amber-800'
+                                  ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/25 dark:text-rose-200'
+                                  : 'bg-amber-100 text-amber-800 dark:bg-amber-500/25 dark:text-amber-200'
                               }`}
                             >
                               {status.reason}
@@ -642,10 +644,10 @@ export function BulkImportModal({
                                 e.target.value
                               )
                             }
-                            className="h-8 rounded-lg border border-input bg-white px-2 text-xs"
+                            className="h-8 rounded-lg border border-input bg-white px-2 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-slate-100"
                           >
                             {PART_OF_SPEECH_LIST.map((pos) => (
-                              <option key={pos} value={pos}>
+                              <option key={pos} value={pos} className="dark:bg-slate-900 dark:text-slate-100">
                                 {PART_OF_SPEECH_LABELS[pos]}
                               </option>
                             ))}
@@ -708,7 +710,7 @@ export function BulkImportModal({
                             type="button"
                             onClick={() => removePreviewRow(row.rowId)}
                             title="Xóa dòng này"
-                            className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                            className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-500/20 dark:hover:text-rose-300"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -721,13 +723,13 @@ export function BulkImportModal({
             </div>
 
             {statusBanner && (
-              <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+              <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{statusBanner.text}</span>
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
               <p className="text-[11px] text-slate-500">
                 Các dòng trùng với từ đã có trong bộ thẻ sẽ được tự động bỏ qua khi lưu.
               </p>

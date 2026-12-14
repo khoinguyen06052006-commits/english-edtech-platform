@@ -185,7 +185,7 @@ export function AddCardForm({
             Nhập từ tiếng Anh rồi nhấn <strong>✨ AI Tự điền</strong> để điền nhanh IPA, nghĩa và ví dụ.
           </p>
         </div>
-        <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50">
+        <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50 dark:border dark:border-indigo-400/30 dark:bg-indigo-500/20 dark:text-indigo-200">
           Gemini AI Autofill
         </Badge>
       </div>
@@ -266,10 +266,10 @@ export function AddCardForm({
             <select
               value={partOfSpeech}
               onChange={(e) => setPartOfSpeech(e.target.value)}
-              className="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100"
             >
               {PART_OF_SPEECH_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
+                <option key={opt.value} value={opt.value} className="dark:bg-slate-900 dark:text-slate-100">
                   {opt.label}
                 </option>
               ))}
@@ -353,8 +353,8 @@ export function AddCardForm({
           <div
             className={`flex items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
               feedback.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border-rose-200 bg-rose-50 text-rose-700'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200'
+                : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200'
             }`}
           >
             {feedback.type === 'success' ? (

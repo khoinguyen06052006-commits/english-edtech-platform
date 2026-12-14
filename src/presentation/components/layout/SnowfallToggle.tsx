@@ -24,10 +24,10 @@ export function SnowfallToggle() {
           ? 'Tắt hiệu ứng tuyết rơi'
           : 'Bật hiệu ứng tuyết rơi'
       }
-      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-xs font-bold transition ${
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1.5 text-xs font-bold transition ${
         isActive
-          ? 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-400/35 dark:bg-sky-950/60 dark:text-sky-200'
-          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-300'
+          ? 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-400/40 dark:bg-sky-500/20 dark:text-sky-200 dark:hover:bg-sky-500/30'
+          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800'
       }`}
     >
       <Snowflake

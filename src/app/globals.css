@@ -46,59 +46,45 @@
   }
 }
 
-/* Dark Aurora Glass Surfaces for existing light-toned content panels */
-html.linguacore-aurora .bg-white {
-  background-color: rgba(15, 23, 42, 0.8) !important;
+/* Dark Aurora Glass Surfaces: low-specificity fallbacks so explicit dark: classes always win */
+html.linguacore-aurora {
+  color-scheme: dark;
+}
+
+:where(html.linguacore-aurora) :where(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/75) {
+  background-color: rgba(15, 23, 42, 0.78);
   backdrop-filter: blur(12px);
 }
 
-html.linguacore-aurora .bg-white\/95,
-html.linguacore-aurora .bg-white\/90,
-html.linguacore-aurora .bg-white\/85,
-html.linguacore-aurora .bg-white\/80,
-html.linguacore-aurora .bg-white\/75 {
-  background-color: rgba(15, 23, 42, 0.8) !important;
+:where(html.linguacore-aurora) :where(.bg-slate-50, .bg-slate-50\/90, .bg-slate-50\/80, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-50\/50, .bg-slate-50\/40, .bg-slate-100, .bg-slate-100\/90, .bg-slate-100\/80) {
+  background-color: rgba(30, 41, 59, 0.68);
 }
 
-html.linguacore-aurora .bg-slate-50,
-html.linguacore-aurora .bg-slate-50\/90,
-html.linguacore-aurora .bg-slate-50\/80,
-html.linguacore-aurora .bg-slate-50\/70,
-html.linguacore-aurora .bg-slate-100 {
-  background-color: rgba(30, 41, 59, 0.72) !important;
+:where(html.linguacore-aurora) :where(.border-slate-200, .border-slate-200\/90, .border-slate-200\/80, .border-slate-100, .border-slate-100\/80) {
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
-html.linguacore-aurora .border-slate-200,
-html.linguacore-aurora .border-slate-200\/90,
-html.linguacore-aurora .border-slate-200\/80,
-html.linguacore-aurora .border-slate-100 {
-  border-color: rgba(255, 255, 255, 0.1) !important;
+:where(html.linguacore-aurora) :where(.text-slate-950, .text-slate-900, .text-slate-800) {
+  color: rgb(241, 245, 249);
 }
 
-html.linguacore-aurora .text-slate-950,
-html.linguacore-aurora .text-slate-900,
-html.linguacore-aurora .text-slate-800 {
-  color: rgb(241, 245, 249) !important;
+:where(html.linguacore-aurora) :where(.text-slate-700, .text-slate-600) {
+  color: rgb(203, 213, 225);
 }
 
-html.linguacore-aurora .text-slate-700,
-html.linguacore-aurora .text-slate-600 {
-  color: rgb(203, 213, 225) !important;
+:where(html.linguacore-aurora) :where(.text-slate-500, .text-slate-400) {
+  color: rgb(148, 163, 184);
 }
 
-html.linguacore-aurora .text-slate-500,
-html.linguacore-aurora .text-slate-400 {
-  color: rgb(148, 163, 184) !important;
-}
-
-html.linguacore-aurora .aurora-keep-banner {
+:where(html.linguacore-aurora) :where(.aurora-keep-banner) {
   background: linear-gradient(
     135deg,
-    rgba(16, 185, 129, 0.16) 0%,
-    rgba(15, 23, 42, 0.86) 52%,
-    rgba(99, 102, 241, 0.18) 100%
-  ) !important;
-  border-color: rgba(52, 211, 153, 0.25) !important;
+    rgba(16, 185, 129, 0.14) 0%,
+    rgba(15, 23, 42, 0.78) 52%,
+    rgba(99, 102, 241, 0.16) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
 }
 
 @layer utilities {

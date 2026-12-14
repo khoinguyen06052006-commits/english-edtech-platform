@@ -67,44 +67,52 @@ const BRANCH_BADGE_STYLES: Record<
   { cardBorder: string; badgeClass: string }
 > = {
   'nature-food': {
-    cardBorder: 'border-emerald-200/90 hover:border-emerald-400 dark:border-emerald-800/70',
+    cardBorder:
+      'border-emerald-200/90 hover:border-emerald-400 dark:border-white/10 dark:hover:border-emerald-400/50',
     badgeClass:
-      'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+      'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-400/40',
   },
   'human-health': {
-    cardBorder: 'border-rose-200/90 hover:border-rose-400 dark:border-rose-800/70',
+    cardBorder:
+      'border-rose-200/90 hover:border-rose-400 dark:border-white/10 dark:hover:border-rose-400/50',
     badgeClass:
-      'bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
+      'bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-500/20 dark:text-rose-200 dark:border-rose-400/40',
   },
   'home-lifestyle': {
-    cardBorder: 'border-amber-200/90 hover:border-amber-400 dark:border-amber-800/70',
+    cardBorder:
+      'border-amber-200/90 hover:border-amber-400 dark:border-white/10 dark:hover:border-amber-400/50',
     badgeClass:
-      'bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+      'bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-400/40',
   },
   'city-travel': {
-    cardBorder: 'border-sky-200/90 hover:border-sky-400 dark:border-sky-800/70',
+    cardBorder:
+      'border-sky-200/90 hover:border-sky-400 dark:border-white/10 dark:hover:border-sky-400/50',
     badgeClass:
-      'bg-sky-100 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
+      'bg-sky-100 text-sky-700 border border-sky-200 dark:bg-sky-500/20 dark:text-sky-200 dark:border-sky-400/40',
   },
   'career-business': {
-    cardBorder: 'border-indigo-200/90 hover:border-indigo-400 dark:border-indigo-800/70',
+    cardBorder:
+      'border-indigo-200/90 hover:border-indigo-400 dark:border-white/10 dark:hover:border-indigo-400/50',
     badgeClass:
-      'bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
+      'bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-200 dark:border-indigo-400/40',
   },
   'tech-arts': {
-    cardBorder: 'border-violet-200/90 hover:border-violet-400 dark:border-violet-800/70',
+    cardBorder:
+      'border-violet-200/90 hover:border-violet-400 dark:border-white/10 dark:hover:border-violet-400/50',
     badgeClass:
-      'bg-violet-100 text-violet-700 border border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800',
+      'bg-violet-100 text-violet-700 border border-violet-200 dark:bg-violet-500/20 dark:text-violet-200 dark:border-violet-400/40',
   },
   'society-science': {
-    cardBorder: 'border-teal-200/90 hover:border-teal-400 dark:border-teal-800/70',
+    cardBorder:
+      'border-teal-200/90 hover:border-teal-400 dark:border-white/10 dark:hover:border-teal-400/50',
     badgeClass:
-      'bg-teal-100 text-teal-700 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
+      'bg-teal-100 text-teal-700 border border-teal-200 dark:bg-teal-500/20 dark:text-teal-200 dark:border-teal-400/40',
   },
   'grammar-idioms': {
-    cardBorder: 'border-fuchsia-200/90 hover:border-fuchsia-400 dark:border-fuchsia-800/70',
+    cardBorder:
+      'border-fuchsia-200/90 hover:border-fuchsia-400 dark:border-white/10 dark:hover:border-fuchsia-400/50',
     badgeClass:
-      'bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 dark:bg-fuchsia-950/60 dark:text-fuchsia-300 dark:border-fuchsia-800',
+      'bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 dark:bg-fuchsia-500/20 dark:text-fuchsia-200 dark:border-fuchsia-400/40',
   },
 };
 
@@ -139,10 +147,12 @@ const QUICK_GOALS: QuickGoalMeta[] = [
     subtitle: 'Từ vựng học thuật, ngữ pháp đảo ngữ & đề thi chuẩn hóa',
     badge: 'IELTS · TOEIC',
     icon: GraduationCap,
-    accentBg: 'bg-teal-50',
-    accentBorder: 'border-teal-200/80 hover:border-teal-300',
+    accentBg: 'bg-teal-50 dark:bg-teal-500/15',
+    accentBorder:
+      'border-teal-200/80 hover:border-teal-300 dark:border-white/10 dark:hover:border-teal-400/40',
     iconBg: 'bg-teal-600 text-white',
-    badgeClass: 'bg-teal-100/80 text-teal-800',
+    badgeClass:
+      'bg-teal-100/80 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200',
   },
   {
     id: 'communication',
@@ -150,10 +160,12 @@ const QUICK_GOALS: QuickGoalMeta[] = [
     subtitle: 'Phrasal verbs tự nhiên, mẫu câu phản xạ công sở & du lịch',
     badge: 'Thực chiến B1–B2',
     icon: MessageCircle,
-    accentBg: 'bg-emerald-50',
-    accentBorder: 'border-emerald-200/80 hover:border-emerald-300',
+    accentBg: 'bg-emerald-50 dark:bg-emerald-500/15',
+    accentBorder:
+      'border-emerald-200/80 hover:border-emerald-300 dark:border-white/10 dark:hover:border-emerald-400/40',
     iconBg: 'bg-emerald-500 text-white',
-    badgeClass: 'bg-emerald-100/80 text-emerald-700',
+    badgeClass:
+      'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200',
   },
   {
     id: 'vocabulary',
@@ -161,10 +173,12 @@ const QUICK_GOALS: QuickGoalMeta[] = [
     subtitle: 'Xây nền tảng A1–B1 với phát âm chuẩn IPA & ví dụ trực quan',
     badge: 'Nền tảng A1–B1',
     icon: Layers,
-    accentBg: 'bg-amber-50',
-    accentBorder: 'border-amber-200/80 hover:border-amber-300',
+    accentBg: 'bg-amber-50 dark:bg-amber-500/15',
+    accentBorder:
+      'border-amber-200/80 hover:border-amber-300 dark:border-white/10 dark:hover:border-amber-400/40',
     iconBg: 'bg-amber-500 text-white',
-    badgeClass: 'bg-amber-100/80 text-amber-800',
+    badgeClass:
+      'bg-amber-100/80 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
   },
 ];
 
@@ -355,7 +369,7 @@ export function DashboardOverview({
               </Link>
               <Link
                 href={stats.quizHref}
-                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5 dark:border-white/15 dark:bg-slate-800/75 dark:text-slate-100 dark:hover:bg-slate-800"
               >
                 Làm bài Test nhanh
               </Link>
@@ -371,7 +385,7 @@ export function DashboardOverview({
               </Link>
               <Link
                 href="/reading"
-                className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 border-b-4 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-800 transition hover:bg-amber-100 active:translate-y-0.5 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300"
+                className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 border-b-4 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-800 transition hover:bg-amber-100 active:translate-y-0.5 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30"
               >
                 <BookOpen className="h-4 w-4" />
                 Đọc bài A1 đầu tiên
@@ -388,7 +402,7 @@ export function DashboardOverview({
               </Link>
               <Link
                 href="/quiz"
-                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5 dark:border-white/15 dark:bg-slate-800/75 dark:text-slate-100 dark:hover:bg-slate-800"
               >
                 Làm bài Test nhanh
               </Link>
@@ -410,7 +424,7 @@ export function DashboardOverview({
       {/* Bento Stats: Streak & Vocabulary Mastery */}
       <section className="grid gap-5 lg:grid-cols-12">
         {/* Streak Card */}
-        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-5">
+        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm backdrop-blur-md lg:col-span-5 dark:border-white/10 dark:bg-slate-900/70">
           <div className="flex items-start justify-between">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -420,7 +434,7 @@ export function DashboardOverview({
                 <span className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
                   {stats.streakDays}
                 </span>
-                <span className="text-sm font-semibold text-amber-600">
+                <span className="text-sm font-semibold text-amber-600 dark:text-amber-300">
                   ngày liên tiếp
                 </span>
               </div>
@@ -429,17 +443,17 @@ export function DashboardOverview({
                 Kỷ lục cá nhân: {stats.bestStreakDays} ngày
               </p>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 dark:border-amber-400/35 dark:bg-amber-500/15">
               <Flame className="h-7 w-7 fill-amber-500 text-amber-500" />
             </div>
           </div>
 
-          <div className="mt-4 rounded-2xl bg-slate-50/90 p-3.5">
+          <div className="mt-4 rounded-2xl border border-transparent bg-slate-50/90 p-3.5 dark:border-white/10 dark:bg-slate-800/75">
             <div className="mb-3 flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-600">
                 Lịch học tuần này
               </span>
-              <span className="font-medium text-emerald-600">
+              <span className="font-medium text-emerald-600 dark:text-emerald-300">
                 {completedDaysCount}/7 ngày
               </span>
             </div>
@@ -449,10 +463,10 @@ export function DashboardOverview({
                   <div
                     className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold transition ${
                       day.completed
-                        ? 'border-amber-300 bg-amber-400 text-white shadow-sm'
+                        ? 'border-amber-300 bg-amber-400 text-white shadow-sm dark:border-amber-400/60 dark:bg-amber-500/30 dark:text-amber-200'
                         : day.isToday
-                        ? 'border-dashed border-amber-400 bg-amber-50 text-amber-600'
-                        : 'border-slate-200 bg-white text-slate-400'
+                        ? 'border-dashed border-amber-400 bg-amber-50 text-amber-600 dark:border-amber-400/60 dark:bg-amber-500/20 dark:text-amber-200'
+                        : 'border-slate-200 bg-white text-slate-400 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-500'
                     }`}
                   >
                     {day.completed ? (
@@ -463,7 +477,9 @@ export function DashboardOverview({
                   </div>
                   <span
                     className={`text-[11px] font-semibold ${
-                      day.isToday ? 'text-amber-600' : 'text-slate-500'
+                      day.isToday
+                        ? 'text-amber-600 dark:text-amber-300'
+                        : 'text-slate-500'
                     }`}
                   >
                     {day.label}
@@ -475,7 +491,7 @@ export function DashboardOverview({
         </div>
 
         {/* Vocabulary Mastery Progress Card */}
-        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-7">
+        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm backdrop-blur-md lg:col-span-7 dark:border-white/10 dark:bg-slate-900/70">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -490,14 +506,14 @@ export function DashboardOverview({
                 </span>
               </div>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200">
               <Target className="h-4 w-4" />
               Hôm nay: {dailyPercent}% mục tiêu ngày
             </div>
           </div>
 
           <div className="mt-4 space-y-1.5">
-            <div className="h-3.5 w-full overflow-hidden rounded-full bg-slate-100 p-0.5">
+            <div className="h-3.5 w-full overflow-hidden rounded-full bg-slate-100 p-0.5 dark:bg-slate-800/90">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
                 style={{ width: `${masteryPercent}%` }}
@@ -512,16 +528,16 @@ export function DashboardOverview({
                   onMouseEnter={() => setShowSrsHelp(true)}
                   onMouseLeave={() => setShowSrsHelp(false)}
                   aria-label="Giải thích cơ chế ghi nhớ dài hạn SM-2"
-                  className="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600"
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-500/20 dark:hover:text-emerald-300"
                 >
                   <HelpCircle className="h-3.5 w-3.5" />
                 </button>
                 {showSrsHelp && (
                   <div
                     role="tooltip"
-                    className="absolute bottom-6 left-0 z-30 w-64 rounded-2xl border border-emerald-200 bg-white p-3 text-[11px] leading-relaxed text-slate-700 shadow-xl dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                    className="absolute bottom-6 left-0 z-30 w-64 rounded-2xl border border-emerald-200 bg-white p-3 text-[11px] leading-relaxed text-slate-700 shadow-xl dark:border-white/15 dark:bg-slate-900/95 dark:text-slate-200"
                   >
-                    <strong className="text-emerald-700 dark:text-emerald-400">
+                    <strong className="text-emerald-700 dark:text-emerald-300">
                       Cơ chế lặp lại ngắt quãng (SM-2):
                     </strong>{' '}
                     Hệ thống tự động tính thời điểm bạn sắp quên để nhắc ôn lại đúng lúc, giúp nhớ từ sâu và tiết kiệm thời gian.
@@ -535,21 +551,21 @@ export function DashboardOverview({
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-3">
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-slate-800/75">
               <p className="text-xs font-medium text-slate-500">Cần ôn hôm nay</p>
-              <p className="mt-0.5 text-xl font-bold text-orange-600">
+              <p className="mt-0.5 text-xl font-bold text-orange-600 dark:text-orange-400">
                 {stats.dueCardsToday}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-slate-800/75">
               <p className="text-xs font-medium text-slate-500">Đang ghi nhớ</p>
-              <p className="mt-0.5 text-xl font-bold text-amber-600">
+              <p className="mt-0.5 text-xl font-bold text-amber-600 dark:text-amber-300">
                 {stats.learningWords}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-slate-800/75">
               <p className="text-xs font-medium text-slate-500">Đã thuộc sâu</p>
-              <p className="mt-0.5 text-xl font-bold text-emerald-600">
+              <p className="mt-0.5 text-xl font-bold text-emerald-600 dark:text-emerald-300">
                 {stats.masteredWords}
               </p>
             </div>
@@ -586,7 +602,7 @@ export function DashboardOverview({
             return (
               <div
                 key={goal.id}
-                className={`group flex flex-col justify-between rounded-3xl border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${goal.accentBorder}`}
+                className={`group flex flex-col justify-between rounded-3xl border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-800/75 dark:hover:border-white/20 ${goal.accentBorder}`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -610,20 +626,20 @@ export function DashboardOverview({
                   </p>
                 </div>
 
-                <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3">
+                <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3 dark:border-white/10">
                   <p className="text-xs font-medium text-slate-500">
                     {decksCount} bộ thẻ · {quizzesCount} bài test
                   </p>
                   <div className="flex items-center gap-2">
                     <Link
                       href={studyHref}
-                      className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-800 transition hover:bg-slate-100"
+                      className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-800 transition hover:bg-slate-100 dark:border-white/15 dark:bg-slate-900/75 dark:text-slate-200 dark:hover:bg-slate-900"
                     >
                       Học Flashcard
                     </Link>
                     <Link
                       href={testHref}
-                      className="flex-1 rounded-xl bg-slate-900 px-3 py-2 text-center text-xs font-bold text-white transition hover:bg-slate-800"
+                      className="flex-1 rounded-xl bg-slate-900 px-3 py-2 text-center text-xs font-bold text-white transition hover:bg-slate-800 dark:border dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30"
                     >
                       Làm Test
                     </Link>
@@ -665,18 +681,18 @@ export function DashboardOverview({
                 <Link
                   key={deck.id}
                   href={`/flashcards/${deck.id}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white/95 p-4 transition hover:-translate-y-0.5 hover:shadow-md"
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white/95 p-4 transition hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-white/20"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-700/80 dark:text-slate-200">
                         {deck.cefrLevel}
                       </span>
                       <span className="text-[11px] font-semibold text-slate-400">
                         {deck.cardsCount} thẻ
                       </span>
                     </div>
-                    <h3 className="mt-2 line-clamp-1 text-sm font-bold text-slate-900 group-hover:text-emerald-700">
+                    <h3 className="mt-2 line-clamp-1 text-sm font-bold text-slate-900 group-hover:text-emerald-700 dark:group-hover:text-emerald-300">
                       {deck.title}
                     </h3>
                     {deck.description && (
@@ -693,7 +709,7 @@ export function DashboardOverview({
               ))}
             </div>
           ) : (
-            <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-white/80 p-4 text-xs text-slate-500">
+            <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-white/80 p-4 text-xs text-slate-500 dark:border-white/15 dark:bg-slate-800/75">
               Khám phá kho Flashcard từ vựng phong phú theo chủ đề trong mục{' '}
               <Link href="/flashcards" className="font-bold text-emerald-600 underline hover:text-emerald-700">
                 Flashcards
@@ -718,10 +734,10 @@ export function DashboardOverview({
       )}
 
       {/* Vocabulary Mindmap Tree Quick Access */}
-      <section className="aurora-keep-banner rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 p-5 shadow-sm">
+      <section className="aurora-keep-banner rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 p-5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/55">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
               <GitBranch className="h-3.5 w-3.5" />
               Cây Tri Thức Từ Vựng · {MINDMAP_TOTAL_COUNTS.branches} Nhánh ·{' '}
               {MINDMAP_TOTAL_COUNTS.subBranches} Nhánh phụ ·{' '}
@@ -774,7 +790,7 @@ export function DashboardOverview({
                 href={featureHref(`/mindmap?branch=${branch.id}`)}
                 className={`group flex flex-col justify-between gap-2 rounded-2xl border bg-white/95 px-3.5 ${
                   isAuth ? 'pt-2.5 pb-2' : 'py-2.5'
-                } text-xs font-bold transition-all hover:-translate-y-0.5 hover:shadow-md ${style.cardBorder}`}
+                } text-xs font-bold transition-all hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-800/75 dark:hover:border-white/20 ${style.cardBorder}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2 text-slate-900">
@@ -805,10 +821,10 @@ export function DashboardOverview({
       </section>
 
       {/* Graded Reading Library A1–C2 Quick Access */}
-      <section className="aurora-keep-banner rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/50 p-5 shadow-sm">
+      <section className="aurora-keep-banner rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/50 p-5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/55">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-[11px] font-bold text-indigo-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-[11px] font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">
               <BookOpen className="h-3.5 w-3.5" />
               Luyện đọc phân cấp A1–C2 · {totalReadingPassages} Bài đọc
             </span>
@@ -847,7 +863,7 @@ export function DashboardOverview({
                 href={featureHref(`/reading?level=${meta.level}`)}
                 className={`group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3 ${
                   isAuth ? 'pt-2.5 pb-2' : 'py-2.5'
-                } text-xs font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md dark:border-white/10 dark:hover:border-sky-400/60`}
+                } text-xs font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-sky-400/50`}
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -883,10 +899,10 @@ export function DashboardOverview({
       </section>
 
       {/* Grammar Mastery Studio 116 Topics A1–C2 Quick Access */}
-      <section className="aurora-keep-banner rounded-3xl border border-violet-200/80 bg-gradient-to-br from-violet-50/70 via-white to-fuchsia-50/40 p-5 shadow-sm">
+      <section className="aurora-keep-banner rounded-3xl border border-violet-200/80 bg-gradient-to-br from-violet-50/70 via-white to-fuchsia-50/40 p-5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/55">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-[11px] font-bold text-violet-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-[11px] font-bold text-violet-800 dark:bg-purple-500/20 dark:text-purple-200">
               <GraduationCap className="h-3.5 w-3.5" />
               Lộ trình Ngữ pháp 116 chủ điểm A1–C2 · 9 Nhóm kiến thức
             </span>
@@ -925,7 +941,7 @@ export function DashboardOverview({
                 href={featureHref(`/grammar?level=${meta.level}`)}
                 className={`group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3 ${
                   isAuth ? 'pt-2.5 pb-2' : 'py-2.5'
-                } text-xs font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md dark:border-white/10 dark:hover:border-violet-400/60`}
+                } text-xs font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-purple-400/50`}
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -961,14 +977,14 @@ export function DashboardOverview({
       </section>
 
       {/* Vocab Target Range Mini-game Quick Access */}
-      <section className="aurora-keep-banner rounded-3xl border border-orange-200/90 bg-gradient-to-br from-orange-50/80 via-white to-amber-50/70 p-5 shadow-sm">
+      <section className="aurora-keep-banner rounded-3xl border border-orange-200/90 bg-gradient-to-br from-orange-50/80 via-white to-amber-50/70 p-5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/55">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-sm">
               <Crosshair className="h-5 w-5" />
             </span>
             <div className="space-y-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
                 <Target className="h-3 w-3" />
                 Mini-game Luyện Phản Xạ Từ Vựng
               </span>
@@ -994,10 +1010,10 @@ export function DashboardOverview({
 
       {/* Saved Mistake Flashcards Strip (authenticated learners only) */}
       {isAuth && (
-      <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm">
+      <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/70">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300">
               <BookmarkCheck className="h-5 w-5" />
             </span>
             <div>
@@ -1012,7 +1028,7 @@ export function DashboardOverview({
 
           <Link
             href="/decks/demo-deck-mistakes/study"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-400/40 dark:bg-rose-500/20 dark:text-rose-200 dark:hover:bg-rose-500/30"
           >
             <BookOpen className="h-3.5 w-3.5" />
             Ôn {savedMistakes.length} thẻ đã lưu
@@ -1024,19 +1040,19 @@ export function DashboardOverview({
             {savedMistakes.slice(0, 3).map((item) => (
               <div
                 key={item.id}
-                className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 text-sm"
+                className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 text-sm dark:border-white/10 dark:bg-slate-800/75"
               >
                 <p className="line-clamp-2 font-semibold text-slate-900">
                   {item.frontText}
                 </p>
-                <p className="mt-1 line-clamp-1 text-xs font-medium text-emerald-700">
+                <p className="mt-1 line-clamp-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                   → {item.backText}
                 </p>
               </div>
             ))}
           </div>
         ) : (
-          <div className="mt-4 flex items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-3 text-xs text-slate-500">
+          <div className="mt-4 flex items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-3 text-xs text-slate-500 dark:border-white/15 dark:bg-slate-800/60 dark:text-slate-400">
             <CheckCircle2 className="h-4 w-4 text-slate-400" />
             Chưa có thẻ lỗi sai nào được lưu trên trình duyệt. Hãy thử làm 1 bài Test và nhấn &ldquo;Lưu từ/câu sai vào Flashcard&rdquo;!
           </div>

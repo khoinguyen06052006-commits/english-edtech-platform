@@ -85,7 +85,7 @@ export const GRAMMAR_LEVEL_META: Array<{
     label: 'A1 Sơ cấp',
     expectedCount: 24,
     badgeClass:
-      'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+      'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200',
     progressFillClass: 'bg-emerald-500',
   },
   {
@@ -93,7 +93,7 @@ export const GRAMMAR_LEVEL_META: Array<{
     label: 'A2 Cơ bản',
     expectedCount: 22,
     badgeClass:
-      'bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300',
+      'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200',
     progressFillClass: 'bg-teal-500',
   },
   {
@@ -101,7 +101,7 @@ export const GRAMMAR_LEVEL_META: Array<{
     label: 'B1 Trung cấp',
     expectedCount: 22,
     badgeClass:
-      'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300',
+      'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
     progressFillClass: 'bg-sky-500',
   },
   {
@@ -109,7 +109,7 @@ export const GRAMMAR_LEVEL_META: Array<{
     label: 'B2 Trung cao',
     expectedCount: 20,
     badgeClass:
-      'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300',
+      'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200',
     progressFillClass: 'bg-indigo-500',
   },
   {
@@ -117,7 +117,7 @@ export const GRAMMAR_LEVEL_META: Array<{
     label: 'C1 Cao cấp',
     expectedCount: 16,
     badgeClass:
-      'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300',
+      'bg-violet-100 text-violet-800 dark:bg-purple-500/20 dark:text-purple-200',
     progressFillClass: 'bg-violet-500',
   },
   {
@@ -125,7 +125,7 @@ export const GRAMMAR_LEVEL_META: Array<{
     label: 'C2 Thành thạo',
     expectedCount: 12,
     badgeClass:
-      'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+      'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200',
     progressFillClass: 'bg-rose-500',
   },
 ];

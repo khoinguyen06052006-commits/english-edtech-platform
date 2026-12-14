@@ -50,7 +50,7 @@ export function Modal({
 
       <div
         className={cn(
-          'relative z-10 w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-7',
+          'relative z-10 w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl backdrop-blur-xl sm:p-7 dark:border-white/15 dark:bg-slate-900/95',
           className
         )}
       >
@@ -58,15 +58,15 @@ export function Modal({
           type="button"
           onClick={() => onOpenChange(false)}
           aria-label="Đóng"
-          className="absolute right-4 top-4 rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          className="absolute right-4 top-4 rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-100"
         >
           <X className="h-4 w-4" />
         </button>
 
         <div className="mb-5 space-y-1.5 pr-8">
-          <h2 className="text-lg font-extrabold text-slate-900">{title}</h2>
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">{title}</h2>
           {description && (
-            <p className="text-xs leading-relaxed text-slate-500">
+            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               {description}
             </p>
           )}

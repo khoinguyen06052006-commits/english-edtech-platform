@@ -113,12 +113,36 @@ export const READING_LEVEL_META: Array<{
   label: string;
   badgeClass: string;
 }> = [
-  { level: 'A1', label: 'A1 Sơ cấp', badgeClass: 'bg-emerald-100 text-emerald-800' },
-  { level: 'A2', label: 'A2 Cơ bản', badgeClass: 'bg-teal-100 text-teal-800' },
-  { level: 'B1', label: 'B1 Trung cấp', badgeClass: 'bg-sky-100 text-sky-800' },
-  { level: 'B2', label: 'B2 Trung cao', badgeClass: 'bg-indigo-100 text-indigo-800' },
-  { level: 'C1', label: 'C1 Cao cấp', badgeClass: 'bg-violet-100 text-violet-800' },
-  { level: 'C2', label: 'C2 Thành thạo', badgeClass: 'bg-rose-100 text-rose-800' },
+  {
+    level: 'A1',
+    label: 'A1 Sơ cấp',
+    badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200',
+  },
+  {
+    level: 'A2',
+    label: 'A2 Cơ bản',
+    badgeClass: 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200',
+  },
+  {
+    level: 'B1',
+    label: 'B1 Trung cấp',
+    badgeClass: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
+  },
+  {
+    level: 'B2',
+    label: 'B2 Trung cao',
+    badgeClass: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200',
+  },
+  {
+    level: 'C1',
+    label: 'C1 Cao cấp',
+    badgeClass: 'bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200',
+  },
+  {
+    level: 'C2',
+    label: 'C2 Thành thạo',
+    badgeClass: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200',
+  },
 ];
 
 export function computePassageWordCount(paragraphs: ReadingParagraph[]): number {

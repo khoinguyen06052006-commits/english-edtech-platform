@@ -125,22 +125,22 @@ export function VocabQuizConfigurator({
 
   return (
     <Card className="mx-auto max-w-4xl space-y-7 p-6 shadow-sm sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-6 dark:border-white/10">
         <div className="space-y-1.5">
-          <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
+          <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:border dark:border-emerald-400/35 dark:bg-emerald-500/20 dark:text-emerald-200">
             <BookOpen className="mr-1.5 h-3.5 w-3.5" />
             100% Kho Từ Vựng Supabase · Không cần API Key AI
           </Badge>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
             Tạo đề kiểm tra từ Kho Từ Vựng
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             Tự động xáo trộn thành 4 dạng câu hỏi (Anh→Việt, Việt→Anh, Điền câu ví dụ, Từ đồng nghĩa) trực tiếp từ thẻ Flashcard.
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700">
-          <Clock className="h-4 w-4 text-emerald-600" />
+        <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-200">
+          <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           <span>
             45s/câu · ~{estimatedMinutes} phút
           </span>
@@ -185,23 +185,23 @@ export function VocabQuizConfigurator({
                 onClick={() => setSourceMode(item.id)}
                 className={`flex flex-col items-start rounded-2xl border-2 p-4 text-left transition ${
                   active
-                    ? 'border-emerald-500 bg-emerald-50/70 shadow-sm'
-                    : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50'
+                    ? 'border-emerald-500 bg-emerald-50/70 shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/20'
+                    : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-white/20 dark:hover:bg-slate-800'
                 }`}
               >
                 <span
                   className={`flex h-9 w-9 items-center justify-center rounded-xl ${
                     active
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 text-slate-600'
+                      : 'bg-slate-100 text-slate-600 dark:border dark:border-white/10 dark:bg-slate-900/70 dark:text-slate-300'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
                 </span>
-                <span className="mt-3 text-sm font-extrabold text-slate-900">
+                <span className="mt-3 text-sm font-extrabold text-slate-900 dark:text-slate-100">
                   {item.title}
                 </span>
-                <span className="mt-1 text-xs leading-relaxed text-slate-500">
+                <span className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                   {item.desc}
                 </span>
               </button>
@@ -211,7 +211,7 @@ export function VocabQuizConfigurator({
 
         {/* Sub-panel A: Select 1 or multiple Decks */}
         {sourceMode === 'decks' && (
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-slate-900/80">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -219,18 +219,18 @@ export function VocabQuizConfigurator({
                   value={deckSearch}
                   onChange={(e) => setDeckSearch(e.target.value)}
                   placeholder="Tìm bộ thẻ theo tên, chủ đề hoặc trình độ..."
-                  className="h-10 bg-white pl-9 text-xs"
+                  className="h-10 bg-white pl-9 text-xs dark:bg-slate-800/80"
                 />
               </div>
               <div className="flex items-center gap-2 text-xs font-semibold">
-                <span className="text-slate-600">
+                <span className="text-slate-600 dark:text-slate-300">
                   Đã chọn: <strong>{selectedDeckIds.length}</strong> bộ
                 </span>
                 {selectedDeckIds.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setSelectedDeckIds([])}
-                    className="text-rose-600 hover:underline"
+                    className="text-rose-600 hover:underline dark:text-rose-400"
                   >
                     Bỏ chọn
                   </button>
@@ -239,7 +239,7 @@ export function VocabQuizConfigurator({
             </div>
 
             {filteredDecks.length === 0 ? (
-              <p className="py-4 text-center text-xs text-slate-500">
+              <p className="py-4 text-center text-xs text-slate-500 dark:text-slate-400">
                 Không tìm thấy bộ thẻ có dữ liệu từ vựng phù hợp.
               </p>
             ) : (
@@ -251,18 +251,18 @@ export function VocabQuizConfigurator({
                       key={deck.id}
                       type="button"
                       onClick={() => toggleDeck(deck.id)}
-                      className={`flex items-start justify-between gap-2 rounded-xl border bg-white p-3 text-left transition ${
+                      className={`flex items-start justify-between gap-2 rounded-xl border bg-white p-3 text-left transition dark:bg-slate-800/75 ${
                         isChecked
-                          ? 'border-emerald-500 ring-1 ring-emerald-500'
-                          : 'border-slate-200 hover:border-slate-300'
+                          ? 'border-emerald-500 ring-1 ring-emerald-500 dark:border-emerald-400/60 dark:ring-emerald-400/50'
+                          : 'border-slate-200 hover:border-slate-300 dark:border-white/10 dark:hover:border-white/20'
                       }`}
                     >
                       <div className="min-w-0 space-y-1">
-                        <p className="line-clamp-1 text-xs font-bold text-slate-900">
+                        <p className="line-clamp-1 text-xs font-bold text-slate-900 dark:text-slate-100">
                           {deck.title}
                         </p>
-                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                          <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-bold text-indigo-700">
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
                             {deck.cefrLevel}
                           </span>
                           <span>{deck.cardsCount} thẻ</span>
@@ -272,8 +272,8 @@ export function VocabQuizConfigurator({
                       <span
                         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                           isChecked
-                            ? 'border-emerald-600 bg-emerald-600 text-white'
-                            : 'border-slate-300 bg-white'
+                            ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-400 dark:bg-emerald-500'
+                            : 'border-slate-300 bg-white dark:border-white/20 dark:bg-slate-900/70'
                         }`}
                       >
                         {isChecked && <Check className="h-3.5 w-3.5" />}
@@ -288,8 +288,8 @@ export function VocabQuizConfigurator({
 
         {/* Sub-panel B: Filter by CEFR levels */}
         {sourceMode === 'levels' && (
-          <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-            <p className="text-xs font-semibold text-slate-600">
+          <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-slate-900/80">
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
               Chọn 1 hoặc nhiều cấp độ CEFR muốn kiểm tra:
             </p>
             <div className="flex flex-wrap gap-2">
@@ -302,8 +302,8 @@ export function VocabQuizConfigurator({
                     onClick={() => toggleLevel(lvl)}
                     className={`rounded-xl border-2 px-4 py-2 text-xs font-extrabold transition ${
                       selected
-                        ? 'border-indigo-500 bg-indigo-600 text-white'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                        ? 'border-indigo-500 bg-indigo-600 text-white dark:border-indigo-400/60 dark:bg-indigo-500/25 dark:text-indigo-100'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-slate-800'
                     }`}
                   >
                     {lvl}
@@ -316,7 +316,7 @@ export function VocabQuizConfigurator({
 
         {/* Sub-panel C: Learned & Mistake review */}
         {sourceMode === 'learned_and_mistakes' && (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-xs leading-relaxed text-amber-900">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-xs leading-relaxed text-amber-900 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200">
             {isAuthenticated ? (
               <p>
                 Hệ thống sẽ tự động ưu tiên lọc các từ có số lần quên cao trong{' '}
@@ -364,21 +364,21 @@ export function VocabQuizConfigurator({
                 onClick={() => setQuestionMode(opt.id)}
                 className={`w-full rounded-2xl border-2 px-4 py-3 text-left transition ${
                   questionMode === opt.id
-                    ? 'border-indigo-500 bg-indigo-50/70'
-                    : 'border-slate-200/80 bg-white hover:bg-slate-50'
+                    ? 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400/50 dark:bg-indigo-500/20'
+                    : 'border-slate-200/80 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-white/20 dark:hover:bg-slate-800'
                 }`}
               >
-                <p className="text-xs font-extrabold text-slate-900">
+                <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                   {opt.title}
                 </p>
-                <p className="mt-0.5 text-[11px] text-slate-500">{opt.hint}</p>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{opt.hint}</p>
               </button>
             ))}
           </div>
         </div>
 
         <div className="space-y-3">
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             3. Số lượng câu hỏi
           </label>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -391,14 +391,14 @@ export function VocabQuizConfigurator({
                   onClick={() => setQuestionCount(count)}
                   className={`rounded-2xl border-2 p-3.5 text-center transition ${
                     selected
-                      ? 'border-emerald-500 bg-emerald-50/70'
-                      : 'border-slate-200/80 bg-white hover:bg-slate-50'
+                      ? 'border-emerald-500 bg-emerald-50/70 dark:border-emerald-400/50 dark:bg-emerald-500/20'
+                      : 'border-slate-200/80 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-white/20 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <p className="text-xl font-extrabold text-slate-900">
+                  <p className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
                     {count}
                   </p>
-                  <p className="text-xs font-semibold text-slate-500">câu</p>
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">câu</p>
                 </button>
               );
             })}
@@ -407,13 +407,13 @@ export function VocabQuizConfigurator({
       </div>
 
       {errorMessage && (
-        <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+        <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-6 dark:border-white/10">
         <p className="text-xs text-slate-500">
           Các từ làm sai sẽ tự động được đánh dấu ôn lại trong{' '}
           <strong>SM-2 Flashcards</strong> &amp; <strong>Ôn lỗi sai</strong>.

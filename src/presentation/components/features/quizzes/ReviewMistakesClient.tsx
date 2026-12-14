@@ -242,14 +242,14 @@ export function ReviewMistakesClient({
       {/* Header */}
       <Card className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">
+          <div className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 dark:border dark:border-rose-400/40 dark:bg-rose-500/20 dark:text-rose-200">
             <RotateCcw className="h-3.5 w-3.5" />
             Smart Mistake Review &amp; SM-2 Sync
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
             Ôn Tập Lỗi Sai &amp; Từ Vựng Hay Quên
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             Tổng hợp các từ vựng làm sai trong bài Test (đã đồng bộ SM-2) và lịch sử câu sai để ôn luyện trúng điểm yếu.
           </p>
         </div>
@@ -275,7 +275,7 @@ export function ReviewMistakesClient({
           </Button>
           <Button
             variant="outline"
-            className="border-emerald-200 bg-emerald-50 font-bold text-emerald-700 hover:bg-emerald-100"
+            className="border-emerald-200 bg-emerald-50 font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30"
             asChild
           >
             <Link href="/decks/demo-deck-mistakes/study">
@@ -287,20 +287,20 @@ export function ReviewMistakesClient({
       </Card>
 
       {testError && (
-        <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+        <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{testError}</span>
         </div>
       )}
 
       {!isAuthenticated && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-xs font-medium text-indigo-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-xs font-medium text-indigo-900 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200">
           <span>
             Bạn đang xem lỗi sai lưu tạm trên trình duyệt. Đăng nhập để đồng bộ lịch sử làm bài và lịch ôn tập SM-2 trên Supabase.
           </span>
           <Link
             href="/login?next=/review-mistakes"
-            className="font-bold text-indigo-700 underline underline-offset-2"
+            className="font-bold text-indigo-700 underline underline-offset-2 dark:text-indigo-300"
           >
             Đăng nhập ngay →
           </Link>
@@ -312,8 +312,8 @@ export function ReviewMistakesClient({
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-rose-600" />
-              <h2 className="text-lg font-extrabold text-slate-900">
+              <BookOpen className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                 Từ vựng cần ôn tập lại (SM-2) ({weakCards.length})
               </h2>
             </div>
@@ -323,16 +323,16 @@ export function ReviewMistakesClient({
             {weakCards.map((card) => (
               <Card
                 key={card.cardId}
-                className="flex flex-col justify-between gap-3 border-rose-200/80 bg-rose-50/20 p-5"
+                className="flex flex-col justify-between gap-3 border-rose-200/80 bg-rose-50/20 p-5 dark:border-rose-400/35 dark:bg-slate-800/75"
               >
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-extrabold text-slate-900">
+                      <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                         {card.frontText}
                       </h3>
                       {card.ipa && (
-                        <span className="font-mono text-xs font-semibold text-indigo-600">
+                        <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-300">
                           {card.ipa}
                         </span>
                       )}
@@ -347,18 +347,18 @@ export function ReviewMistakesClient({
                       type="button"
                       onClick={() => speak(card.frontText)}
                       title="Nghe phát âm"
-                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
+                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-900/75 dark:text-slate-200 dark:hover:bg-slate-800"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
-                  <p className="text-sm font-semibold text-emerald-700">
+                  <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                     {card.backText}
                   </p>
 
                   {card.exampleSentence && (
-                    <p className="rounded-xl bg-white px-3 py-2 text-xs text-slate-600">
+                    <p className="rounded-xl bg-white px-3 py-2 text-xs text-slate-600 dark:border dark:border-white/10 dark:bg-slate-900/75 dark:text-slate-300">
                       &ldquo;{card.exampleSentence}&rdquo;
                       {card.exampleTranslation
                         ? ` (${card.exampleTranslation})`
@@ -367,19 +367,19 @@ export function ReviewMistakesClient({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rose-100 pt-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rose-100 pt-3 text-xs dark:border-white/10">
                   <div className="flex items-center gap-2">
-                    <Badge className="bg-rose-100 text-rose-700 hover:bg-rose-100">
+                    <Badge className="bg-rose-100 text-rose-700 hover:bg-rose-100 dark:border dark:border-rose-400/40 dark:bg-rose-500/20 dark:text-rose-200">
                       Sai / Quên {Math.max(1, card.lapseCount)} lần
                     </Badge>
-                    <span className="line-clamp-1 max-w-[160px] text-[11px] font-medium text-slate-500">
+                    <span className="line-clamp-1 max-w-[160px] text-[11px] font-medium text-slate-500 dark:text-slate-400">
                       {card.deckTitle}
                     </span>
                   </div>
 
                   <Link
                     href={`/flashcards/${card.deckId}/study`}
-                    className="font-bold text-indigo-600 hover:text-indigo-700"
+                    className="font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-300 dark:hover:text-indigo-200"
                   >
                     Ôn SRS bộ này →
                   </Link>
@@ -393,20 +393,20 @@ export function ReviewMistakesClient({
       {/* 2. Database Quiz Attempts Wrong Answers */}
       {groups.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-lg font-extrabold text-slate-900">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
             Lịch sử câu làm sai trong bài Test ({groups.length} lượt thi)
           </h2>
 
           <div className="space-y-4">
             {groups.map((attempt) => (
               <Card key={attempt.attemptId} className="space-y-4 p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs font-semibold text-slate-500">
-                  <span className="text-sm font-bold text-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs font-semibold text-slate-500 dark:border-white/10 dark:text-slate-400">
+                  <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                     {attempt.quizTitle}
                   </span>
                   <div className="flex items-center gap-3">
                     <span>Điểm: {attempt.scorePercent}%</span>
-                    <Badge className="bg-rose-50 text-rose-700 hover:bg-rose-50">
+                    <Badge className="bg-rose-50 text-rose-700 hover:bg-rose-50 dark:border dark:border-rose-400/40 dark:bg-rose-500/20 dark:text-rose-200">
                       {attempt.wrongCount} câu sai
                     </Badge>
                     <span>
@@ -428,26 +428,26 @@ export function ReviewMistakesClient({
                         key={mistake.questionId}
                         className={`space-y-2.5 rounded-2xl border p-4 text-sm ${
                           mistake.reviewed
-                            ? 'border-emerald-200 bg-emerald-50/30'
-                            : 'border-rose-100 bg-rose-50/40'
+                            ? 'border-emerald-200 bg-emerald-50/30 dark:border-emerald-400/35 dark:bg-emerald-500/10'
+                            : 'border-rose-100 bg-rose-50/40 dark:border-rose-400/35 dark:bg-rose-500/10'
                         }`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="space-y-1">
                             {mistake.sourceCard && (
                               <div className="flex flex-wrap items-center gap-2">
-                                <Badge className="bg-indigo-100 text-indigo-800 hover:bg-indigo-100">
+                                <Badge className="bg-indigo-100 text-indigo-800 hover:bg-indigo-100 dark:border dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200">
                                   Từ gốc: {mistake.sourceCard.frontText}
                                   {mistake.sourceCard.ipa
                                     ? ` ${mistake.sourceCard.ipa}`
                                     : ''}
                                 </Badge>
-                                <span className="text-xs font-semibold text-emerald-700">
+                                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                                   → {mistake.sourceCard.backText}
                                 </span>
                               </div>
                             )}
-                            <p className="font-bold text-slate-900">
+                            <p className="font-bold text-slate-900 dark:text-slate-100">
                               {mistake.prompt}
                             </p>
                           </div>
@@ -497,7 +497,7 @@ export function ReviewMistakesClient({
                         </div>
 
                         {mistake.explanation && (
-                          <p className="rounded-xl bg-white/80 px-3 py-2 text-xs leading-relaxed text-slate-700">
+                          <p className="rounded-xl bg-white/80 px-3 py-2 text-xs leading-relaxed text-slate-700 dark:border dark:border-white/10 dark:bg-slate-900/75 dark:text-slate-200">
                             {mistake.explanation}
                           </p>
                         )}
@@ -514,7 +514,7 @@ export function ReviewMistakesClient({
       {/* 3. LocalStorage Quiz Mistakes (Guest / Non-DB Fallback) */}
       {localAttempts.some((a) => a.wrongReviews.length > 0) && (
         <section className="space-y-4">
-          <h2 className="text-lg font-extrabold text-slate-900">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
             Lỗi sai đã lưu trên trình duyệt này
           </h2>
           <div className="space-y-4">
@@ -522,8 +522,8 @@ export function ReviewMistakesClient({
               .filter((a) => a.wrongReviews.length > 0)
               .map((att) => (
                 <Card key={att.attemptId} className="space-y-3 p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500">
-                    <span className="text-sm font-bold text-slate-900">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       {att.quizTitle}
                     </span>
                     <span>
@@ -534,19 +534,19 @@ export function ReviewMistakesClient({
                   {att.wrongReviews.map((rev) => (
                     <div
                       key={rev.questionId}
-                      className="space-y-1.5 rounded-2xl border border-rose-100 bg-rose-50/40 p-4 text-xs"
+                      className="space-y-1.5 rounded-2xl border border-rose-100 bg-rose-50/40 p-4 text-xs dark:border-rose-400/35 dark:bg-rose-500/10"
                     >
-                      <p className="text-sm font-bold text-slate-900">
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         {rev.prompt}
                       </p>
-                      <p className="text-rose-700">
+                      <p className="text-rose-700 dark:text-rose-300">
                         Bạn chọn: <strong>{rev.userAnswerText}</strong> · Đáp án đúng:{' '}
-                        <strong className="text-emerald-700">
+                        <strong className="text-emerald-700 dark:text-emerald-300">
                           {rev.correctAnswerText}
                         </strong>
                       </p>
                       {rev.explanation && (
-                        <p className="text-slate-700">{rev.explanation}</p>
+                        <p className="text-slate-700 dark:text-slate-300">{rev.explanation}</p>
                       )}
                     </div>
                   ))}
@@ -562,10 +562,10 @@ export function ReviewMistakesClient({
         localAttempts.every((a) => a.wrongReviews.length === 0) && (
           <Card className="border-dashed p-10 text-center">
             <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-emerald-500" />
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
               Chưa có lỗi sai nào cần ôn tập!
             </h2>
-            <p className="mt-1.5 text-sm text-slate-500">
+            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
               Hãy làm một bài Test từ Kho Từ Vựng để hệ thống tự động theo dõi tiến độ SM-2 của bạn.
             </p>
             <div className="mt-5 flex justify-center gap-3">

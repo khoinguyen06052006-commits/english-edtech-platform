@@ -115,14 +115,14 @@ export function DeckDetailClient({
             </Link>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50">
+              <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50 dark:border dark:border-indigo-400/30 dark:bg-indigo-500/20 dark:text-indigo-200">
                 {deck.cefrLevel}
               </Badge>
               <Badge variant="secondary">{deck.topic}</Badge>
               {deck.examTag && (
                 <Badge
                   variant="outline"
-                  className="border-amber-200 bg-amber-50 text-amber-800"
+                  className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200"
                 >
                   {deck.examTag}
                 </Badge>
@@ -188,7 +188,7 @@ export function DeckDetailClient({
 
       {/* Add Card Form (for Owner/Admin) */}
       {bulkSuccessMsg && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200">
           {bulkSuccessMsg}
         </div>
       )}
@@ -201,12 +201,12 @@ export function DeckDetailClient({
           onCardAdded={handleCardAdded}
         />
       ) : (
-        <Card className="flex flex-wrap items-center justify-between gap-4 border-indigo-100 bg-indigo-50/50 p-5">
+        <Card className="flex flex-wrap items-center justify-between gap-4 border-indigo-100 bg-indigo-50/50 p-5 dark:border-indigo-400/30 dark:bg-indigo-500/15">
           <div>
-            <p className="text-sm font-bold text-slate-900">
+            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
               Bộ thẻ công khai của hệ thống
             </p>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Bạn có thể học ngay hoặc tạo bộ thẻ cá nhân riêng để tự thêm từ vựng mới bằng AI.
             </p>
           </div>
@@ -273,12 +273,12 @@ export function DeckDetailClient({
                   </p>
 
                   {card.exampleSentence && (
-                    <div className="rounded-xl bg-[#FAF9F7] px-3.5 py-2.5 text-xs">
-                      <p className="font-semibold text-slate-800">
+                    <div className="rounded-xl bg-[#FAF9F7] px-3.5 py-2.5 text-xs dark:border dark:border-white/10 dark:bg-slate-800/75">
+                      <p className="font-semibold text-slate-800 dark:text-slate-200">
                         &ldquo;{card.exampleSentence}&rdquo;
                       </p>
                       {card.exampleTranslation && (
-                        <p className="mt-0.5 text-slate-600">
+                        <p className="mt-0.5 text-slate-600 dark:text-slate-300">
                           {card.exampleTranslation}
                         </p>
                       )}
@@ -322,7 +322,7 @@ export function DeckDetailClient({
                       disabled={deletingId === card.id}
                       onClick={() => void handleDeleteCard(card.id)}
                       title="Xóa thẻ"
-                      className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                      className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-500/20 dark:hover:text-rose-200"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

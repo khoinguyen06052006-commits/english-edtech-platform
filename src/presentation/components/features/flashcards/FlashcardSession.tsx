@@ -76,7 +76,7 @@ const RATING_BUTTONS: Array<{
     shortcut: '1',
     label: 'Quên',
     className:
-      'border-rose-200 border-b-4 border-b-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100',
+      'border-rose-200 border-b-4 border-b-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-400/45 dark:border-b-rose-500/60 dark:bg-rose-500/20 dark:text-rose-200 dark:hover:bg-rose-500/30',
   },
   {
     rating: 'hard',
@@ -84,7 +84,7 @@ const RATING_BUTTONS: Array<{
     shortcut: '2',
     label: 'Khó',
     className:
-      'border-amber-200 border-b-4 border-b-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100',
+      'border-amber-200 border-b-4 border-b-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-400/45 dark:border-b-amber-500/60 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30',
   },
   {
     rating: 'good',
@@ -92,7 +92,7 @@ const RATING_BUTTONS: Array<{
     shortcut: '3',
     label: 'Tốt',
     className:
-      'border-emerald-200 border-b-4 border-b-emerald-400 bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
+      'border-emerald-200 border-b-4 border-b-emerald-400 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-400/45 dark:border-b-emerald-500/60 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30',
   },
   {
     rating: 'easy',
@@ -100,7 +100,7 @@ const RATING_BUTTONS: Array<{
     shortcut: '4',
     label: 'Dễ',
     className:
-      'border-sky-200 border-b-4 border-b-sky-300 bg-sky-50 text-sky-700 hover:bg-sky-100',
+      'border-sky-200 border-b-4 border-b-sky-300 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-400/45 dark:border-b-sky-500/60 dark:bg-sky-500/20 dark:text-sky-200 dark:hover:bg-sky-500/30',
   },
 ];
 
@@ -495,10 +495,10 @@ export function FlashcardSession({
     return (
       <Card className="mx-auto max-w-xl p-8 text-center">
         <Sparkles className="mx-auto mb-3 h-12 w-12 text-amber-500" />
-        <h2 className="text-xl font-bold text-slate-900">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
           Chưa có thẻ nào trong bộ này
         </h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           {deckId === 'demo-deck-mistakes' ? (
             <>
               Hãy làm thử một bài Test và bấm{' '}
@@ -532,29 +532,29 @@ export function FlashcardSession({
       reviewedCount > 0 ? Math.round((recalledCount / reviewedCount) * 100) : 100;
 
     return (
-      <Card className="mx-auto max-w-xl border-emerald-200 p-8 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
+      <Card className="mx-auto max-w-xl border-emerald-200 p-8 text-center dark:border-emerald-400/35">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:border dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-300">
           <CheckCircle2 className="h-9 w-9" />
         </div>
-        <h2 className="text-2xl font-extrabold text-slate-900">
+        <h2 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
           Hoàn thành phiên học!
         </h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           Bạn đã ôn xong <strong>{queue.length} thẻ</strong> trong bộ{' '}
           <strong>{deckTitle}</strong>
           {allItems.length > 0 ? ` (tổng bộ thẻ: ${allItems.length} từ)` : ''}. Lịch SM-2 đã được cập nhật.
         </p>
 
         <div className="mt-6 grid grid-cols-2 gap-3 text-left">
-          <div className="rounded-2xl bg-slate-50 p-4">
-            <p className="text-xs font-medium text-slate-500">Số thẻ đã ôn</p>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">
+          <div className="rounded-2xl bg-slate-50 p-4 dark:border dark:border-white/10 dark:bg-slate-800/75">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Số thẻ đã ôn</p>
+            <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">
               {reviewedCount}
             </p>
           </div>
-          <div className="rounded-2xl bg-emerald-50 p-4">
-            <p className="text-xs font-medium text-emerald-700">Tỉ lệ ghi nhớ</p>
-            <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+          <div className="rounded-2xl bg-emerald-50 p-4 dark:border dark:border-emerald-400/35 dark:bg-emerald-500/15">
+            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Tỉ lệ ghi nhớ</p>
+            <p className="mt-1 text-2xl font-extrabold text-emerald-700 dark:text-emerald-200">
               {accuracy}%
             </p>
           </div>
@@ -592,7 +592,7 @@ export function FlashcardSession({
               type="button"
               variant="outline"
               onClick={() => handleScopeChange('all')}
-              className="border-indigo-200 bg-indigo-50 font-bold text-indigo-700 hover:bg-indigo-100"
+              className="border-indigo-200 bg-indigo-50 font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200 dark:hover:bg-indigo-500/30"
             >
               <Layers className="h-4 w-4" />
               Học trọn bộ ({allItems.length} thẻ)
@@ -652,22 +652,22 @@ export function FlashcardSession({
                 ? '/flashcards'
                 : `/flashcards/${deckId}`
             }
-            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200/60 hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/75 dark:hover:text-slate-100"
           >
             <ArrowLeft className="h-4 w-4" />
             {deckId === 'demo-deck-mistakes' ? 'Kho Flashcard' : 'Bộ thẻ'}
           </Link>
 
           <div className="text-center">
-            <p className="text-sm font-bold text-slate-900">{deckTitle}</p>
-            <p className="text-[11px] font-medium text-slate-500">
+            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{deckTitle}</p>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Thẻ {currentIndex + 1} / {queue.length} · EF:{' '}
               {(progress?.easeFactor ?? 2.5).toFixed(2)}
               {isDemoMode ? ' · Demo' : ''}
             </p>
           </div>
 
-          <Badge variant="outline" className="bg-indigo-50 text-indigo-700">
+          <Badge variant="outline" className="bg-indigo-50 text-indigo-700 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200">
             {progressPercent}%
           </Badge>
         </div>
@@ -675,7 +675,7 @@ export function FlashcardSession({
         <Progress value={progressPercent} className="h-2.5" />
 
         {autoAllBanner && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs font-medium text-emerald-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200">
             <span>
               Tất cả thẻ trong bộ này đã ôn đúng hạn hôm nay — đang mở chế độ{' '}
               <strong>Học trọn bộ ({allItems.length} thẻ)</strong> để bạn ôn tập thêm bất cứ lúc nào.
@@ -686,18 +686,18 @@ export function FlashcardSession({
         {allItems.length > dueItems.length &&
           dueItems.length > 0 &&
           deckId !== 'demo-deck-mistakes' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs">
-              <span className="font-semibold text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs backdrop-blur-md dark:border-white/10 dark:bg-slate-900/80">
+              <span className="font-semibold text-slate-500 dark:text-slate-400">
                 Phạm vi phiên học:
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleScopeChange('due')}
-                  className={`rounded-xl px-3 py-1.5 font-bold transition ${
+                  className={`rounded-xl border px-3 py-1.5 font-bold transition ${
                     queueScope === 'due'
-                      ? 'bg-emerald-500 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'border-emerald-500 bg-emerald-500 text-white shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                      : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
                   Cần ôn &amp; Mới ({dueItems.length})
@@ -705,10 +705,10 @@ export function FlashcardSession({
                 <button
                   type="button"
                   onClick={() => handleScopeChange('all')}
-                  className={`rounded-xl px-3 py-1.5 font-bold transition ${
+                  className={`rounded-xl border px-3 py-1.5 font-bold transition ${
                     queueScope === 'all'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                      : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
                   Trọn bộ ({allItems.length} thẻ)
@@ -737,13 +737,13 @@ export function FlashcardSession({
           </TabsList>
         </Tabs>
 
-        <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500">
+        <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
           {studyMode === 'flip' && (
-            <span className="rounded-lg bg-slate-100 px-2 py-1">
+            <span className="rounded-lg bg-slate-100 px-2 py-1 dark:border dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-300">
               <kbd className="font-mono font-bold">Space</kbd> Lật thẻ
             </span>
           )}
-          <span className="rounded-lg bg-slate-100 px-2 py-1">
+          <span className="rounded-lg bg-slate-100 px-2 py-1 dark:border dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-300">
             <kbd className="font-mono font-bold">
               {studyMode === 'dictation' ? 'Alt+R' : 'R'}
             </kbd>{' '}
@@ -773,7 +773,7 @@ export function FlashcardSession({
               <div className="flex items-center justify-between gap-3">
                 <Badge
                   variant="outline"
-                  className="bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700"
+                  className="bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700 dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-200"
                 >
                   {card.partOfSpeech
                     ? formatPartOfSpeechLabel(card.partOfSpeech)
@@ -790,13 +790,13 @@ export function FlashcardSession({
                   }}
                   className={
                     isSpeaking
-                      ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                      ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
                       : ''
                   }
                 >
                   <Volume2
                     className={`h-4 w-4 ${
-                      isSpeaking ? 'animate-pulse text-indigo-600' : ''
+                      isSpeaking ? 'animate-pulse text-indigo-600 dark:text-indigo-300' : ''
                     }`}
                   />
                   {isSpeaking ? 'Đang phát âm...' : 'Phát âm (R)'}
@@ -807,7 +807,7 @@ export function FlashcardSession({
                 <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
                   Mặt trước · Từ vựng
                 </p>
-                <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
+                <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-slate-100">
                   {card.frontText}
                 </h2>
               </div>
@@ -820,19 +820,19 @@ export function FlashcardSession({
 
             {/* BACK FACE */}
             <Card
-              className={`backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between overflow-y-auto border-2 border-emerald-200 p-7 shadow-md sm:p-9 ${
+              className={`backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between overflow-y-auto border-2 border-emerald-200 p-7 shadow-md sm:p-9 dark:border-emerald-400/35 ${
                 !isFlipped ? 'pointer-events-none' : ''
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
+                  <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:border dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200">
                     Đáp án &amp; Ngữ cảnh
                   </Badge>
                   {card.ipa && (
                     <Badge
                       variant="outline"
-                      className="border-indigo-200 bg-indigo-50 font-mono text-indigo-700"
+                      className="border-indigo-200 bg-indigo-50 font-mono text-indigo-700 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
                     >
                       {card.ipa}
                     </Badge>
@@ -861,15 +861,15 @@ export function FlashcardSession({
                       ? `(${formatPartOfSpeechLabel(card.partOfSpeech)})`
                       : ''}
                   </p>
-                  <p className="mt-1 text-2xl font-extrabold text-emerald-700 sm:text-3xl">
+                  <p className="mt-1 text-2xl font-extrabold text-emerald-700 sm:text-3xl dark:text-emerald-300">
                     {card.backText}
                   </p>
                 </div>
 
                 {card.exampleSentence && (
-                  <div className="rounded-2xl border border-slate-200/80 bg-[#FAF9F7] p-4">
+                  <div className="rounded-2xl border border-slate-200/80 bg-[#FAF9F7] p-4 dark:border-white/10 dark:bg-slate-800/75">
                     <div className="flex items-start justify-between gap-3">
-                      <p className="text-sm font-semibold leading-relaxed text-slate-800">
+                      <p className="text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-100">
                         &ldquo;{card.exampleSentence}&rdquo;
                       </p>
                       <Button
@@ -888,7 +888,7 @@ export function FlashcardSession({
                       </Button>
                     </div>
                     {card.exampleTranslation && (
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                         {card.exampleTranslation}
                       </p>
                     )}
@@ -897,14 +897,14 @@ export function FlashcardSession({
 
                 {card.synonyms.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-slate-500">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                       Từ đồng nghĩa:
                     </span>
                     {card.synonyms.map((syn) => (
                       <Badge
                         key={syn}
                         variant="secondary"
-                        className="bg-slate-100 text-slate-700"
+                        className="bg-slate-100 text-slate-700 dark:border dark:border-white/10 dark:bg-slate-800 dark:text-slate-200"
                       >
                         {syn}
                       </Badge>
@@ -926,7 +926,7 @@ export function FlashcardSession({
       {studyMode === 'dictation' && (
         <Card className="space-y-6 p-7 shadow-md sm:p-9">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50">
+            <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50 dark:border dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200">
               <Ear className="mr-1.5 h-3.5 w-3.5" />
               Nghe &amp; Gõ lại chính xác
             </Badge>
@@ -947,7 +947,7 @@ export function FlashcardSession({
                 onClick={() => handlePronounce(card.frontText)}
                 className={
                   isSpeaking
-                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
                     : ''
                 }
               >
@@ -959,11 +959,11 @@ export function FlashcardSession({
 
           {!dictationSolved ? (
             <form onSubmit={handleCheckDictation} className="space-y-5">
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-[#FAF9F7] p-5 text-center">
-                <p className="text-sm font-semibold text-slate-700">
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-[#FAF9F7] p-5 text-center dark:border-white/15 dark:bg-slate-800/75">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                   Mặt chữ đã được ẩn. Hãy lắng nghe và gõ chính xác từ tiếng Anh:
                 </p>
-                <p className="mt-1.5 text-xs text-slate-500">
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                   Gồm {card.frontText.trim().length} ký tự
                   {card.partOfSpeech
                     ? ` · Từ loại: ${formatPartOfSpeechLabel(card.partOfSpeech)}`
@@ -976,7 +976,7 @@ export function FlashcardSession({
                     onClick={() =>
                       setShowDictationMeaningHint((prev) => !prev)
                     }
-                    className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-300 dark:hover:text-indigo-200"
                   >
                     <HelpCircle className="h-3.5 w-3.5" />
                     {showDictationMeaningHint
@@ -984,7 +984,7 @@ export function FlashcardSession({
                       : 'Xem gợi ý nghĩa tiếng Việt'}
                   </button>
                   {showDictationMeaningHint && (
-                    <p className="mt-2 text-sm font-semibold text-emerald-700">
+                    <p className="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                       Nghĩa: {card.backText}
                     </p>
                   )}
@@ -1010,8 +1010,8 @@ export function FlashcardSession({
               </div>
 
               {dictationDiff && (
-                <div className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50/70 p-4">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
+                <div className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50/70 p-4 dark:border-rose-400/40 dark:bg-rose-500/15">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-rose-700 dark:text-rose-200">
                     <XCircle className="h-4 w-4" />
                     Chưa chính xác! Hãy sửa các ký tự được bôi đỏ trước khi qua thẻ tiếp theo:
                   </p>
@@ -1021,8 +1021,8 @@ export function FlashcardSession({
                         key={idx}
                         className={`inline-flex min-w-[1.5rem] items-center justify-center rounded-md px-1.5 py-0.5 ${
                           item.status === 'correct'
-                            ? 'bg-emerald-100/80 font-semibold text-emerald-800'
-                            : 'bg-rose-200/80 font-extrabold text-rose-700 underline decoration-rose-500 decoration-2'
+                            ? 'bg-emerald-100/80 font-semibold text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200'
+                            : 'bg-rose-200/80 font-extrabold text-rose-700 underline decoration-rose-500 decoration-2 dark:bg-rose-500/30 dark:text-rose-200'
                         }`}
                       >
                         {item.char === ' ' ? '␣' : item.char}
@@ -1034,28 +1034,28 @@ export function FlashcardSession({
             </form>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-                <div className="flex items-center gap-2 text-sm font-bold text-emerald-800">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+              <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-400/40 dark:bg-emerald-500/15">
+                <div className="flex items-center gap-2 text-sm font-bold text-emerald-800 dark:text-emerald-200">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                   Chính xác: <span className="font-mono">{card.frontText}</span>
                 </div>
                 {card.ipa && (
-                  <span className="font-mono text-xs font-semibold text-indigo-700">
+                  <span className="font-mono text-xs font-semibold text-indigo-700 dark:text-indigo-300">
                     {card.ipa}
                   </span>
                 )}
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-[#FAF9F7] p-4">
-                <p className="text-lg font-bold text-emerald-700">
+              <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-[#FAF9F7] p-4 dark:border-white/10 dark:bg-slate-800/75">
+                <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
                   {card.backText}
                 </p>
                 {card.exampleSentence && (
-                  <div className="flex items-start justify-between gap-2 text-sm text-slate-700">
+                  <div className="flex items-start justify-between gap-2 text-sm text-slate-700 dark:text-slate-200">
                     <div>
                       <p className="font-semibold">&ldquo;{card.exampleSentence}&rdquo;</p>
                       {card.exampleTranslation && (
-                        <p className="mt-0.5 text-xs text-slate-500">
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                           {card.exampleTranslation}
                         </p>
                       )}
@@ -1074,7 +1074,7 @@ export function FlashcardSession({
                 )}
                 {card.synonyms.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-xs font-bold text-slate-500">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                       Đồng nghĩa:
                     </span>
                     {card.synonyms.map((syn) => (
@@ -1095,7 +1095,7 @@ export function FlashcardSession({
         <Card className="space-y-6 p-7 shadow-md sm:p-9">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Badge className="bg-amber-50 text-amber-800 hover:bg-amber-50">
+              <Badge className="bg-amber-50 text-amber-800 hover:bg-amber-50 dark:border dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200">
                 Chọn nghĩa đúng
               </Badge>
               {card.partOfSpeech && (
@@ -1116,11 +1116,11 @@ export function FlashcardSession({
           </div>
 
           <div className="text-center">
-            <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
+            <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl dark:text-slate-100">
               {card.frontText}
             </h2>
             {card.ipa && (
-              <p className="mt-2 font-mono text-sm text-indigo-600">
+              <p className="mt-2 font-mono text-sm text-indigo-600 dark:text-indigo-300">
                 {card.ipa}
               </p>
             )}
@@ -1133,15 +1133,17 @@ export function FlashcardSession({
               const revealed = selectedQuizOption !== null;
 
               let stateClass =
-                'border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40';
+                'border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-200 dark:hover:border-indigo-400/50 dark:hover:bg-slate-800';
               if (revealed) {
                 if (isCorrect) {
                   stateClass =
-                    'border-emerald-400 bg-emerald-50 text-emerald-900';
+                    'border-emerald-400 bg-emerald-50 text-emerald-900 dark:border-emerald-400/60 dark:bg-emerald-500/20 dark:text-emerald-100';
                 } else if (isSelected) {
-                  stateClass = 'border-rose-400 bg-rose-50 text-rose-900';
+                  stateClass =
+                    'border-rose-400 bg-rose-50 text-rose-900 dark:border-rose-400/60 dark:bg-rose-500/20 dark:text-rose-100';
                 } else {
-                  stateClass = 'border-slate-100 bg-slate-50 text-slate-400';
+                  stateClass =
+                    'border-slate-100 bg-slate-50 text-slate-400 dark:border-white/10 dark:bg-slate-900/40 dark:text-slate-500';
                 }
               }
 
@@ -1153,7 +1155,7 @@ export function FlashcardSession({
                   onClick={() => setSelectedQuizOption(option)}
                   className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-left text-sm font-semibold transition ${stateClass}`}
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-700">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-700 dark:border dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-300">
                     {String.fromCharCode(65 + idx)}
                   </span>
                   <span>{option}</span>
@@ -1163,9 +1165,9 @@ export function FlashcardSession({
           </div>
 
           {selectedQuizOption !== null && card.exampleSentence && (
-            <div className="rounded-2xl border border-slate-200/80 bg-[#FAF9F7] p-4 text-sm">
+            <div className="rounded-2xl border border-slate-200/80 bg-[#FAF9F7] p-4 text-sm dark:border-white/10 dark:bg-slate-800/75">
               <div className="flex items-start justify-between gap-2">
-                <p className="font-semibold text-slate-800">
+                <p className="font-semibold text-slate-800 dark:text-slate-100">
                   &ldquo;{card.exampleSentence}&rdquo;
                 </p>
                 <Button
@@ -1192,7 +1194,7 @@ export function FlashcardSession({
       )}
 
       {notice && (
-        <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-center text-xs font-semibold text-rose-700">
+        <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-center text-xs font-semibold text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
           {notice}
         </p>
       )}
@@ -1215,7 +1217,7 @@ export function FlashcardSession({
               className={`rounded-2xl border px-3 py-3.5 text-center transition active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed ${btn.className}`}
             >
               <div className="flex items-center justify-center gap-1.5">
-                <span className="rounded bg-white/75 px-1.5 py-0.5 font-mono text-[10px] font-bold">
+                <span className="rounded bg-white/75 px-1.5 py-0.5 font-mono text-[10px] font-bold dark:bg-slate-900/60 dark:text-slate-200">
                   {btn.shortcut}
                 </span>
                 <span className="text-sm font-extrabold">{btn.label}</span>

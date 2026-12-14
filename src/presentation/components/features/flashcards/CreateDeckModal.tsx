@@ -136,8 +136,8 @@ export function CreateDeckModal({ onCreated }: CreateDeckModalProps) {
                   onClick={() => setCategory(cat)}
                   className={`rounded-xl border-2 px-3 py-2 text-xs font-bold transition ${
                     category === cat
-                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-slate-800'
                   }`}
                 >
                   {cat}
@@ -158,8 +158,8 @@ export function CreateDeckModal({ onCreated }: CreateDeckModalProps) {
                   onClick={() => setCefrLevel(lvl)}
                   className={`rounded-xl border-2 py-2 font-mono text-xs font-extrabold transition ${
                     cefrLevel === lvl
-                      ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-slate-800'
                   }`}
                 >
                   {lvl}
@@ -178,8 +178,8 @@ export function CreateDeckModal({ onCreated }: CreateDeckModalProps) {
                 onClick={() => setIsPublic(false)}
                 className={`flex items-center gap-2.5 rounded-2xl border-2 p-3 text-left transition ${
                   !isPublic
-                    ? 'border-indigo-500 bg-indigo-50/70 text-indigo-900'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'border-indigo-500 bg-indigo-50/70 text-indigo-900 dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-slate-800'
                 }`}
               >
                 <Lock className="h-4 w-4 shrink-0" />
@@ -194,8 +194,8 @@ export function CreateDeckModal({ onCreated }: CreateDeckModalProps) {
                 onClick={() => setIsPublic(true)}
                 className={`flex items-center gap-2.5 rounded-2xl border-2 p-3 text-left transition ${
                   isPublic
-                    ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-slate-800'
                 }`}
               >
                 <Globe className="h-4 w-4 shrink-0" />
@@ -208,13 +208,13 @@ export function CreateDeckModal({ onCreated }: CreateDeckModalProps) {
           </div>
 
           {errorMsg && (
-            <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+            <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-white/10">
             <Button
               type="button"
               variant="outline"
