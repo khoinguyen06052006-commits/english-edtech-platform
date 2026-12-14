@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -11,9 +11,11 @@ import {
   RotateCcw,
   Search,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { CEFRLevel } from '@/core/entities/flashcard.entity';
 import {
+  formatGrammarCategoryLabel,
   GRAMMAR_CATEGORIES,
   GRAMMAR_LEVEL_META,
   GrammarCategory,
@@ -72,6 +74,12 @@ export function saveLocalGrammarProgress(
   }
 }
 
+function shortenTopicTitle(title: string, maxLen = 26): string {
+  const trimmed = title.trim();
+  if (trimmed.length <= maxLen) return trimmed;
+  return `${trimmed.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
 interface GrammarCatalogClientProps {
   topics: GrammarTopic[];
   initialProgressBySlug: Record<string, UserGrammarProgress>;
@@ -111,19 +119,27 @@ export function GrammarCatalogClient({
     return combined;
   }, [initialProgressBySlug]);
 
+  const orderedTopics = useMemo(
+    () =>
+      [...topics].sort(
+        (a, b) => a.position - b.position || a.code.localeCompare(b.code)
+      ),
+    [topics]
+  );
+
   const levelStats = useMemo(() => {
     const stats: Record<
       string,
       { total: number; mastered: number; learning: number }
     > = {
-      ALL: { total: topics.length, mastered: 0, learning: 0 },
+      ALL: { total: orderedTopics.length, mastered: 0, learning: 0 },
     };
 
     for (const meta of GRAMMAR_LEVEL_META) {
       stats[meta.level] = { total: 0, mastered: 0, learning: 0 };
     }
 
-    for (const t of topics) {
+    for (const t of orderedTopics) {
       const st = mergedProgressBySlug[t.slug]?.status ?? 'not_started';
       stats[t.cefrLevel]!.total += 1;
       if (st === 'mastered') {
@@ -135,11 +151,46 @@ export function GrammarCatalogClient({
       }
     }
     return stats;
-  }, [topics, mergedProgressBySlug]);
+  }, [orderedTopics, mergedProgressBySlug]);
+
+  const categoryCountsInSelectedLevel = useMemo(() => {
+    const counts: Record<string, number> = { ALL: 0 };
+    for (const cat of GRAMMAR_CATEGORIES) {
+      counts[cat] = 0;
+    }
+    for (const t of orderedTopics) {
+      if (selectedLevel !== 'ALL' && t.cefrLevel !== selectedLevel) {
+        continue;
+      }
+      counts.ALL = (counts.ALL ?? 0) + 1;
+      counts[t.category] = (counts[t.category] ?? 0) + 1;
+    }
+    return counts;
+  }, [orderedTopics, selectedLevel]);
+
+  const firstCurriculumTopic = useMemo(
+    () =>
+      orderedTopics.find((t) => t.code === 'GR-A1-01') ??
+      orderedTopics[0] ??
+      null,
+    [orderedTopics]
+  );
+
+  const hasStartedCurriculum =
+    (levelStats.ALL?.mastered ?? 0) > 0 || (levelStats.ALL?.learning ?? 0) > 0;
+
+  const nextUnmasteredTopic = useMemo(
+    () =>
+      orderedTopics.find(
+        (t) =>
+          (mergedProgressBySlug[t.slug]?.status ?? 'not_started') !== 'mastered'
+      ) ?? null,
+    [orderedTopics, mergedProgressBySlug]
+  );
 
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return topics.filter((t) => {
+    return orderedTopics.filter((t) => {
       if (selectedLevel !== 'ALL' && t.cefrLevel !== selectedLevel) {
         return false;
       }
@@ -157,7 +208,7 @@ export function GrammarCatalogClient({
       return true;
     });
   }, [
-    topics,
+    orderedTopics,
     selectedLevel,
     selectedCategory,
     selectedStatus,
@@ -180,10 +231,10 @@ export function GrammarCatalogClient({
   return (
     <div className="space-y-6">
       {/* Banner Header */}
-      <section className="rounded-3xl border border-violet-200/80 bg-gradient-to-br from-violet-50/80 via-white to-indigo-50/70 p-6 shadow-sm sm:p-8">
+      <section className="rounded-3xl border border-violet-200/80 bg-gradient-to-br from-violet-50/80 via-white to-indigo-50/70 p-6 shadow-sm sm:p-8 dark:border-violet-500/25 dark:from-violet-950/50 dark:via-slate-900/90 dark:to-indigo-950/50">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800 dark:bg-violet-950/70 dark:text-violet-200">
               <GraduationCap className="h-3.5 w-3.5" />
               Grammar Mastery Studio · 116 Chủ điểm A1 → C2
             </span>
@@ -192,14 +243,14 @@ export function GrammarCatalogClient({
             </h1>
             <p className="text-sm leading-relaxed text-slate-600">
               Học đúng bản chất qua <strong className="text-slate-900">Công thức cốt lõi</strong>, cảnh báo{' '}
-              <strong className="text-rose-700">Bẫy lỗi sai người Việt hay gặp</strong> và thực hành 5+ câu bài tập ngay sau mỗi bài để mở khóa huy hiệu Đã nắm vững.
+              <strong className="text-rose-700 dark:text-rose-400">Bẫy lỗi sai người Việt hay gặp</strong> và thực hành 5+ câu bài tập ngay sau mỗi bài để mở khóa huy hiệu Đã nắm vững.
             </p>
           </div>
 
-          <div className="min-w-[230px] rounded-2xl border border-violet-200/80 bg-white/95 p-4 shadow-sm">
+          <div className="min-w-[260px] shrink-0 rounded-2xl border border-violet-200/80 bg-white/95 p-4 shadow-sm lg:w-[320px] dark:border-violet-500/30 dark:bg-slate-900/85">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="text-slate-500">Tiến độ nắm vững</span>
-              <span className="text-violet-700">{overallPercent}%</span>
+              <span className="text-violet-700 dark:text-violet-300">{overallPercent}%</span>
             </div>
             <p className="mt-1 text-xl font-extrabold text-slate-900">
               {levelStats.ALL!.mastered}{' '}
@@ -213,6 +264,40 @@ export function GrammarCatalogClient({
                 style={{ width: `${overallPercent}%` }}
               />
             </div>
+
+            {!hasStartedCurriculum && firstCurriculumTopic ? (
+              <Link
+                href={`/grammar/${firstCurriculumTopic.slug}`}
+                className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl bg-violet-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-violet-700"
+              >
+                <span className="truncate">
+                  Bắt đầu bài đầu tiên ({firstCurriculumTopic.code})
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </Link>
+            ) : hasStartedCurriculum && nextUnmasteredTopic ? (
+              <Link
+                href={`/grammar/${nextUnmasteredTopic.slug}`}
+                title={`${nextUnmasteredTopic.code} — ${nextUnmasteredTopic.titleVi}`}
+                className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800 transition hover:border-violet-300 hover:bg-violet-100 dark:border-violet-500/40 dark:bg-violet-950/60 dark:text-violet-200 dark:hover:bg-violet-900/70"
+              >
+                <span className="truncate">
+                  Tiếp tục: {nextUnmasteredTopic.code} —{' '}
+                  {shortenTopicTitle(nextUnmasteredTopic.titleVi)}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </Link>
+            ) : hasStartedCurriculum && firstCurriculumTopic ? (
+              <Link
+                href={`/grammar/${firstCurriculumTopic.slug}`}
+                className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-200"
+              >
+                <span className="truncate">
+                  Đã vững 100%! Ôn lại từ {firstCurriculumTopic.code}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </Link>
+            ) : null}
           </div>
         </div>
       </section>
@@ -263,7 +348,7 @@ export function GrammarCatalogClient({
                 className={`flex flex-col justify-between rounded-2xl border p-3 text-left transition ${
                   active
                     ? 'border-violet-600 bg-violet-600 text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-800 hover:border-violet-300 hover:bg-violet-50/40'
+                    : 'border-slate-200 bg-white text-slate-800 hover:border-violet-300 hover:bg-violet-50/40 dark:hover:border-violet-500/40 dark:hover:bg-violet-950/30'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
@@ -302,37 +387,47 @@ export function GrammarCatalogClient({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 inline-flex items-center gap-1 text-xs font-bold text-slate-500">
               <Filter className="h-3.5 w-3.5" />
-              9 Nhóm kiến thức:
+              Nhóm kiến thức:
             </span>
             <button
               type="button"
               onClick={() => setSelectedCategory('ALL')}
               className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                 selectedCategory === 'ALL'
-                  ? 'bg-violet-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'bg-violet-600 text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700/70'
               }`}
             >
-              Tất cả nhóm
+              Tất cả nhóm ({categoryCountsInSelectedLevel.ALL ?? 0})
             </button>
-            {GRAMMAR_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  selectedCategory === cat
-                    ? 'bg-violet-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+            {GRAMMAR_CATEGORIES.map((cat) => {
+              const count = categoryCountsInSelectedLevel[cat] ?? 0;
+              const isEmpty = count === 0;
+              const isSelected = selectedCategory === cat;
+
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    isSelected
+                      ? isEmpty
+                        ? 'bg-violet-600/80 text-white opacity-75'
+                        : 'bg-violet-600 text-white shadow-sm'
+                      : isEmpty
+                        ? 'bg-slate-100/80 text-slate-500 opacity-50 hover:bg-slate-200/70 hover:opacity-75 dark:bg-slate-800/50 dark:hover:bg-slate-700/60'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700/70'
+                  }`}
+                >
+                  {formatGrammarCategoryLabel(cat)} ({count})
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="inline-flex w-fit rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
               {(
                 [
                   { id: 'ALL', label: 'Tất cả' },
@@ -356,19 +451,30 @@ export function GrammarCatalogClient({
               ))}
             </div>
 
-            <div className="flex flex-1 items-center justify-end gap-3 sm:flex-initial">
-              <span className="text-xs font-semibold text-slate-500">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+              <span className="whitespace-nowrap text-xs font-semibold text-slate-500">
                 Hiển thị <strong className="text-slate-900">{filteredTopics.length}</strong> chủ điểm
               </span>
-              <div className="relative min-w-[230px] flex-1 sm:flex-initial">
+              <div className="relative w-full shrink-0 sm:w-72 lg:w-80">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm mã GR-, tên chủ điểm, công thức..."
-                  className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
+                  placeholder="Tìm mã GR-, tên bài, công thức..."
+                  aria-label="Tìm kiếm chủ điểm ngữ pháp"
+                  className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-8 text-xs text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 dark:border-slate-700 dark:focus:ring-violet-500/20"
                 />
+                {searchQuery.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Xóa từ khóa tìm kiếm"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -377,24 +483,46 @@ export function GrammarCatalogClient({
 
       {/* Topic Cards Grid */}
       {filteredTopics.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center">
-          <Layers className="h-10 w-10 text-slate-300" />
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-500 dark:bg-violet-950/60 dark:text-violet-300">
+            <Layers className="h-6 w-6" />
+          </div>
           <p className="mt-3 text-base font-bold text-slate-800">
-            Không tìm thấy chủ điểm ngữ pháp phù hợp
+            {selectedCategory !== 'ALL' &&
+            selectedLevel !== 'ALL' &&
+            (categoryCountsInSelectedLevel[selectedCategory] ?? 0) === 0
+              ? `Không có chủ điểm "${formatGrammarCategoryLabel(selectedCategory)}" ở cấp độ ${selectedLevel}`
+              : 'Không tìm thấy chủ điểm ngữ pháp phù hợp'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Hãy thử xóa từ khóa tìm kiếm hoặc đặt lại bộ lọc cấp độ / nhóm kiến thức.
+          <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-500">
+            {selectedCategory !== 'ALL' &&
+            selectedLevel !== 'ALL' &&
+            (categoryCountsInSelectedLevel[selectedCategory] ?? 0) === 0
+              ? `Nhóm kiến thức "${formatGrammarCategoryLabel(selectedCategory)}" chưa có bài học thuộc trình độ ${selectedLevel}. Bạn có thể chuyển sang xem tất cả nhóm ở ${selectedLevel} hoặc đặt lại bộ lọc.`
+              : 'Sự kết hợp giữa cấp độ CEFR, nhóm kiến thức, trạng thái và từ khóa tìm kiếm hiện không có bài học khớp.'}
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={resetFilters}
-            className="mt-4 gap-1.5"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Đặt lại bộ lọc
-          </Button>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+            {selectedCategory !== 'ALL' && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setSelectedCategory('ALL')}
+                className="gap-1.5 bg-violet-600 text-white hover:bg-violet-700"
+              >
+                Xem tất cả nhóm
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={resetFilters}
+              className="gap-1.5"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Xóa bộ lọc
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -409,12 +537,12 @@ export function GrammarCatalogClient({
               <Link
                 key={topic.code}
                 href={`/grammar/${topic.slug}`}
-                className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md"
+                className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md dark:border-slate-800 dark:hover:border-violet-500/40"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="rounded-lg bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                      <span className="rounded-lg border border-slate-200/90 bg-slate-100/90 px-2 py-0.5 font-mono text-[10px] font-bold tracking-tight text-slate-600 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-300">
                         {topic.code}
                       </span>
                       <span
@@ -425,27 +553,27 @@ export function GrammarCatalogClient({
                     </div>
 
                     {status === 'mastered' ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                         <CheckCircle2 className="h-3 w-3" />
                         Đã nắm vững ({prog?.bestScore ?? 100}%)
                       </span>
                     ) : status === 'learning' ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                         <Sparkles className="h-3 w-3" />
                         Đang học ({prog?.bestScore ?? 0}%)
                       </span>
                     ) : (
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                         Mới
                       </span>
                     )}
                   </div>
 
                   <div>
-                    <p className="text-[11px] font-bold text-violet-600">
-                      {topic.category}
+                    <p className="text-[11px] font-bold text-violet-600 dark:text-violet-400">
+                      {formatGrammarCategoryLabel(topic.category)}
                     </p>
-                    <h2 className="mt-0.5 line-clamp-2 text-base font-extrabold text-slate-900 group-hover:text-violet-700">
+                    <h2 className="mt-0.5 line-clamp-2 text-base font-extrabold text-slate-900 group-hover:text-violet-700 dark:group-hover:text-violet-300">
                       {topic.titleVi}
                     </h2>
                     <p className="mt-0.5 line-clamp-1 text-xs font-medium text-slate-500">
@@ -454,14 +582,14 @@ export function GrammarCatalogClient({
                   </div>
 
                   {/* Compact Formula Chip */}
-                  <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 px-3 py-2">
-                    <p className="line-clamp-2 font-mono text-[11px] font-semibold leading-relaxed text-indigo-950">
+                  <div className="rounded-2xl border border-indigo-100/90 bg-indigo-50/55 px-3 py-2 dark:border-indigo-500/25 dark:bg-indigo-950/40">
+                    <p className="line-clamp-2 font-mono text-[11px] font-semibold leading-relaxed text-indigo-950 dark:text-indigo-200">
                       {topic.formula}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-bold text-violet-700">
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-bold text-violet-700 dark:border-slate-800 dark:text-violet-400">
                   <span>{topic.exercises.length} câu thực hành</span>
                   <span className="inline-flex items-center gap-1 transition group-hover:translate-x-0.5">
                     Học &amp; Luyện tập

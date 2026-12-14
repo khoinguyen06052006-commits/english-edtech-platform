@@ -14,6 +14,14 @@ export const GRAMMAR_CATEGORIES = [
 
 export type GrammarCategory = (typeof GRAMMAR_CATEGORIES)[number];
 
+/**
+ * Strips leading numeric index prefix ("1. ", "2. ", ...) for clean UI display
+ * while preserving canonical category keys stored in Supabase.
+ */
+export function formatGrammarCategoryLabel(category: string): string {
+  return category.replace(/^\d+\.\s*/, '').trim();
+}
+
 export type GrammarProgressStatus = 'not_started' | 'learning' | 'mastered';
 
 export type GrammarExerciseType =
@@ -76,42 +84,48 @@ export const GRAMMAR_LEVEL_META: Array<{
     level: 'A1',
     label: 'A1 Sơ cấp',
     expectedCount: 24,
-    badgeClass: 'bg-emerald-100 text-emerald-800',
+    badgeClass:
+      'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
     progressFillClass: 'bg-emerald-500',
   },
   {
     level: 'A2',
     label: 'A2 Cơ bản',
     expectedCount: 22,
-    badgeClass: 'bg-teal-100 text-teal-800',
+    badgeClass:
+      'bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300',
     progressFillClass: 'bg-teal-500',
   },
   {
     level: 'B1',
     label: 'B1 Trung cấp',
     expectedCount: 22,
-    badgeClass: 'bg-sky-100 text-sky-800',
+    badgeClass:
+      'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300',
     progressFillClass: 'bg-sky-500',
   },
   {
     level: 'B2',
     label: 'B2 Trung cao',
     expectedCount: 20,
-    badgeClass: 'bg-indigo-100 text-indigo-800',
+    badgeClass:
+      'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300',
     progressFillClass: 'bg-indigo-500',
   },
   {
     level: 'C1',
     label: 'C1 Cao cấp',
     expectedCount: 16,
-    badgeClass: 'bg-violet-100 text-violet-800',
+    badgeClass:
+      'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300',
     progressFillClass: 'bg-violet-500',
   },
   {
     level: 'C2',
     label: 'C2 Thành thạo',
     expectedCount: 12,
-    badgeClass: 'bg-rose-100 text-rose-800',
+    badgeClass:
+      'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
     progressFillClass: 'bg-rose-500',
   },
 ];

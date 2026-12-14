@@ -1,5 +1,6 @@
 import { CEFRLevel } from '@/core/entities/flashcard.entity';
 import {
+  formatGrammarCategoryLabel,
   GRAMMAR_CATEGORIES,
   GrammarCategory,
 } from '@/core/entities/grammar.entity';
@@ -21,12 +22,14 @@ export default async function GrammarLibraryPage({
   const initialLevel =
     rawLevel && VALID_LEVELS.includes(rawLevel) ? rawLevel : 'ALL';
 
-  const rawCategory = searchParams?.category;
-  const initialCategory =
-    rawCategory &&
-    GRAMMAR_CATEGORIES.includes(rawCategory as GrammarCategory)
-      ? (rawCategory as GrammarCategory)
-      : 'ALL';
+  const rawCategory = searchParams?.category?.trim();
+  const matchedCategory = rawCategory
+    ? GRAMMAR_CATEGORIES.find(
+        (cat) =>
+          cat === rawCategory || formatGrammarCategoryLabel(cat) === rawCategory
+      )
+    : undefined;
+  const initialCategory: GrammarCategory | 'ALL' = matchedCategory ?? 'ALL';
 
   return (
     <GrammarCatalogClient
