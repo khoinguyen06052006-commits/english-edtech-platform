@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import Link from 'next/link';
 import {
   BookOpen,
@@ -11,11 +19,14 @@ import {
   GitBranch,
   Layers,
   ListTree,
+  Lock,
   Minimize2,
   RotateCcw,
   Search,
   Sparkles,
   Terminal,
+  Unlock,
+  X,
   Zap,
   ZoomIn,
   ZoomOut,
@@ -36,6 +47,10 @@ import {
   VOCABULARY_MINDMAP_BRANCHES,
 } from '@/shared/constants/vocabulary-tree-taxonomy';
 import { DeckQuickQuizTrigger } from '@/presentation/components/features/quizzes/DeckQuickQuizTrigger';
+import {
+  computeMindmapWordSummary,
+  findMatchedDeckForLeaf,
+} from '@/shared/utils/pillar-progress';
 
 export interface DeckProgressSummary {
   learnedCount: number;
@@ -94,30 +109,14 @@ const LEVEL_OPTIONS: Array<'ALL' | CEFRLevel> = [
   'C2',
 ];
 
-function findMatchedDeck(
-  leaf: MindmapLeafTopic,
-  deckBySlug: Map<string, Deck>,
-  allDecks: Deck[]
-): Deck | null {
-  const byExactSlug = deckBySlug.get(leaf.slug);
-  if (byExactSlug) return byExactSlug;
+const BEGINNER_STARTER_SLUGS = new Set([
+  'mm-fruits',
+  'mm-family-relatives',
+]);
 
-  const cleanLeafTitle = leaf.title.toLowerCase();
-  const parenMatch = leaf.title.match(/\(([^)]+)\)/);
-  const enTitle = parenMatch?.[1]?.toLowerCase() ?? '';
-
-  for (const d of allDecks) {
-    const titleLower = d.title.toLowerCase();
-    const topicLower = d.topic.toLowerCase();
-    if (
-      titleLower === cleanLeafTitle ||
-      (enTitle && (titleLower.includes(enTitle) || topicLower.includes(enTitle)))
-    ) {
-      return d;
-    }
-  }
-  return null;
-}
+const DEFAULT_COLLAPSED_ZOOM = 0.92;
+const DEFAULT_EXPANDED_ZOOM = 0.88;
+const EXPAND_ALL_ZOOM = 0.64;
 
 export function VocabularyMindmapTree({
   decks,
@@ -129,7 +128,13 @@ export function VocabularyMindmapTree({
   const [search, setSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState<'ALL' | CEFRLevel>('ALL');
   const [viewMode, setViewMode] = useState<'canvas' | 'outline'>('canvas');
-  const [zoom, setZoom] = useState(0.88);
+  const [zoom, setZoom] = useState(() =>
+    initialBranchId ? DEFAULT_EXPANDED_ZOOM : DEFAULT_EXPANDED_ZOOM
+  );
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [isAnimatingPan, setIsAnimatingPan] = useState(false);
+  const [keepMultipleOpen, setKeepMultipleOpen] = useState(false);
   const [expandedBranches, setExpandedBranches] = useState<Set<string>>(() => {
     const initial = new Set<string>();
     initial.add(initialBranchId ?? 'nature-food');
@@ -145,10 +150,34 @@ export function VocabularyMindmapTree({
     deck: Deck | null;
   } | null>(null);
 
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    hasMoved: boolean;
+  }>({
+    active: false,
+    pointerId: -1,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+    hasMoved: false,
+  });
+  const suppressClickRef = useRef(false);
+  const pendingFocusBranchRef = useRef<MindmapBranchId | null>(initialBranchId);
 
   const deckBySlug = useMemo(
     () => new Map(decks.map((d) => [d.slug, d])),
+    [decks]
+  );
+
+  const mindmapWordSummary = useMemo(
+    () => computeMindmapWordSummary(decks),
     [decks]
   );
 
@@ -160,16 +189,13 @@ export function VocabularyMindmapTree({
           (l) => l.slug === initialLeafSlug
         );
         if (foundLeaf) {
-          setExpandedBranches((prev) => {
-            const next = new Set(prev);
-            next.add(branch.id);
-            return next;
-          });
+          setExpandedBranches(new Set([branch.id]));
+          pendingFocusBranchRef.current = branch.id;
           setSelectedLeaf({
             leaf: foundLeaf,
             branch,
             subBranch,
-            deck: findMatchedDeck(foundLeaf, deckBySlug, decks),
+            deck: findMatchedDeckForLeaf(foundLeaf, deckBySlug, decks),
           });
           return;
         }
@@ -177,69 +203,118 @@ export function VocabularyMindmapTree({
     }
   }, [initialLeafSlug, deckBySlug, decks]);
 
-  // Aggregate dynamic coverage & mastery stats across Leaves -> SubBranches -> Branches -> Root
+  const queryLower = search.trim().toLowerCase();
+  const isFiltering = Boolean(queryLower) || levelFilter !== 'ALL';
+
+  const matchesLeaf = useCallback(
+    (leaf: MindmapLeafTopic): boolean => {
+      const levelOk = levelFilter === 'ALL' || leaf.cefrLevel === levelFilter;
+      if (!levelOk) return false;
+      if (!queryLower) return true;
+      return (
+        leaf.title.toLowerCase().includes(queryLower) ||
+        leaf.keywords.some((kw) => kw.toLowerCase().includes(queryLower))
+      );
+    },
+    [levelFilter, queryLower]
+  );
+
+  // Aggregate overall & CEFR/search-filtered coverage stats across Leaves -> SubBranches -> Branches -> Root
   const mindmapStats = useMemo(() => {
     let seededTopics = 0;
     let totalCardsAvailable = 0;
     let totalLearned = 0;
     let totalMastered = 0;
+    let filteredTopics = 0;
+    let filteredWords = 0;
+    let filteredMastered = 0;
 
     const branchTotals: Record<
       string,
-      { actualWords: number; targetWords: number; masteredWords: number }
+      {
+        totalLeaves: number;
+        words: number;
+        masteredWords: number;
+        hasActualCards: boolean;
+      }
     > = {};
     const subBranchTotals: Record<
       string,
-      { actualWords: number; targetWords: number; masteredWords: number }
+      {
+        totalLeaves: number;
+        words: number;
+        masteredWords: number;
+        hasActualCards: boolean;
+      }
     > = {};
 
     for (const branch of VOCABULARY_MINDMAP_BRANCHES) {
-      let bActual = 0;
-      let bTarget = 0;
+      let bLeaves = 0;
+      let bWords = 0;
       let bMastered = 0;
+      let bHasActual = false;
 
       for (const sb of branch.subBranches) {
-        let sbActual = 0;
-        let sbTarget = 0;
+        let sbLeaves = 0;
+        let sbWords = 0;
         let sbMastered = 0;
+        let sbHasActual = false;
 
         for (const leaf of sb.leaves) {
-          sbTarget += leaf.targetWordCount;
-          const matched = findMatchedDeck(leaf, deckBySlug, decks);
+          const matched = findMatchedDeckForLeaf(leaf, deckBySlug, decks);
+          const leafWordCount = matched
+            ? matched.cardsCount
+            : leaf.targetWordCount;
+          const leafMasteredCount = matched
+            ? (deckProgressMap[matched.id]?.masteredCount ?? 0)
+            : 0;
+          const leafLearnedCount = matched
+            ? (deckProgressMap[matched.id]?.learnedCount ?? 0)
+            : 0;
+
           if (matched) {
             seededTopics++;
-            sbActual += matched.cardsCount;
             totalCardsAvailable += matched.cardsCount;
-            const prog = deckProgressMap[matched.id];
-            if (prog) {
-              sbMastered += prog.masteredCount;
-              totalLearned += prog.learnedCount;
-              totalMastered += prog.masteredCount;
-            }
+            totalLearned += leafLearnedCount;
+            totalMastered += leafMasteredCount;
+          }
+
+          if (matchesLeaf(leaf)) {
+            sbLeaves += 1;
+            sbWords += leafWordCount;
+            sbMastered += leafMasteredCount;
+            if (matched) sbHasActual = true;
+
+            filteredTopics += 1;
+            filteredWords += leafWordCount;
+            filteredMastered += leafMasteredCount;
           }
         }
 
         subBranchTotals[sb.id] = {
-          actualWords: sbActual,
-          targetWords: sbTarget,
+          totalLeaves: sbLeaves,
+          words: sbWords,
           masteredWords: sbMastered,
+          hasActualCards: sbHasActual,
         };
-        bActual += sbActual;
-        bTarget += sbTarget;
+        bLeaves += sbLeaves;
+        bWords += sbWords;
         bMastered += sbMastered;
+        if (sbHasActual) bHasActual = true;
       }
 
       branchTotals[branch.id] = {
-        actualWords: bActual,
-        targetWords: bTarget,
+        totalLeaves: bLeaves,
+        words: bWords,
         masteredWords: bMastered,
+        hasActualCards: bHasActual,
       };
     }
 
     const displayTotalWords =
       totalCardsAvailable > 0
         ? totalCardsAvailable
-        : MINDMAP_TOTAL_COUNTS.targetTotalWords;
+        : MINDMAP_TOTAL_COUNTS.standardWordsBaseline;
 
     const overallPercent =
       displayTotalWords > 0
@@ -253,34 +328,69 @@ export function VocabularyMindmapTree({
       totalLearned,
       totalMastered,
       overallPercent,
+      filteredRoot: {
+        topics: filteredTopics,
+        words: filteredWords,
+        mastered: filteredMastered,
+      },
       branchTotals,
       subBranchTotals,
     };
-  }, [deckBySlug, decks, deckProgressMap]);
+  }, [deckBySlug, decks, deckProgressMap, matchesLeaf]);
 
-  const queryLower = search.trim().toLowerCase();
-  const isFiltering = Boolean(queryLower) || levelFilter !== 'ALL';
+  const isBeginnerUser =
+    mindmapStats.totalLearned === 0 && mindmapStats.totalMastered === 0;
 
-  const matchesLeaf = (leaf: MindmapLeafTopic): boolean => {
-    const levelOk = levelFilter === 'ALL' || leaf.cefrLevel === levelFilter;
-    if (!levelOk) return false;
-    if (!queryLower) return true;
-    return (
-      leaf.title.toLowerCase().includes(queryLower) ||
-      leaf.keywords.some((kw) => kw.toLowerCase().includes(queryLower))
-    );
+  const isHeavyExpandedMode = expandedBranches.size >= 3;
+
+  const toggleBranch = (branchId: MindmapBranchId) => {
+    const branchCount = mindmapStats.branchTotals[branchId]?.totalLeaves ?? 0;
+    if (branchCount === 0) return;
+
+    setExpandedBranches((prev) => {
+      const isOpen = prev.has(branchId);
+      if (keepMultipleOpen) {
+        const next = new Set(prev);
+        if (isOpen) {
+          next.delete(branchId);
+        } else {
+          next.add(branchId);
+        }
+        return next;
+      }
+      return isOpen ? new Set<string>() : new Set<string>([branchId]);
+    });
   };
 
-  const toggleBranch = (branchId: string) => {
-    setExpandedBranches((prev) => {
-      const next = new Set(prev);
-      if (next.has(branchId)) {
-        next.delete(branchId);
-      } else {
-        next.add(branchId);
-      }
-      return next;
-    });
+  const handleSelectBranchPill = (branch: MindmapMainBranch) => {
+    const branchCount = mindmapStats.branchTotals[branch.id]?.totalLeaves ?? 0;
+
+    if (branchCount > 0) {
+      setExpandedBranches((prev) => {
+        if (keepMultipleOpen) {
+          const next = new Set(prev);
+          next.add(branch.id);
+          return next;
+        }
+        return new Set<string>([branch.id]);
+      });
+
+      setCollapsedSubBranches((prev) => {
+        const next = new Set(prev);
+        for (const sb of branch.subBranches) {
+          next.delete(sb.id);
+        }
+        return next;
+      });
+    }
+
+    if (zoom < 0.78) {
+      setZoom(DEFAULT_EXPANDED_ZOOM);
+    }
+
+    if (viewMode === 'canvas') {
+      pendingFocusBranchRef.current = branch.id;
+    }
   };
 
   const toggleSubBranch = (subBranchId: string) => {
@@ -296,15 +406,38 @@ export function VocabularyMindmapTree({
   };
 
   const handleExpandAll = () => {
+    setKeepMultipleOpen(true);
     setExpandedBranches(
       new Set(VOCABULARY_MINDMAP_BRANCHES.map((b) => b.id))
     );
     setCollapsedSubBranches(new Set());
+    if (viewMode === 'canvas') {
+      setZoom(EXPAND_ALL_ZOOM);
+      setIsAnimatingPan(true);
+      setPan({ x: 0, y: 0 });
+    }
   };
 
   const handleCollapseAll = () => {
     setExpandedBranches(new Set());
     setCollapsedSubBranches(new Set());
+    if (viewMode === 'canvas') {
+      setZoom(DEFAULT_COLLAPSED_ZOOM);
+      setIsAnimatingPan(true);
+      setPan({ x: 0, y: 0 });
+    }
+  };
+
+  const handleResetViewport = () => {
+    const nextZoom =
+      expandedBranches.size >= 3
+        ? EXPAND_ALL_ZOOM
+        : expandedBranches.size > 0
+          ? DEFAULT_EXPANDED_ZOOM
+          : DEFAULT_COLLAPSED_ZOOM;
+    setZoom(nextZoom);
+    setIsAnimatingPan(true);
+    setPan({ x: 0, y: 0 });
   };
 
   // Compute deterministic dual-sided organic mindmap layout (4 Left / 4 Right)
@@ -312,11 +445,11 @@ export function VocabularyMindmapTree({
     const leftBranchesRaw = VOCABULARY_MINDMAP_BRANCHES.slice(0, 4);
     const rightBranchesRaw = VOCABULARY_MINDMAP_BRANCHES.slice(4, 8);
 
-    const LEAF_ROW_H = 44;
+    const LEAF_ROW_H = 48;
     const SUB_COLLAPSED_H = 54;
     const SUB_GAP = 14;
-    const MAIN_COLLAPSED_H = 76;
-    const MAIN_GAP = 26;
+    const MAIN_COLLAPSED_H = 74;
+    const MAIN_GAP = 24;
 
     const measureBranchSide = (
       branches: MindmapMainBranch[],
@@ -328,12 +461,13 @@ export function VocabularyMindmapTree({
             ? sb.leaves.filter(matchesLeaf)
             : sb.leaves;
           const hasMatches = matchingLeaves.length > 0;
-          const isBranchExpanded = isFiltering
+          const isBranchExpanded = queryLower
             ? hasMatches
-            : expandedBranches.has(branch.id);
+            : expandedBranches.has(branch.id) &&
+              (levelFilter === 'ALL' || hasMatches);
           const isSubExpanded =
             isBranchExpanded &&
-            (isFiltering ? hasMatches : !collapsedSubBranches.has(sb.id));
+            (queryLower ? hasMatches : !collapsedSubBranches.has(sb.id));
 
           const visibleLeaves = isSubExpanded ? matchingLeaves : [];
           const height = isSubExpanded
@@ -350,9 +484,9 @@ export function VocabularyMindmapTree({
         });
 
         const branchMatches = subBlocks.some((s) => s.hasMatches);
-        const isBranchExpanded = isFiltering
+        const isBranchExpanded = queryLower
           ? branchMatches
-          : expandedBranches.has(branch.id);
+          : expandedBranches.has(branch.id) && branchMatches;
 
         const visibleSubBlocks = isBranchExpanded
           ? isFiltering
@@ -375,7 +509,7 @@ export function VocabularyMindmapTree({
         };
       });
 
-      const filteredBlocks = isFiltering
+      const filteredBlocks = queryLower
         ? blocks.filter((b) => b.branchMatches)
         : blocks;
 
@@ -391,20 +525,27 @@ export function VocabularyMindmapTree({
     const leftMeasure = measureBranchSide(leftBranchesRaw, 'left');
     const rightMeasure = measureBranchSide(rightBranchesRaw, 'right');
 
-    const canvasHeight = Math.max(
-      700,
-      Math.max(leftMeasure.totalHeight, rightMeasure.totalHeight) + 120
-    );
     const hasExpandedRight = rightMeasure.blocks.some((b) => b.isBranchExpanded);
     const hasExpandedLeft = leftMeasure.blocks.some((b) => b.isBranchExpanded);
+    const hasAnyExpanded = hasExpandedLeft || hasExpandedRight;
 
-    const canvasWidth = 2040;
+    const canvasHeight = hasAnyExpanded
+      ? Math.max(
+          600,
+          Math.max(leftMeasure.totalHeight, rightMeasure.totalHeight) + 120
+        )
+      : Math.max(
+          430,
+          Math.max(leftMeasure.totalHeight, rightMeasure.totalHeight) + 84
+        );
+
+    const canvasWidth = 2120;
     const cx = canvasWidth / 2;
     const cy = canvasHeight / 2;
 
-    const MAIN_OFFSET_X = 290;
-    const SUB_OFFSET_X = 565;
-    const LEAF_OFFSET_X = 835;
+    const MAIN_OFFSET_X = 300;
+    const SUB_OFFSET_X = 595;
+    const LEAF_OFFSET_X = 875;
 
     const positionedBranches: PositionedMainBranch[] = [];
     const edges: SvgBezierEdge[] = [];
@@ -417,16 +558,20 @@ export function VocabularyMindmapTree({
         const branchY = cursorY + block.height / 2;
         const branchX = cx + dir * MAIN_OFFSET_X;
 
-        // Edge Root -> MainBranch (thick organic taper)
-        const rStartX = cx + dir * 82;
-        const rEndX = branchX - dir * 102;
+        // Edge Root -> MainBranch (anchored cleanly to w-[236px] nodes)
+        const rStartX = cx + dir * 92;
+        const rEndX = branchX - dir * 116;
         const rMidX = (rStartX + rEndX) / 2;
         edges.push({
           id: `edge-root-${block.branch.id}`,
           d: `M ${rStartX} ${cy} C ${rMidX} ${cy}, ${rMidX} ${branchY}, ${rEndX} ${branchY}`,
           stroke: block.branch.color.stroke,
           strokeWidth: block.isBranchExpanded ? 6 : 4,
-          opacity: block.isBranchExpanded ? 0.9 : 0.65,
+          opacity: !block.branchMatches
+            ? 0.25
+            : block.isBranchExpanded
+              ? 0.9
+              : 0.65,
         });
 
         const positionedSubs: PositionedSubBranch[] = [];
@@ -437,8 +582,8 @@ export function VocabularyMindmapTree({
           const subX = cx + dir * SUB_OFFSET_X;
 
           // Edge MainBranch -> SubBranch
-          const mStartX = branchX + dir * 102;
-          const mEndX = subX - dir * 94;
+          const mStartX = branchX + dir * 116;
+          const mEndX = subX - dir * 96;
           const mMidX = (mStartX + mEndX) / 2;
           edges.push({
             id: `edge-${block.branch.id}-${subBlock.sb.id}`,
@@ -459,8 +604,8 @@ export function VocabularyMindmapTree({
               const leafY = leafCursorY;
 
               // Edge SubBranch -> Leaf
-              const sStartX = subX + dir * 94;
-              const sEndX = leafX - dir * 114;
+              const sStartX = subX + dir * 96;
+              const sEndX = leafX - dir * 119;
               const sMidX = (sStartX + sEndX) / 2;
               edges.push({
                 id: `edge-${subBlock.sb.id}-${leafItem.slug}`,
@@ -475,7 +620,7 @@ export function VocabularyMindmapTree({
                 x: leafX,
                 y: leafY,
                 side: measured.side,
-                matchedDeck: findMatchedDeck(leafItem, deckBySlug, decks),
+                matchedDeck: findMatchedDeckForLeaf(leafItem, deckBySlug, decks),
               });
               leafCursorY += LEAF_ROW_H;
             }
@@ -515,6 +660,7 @@ export function VocabularyMindmapTree({
       cy,
       hasExpandedLeft,
       hasExpandedRight,
+      hasAnyExpanded,
       positionedBranches,
       edges,
     };
@@ -525,21 +671,121 @@ export function VocabularyMindmapTree({
     expandedBranches,
     isFiltering,
     levelFilter,
+    matchesLeaf,
     queryLower,
   ]);
+
+  // Smooth pan to requested branch when triggered from top branch pill or URL
+  useEffect(() => {
+    const branchId = pendingFocusBranchRef.current;
+    if (!branchId || viewMode !== 'canvas') return;
+    const mb = layout.positionedBranches.find(
+      (item) => item.branch.id === branchId
+    );
+    pendingFocusBranchRef.current = null;
+    if (!mb) return;
+
+    const hasSubNodes = mb.isExpanded && mb.subBranches.length > 0;
+    const targetX = hasSubNodes
+      ? mb.x + (mb.side === 'right' ? 235 : -235)
+      : mb.x;
+    const targetY = mb.y;
+
+    setIsAnimatingPan(true);
+    setPan({
+      x: Math.round(-(targetX - layout.cx) * zoom),
+      y: Math.round(-(targetY - layout.cy) * zoom),
+    });
+  }, [layout, viewMode, zoom]);
+
+  // Native non-passive wheel zoom inside Mindmap canvas viewport
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || viewMode !== 'canvas') return;
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setIsAnimatingPan(false);
+      const delta = e.deltaY < 0 ? 0.07 : -0.07;
+      setZoom((prev) =>
+        Math.min(1.3, Math.max(0.55, Number((prev + delta).toFixed(2))))
+      );
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, [viewMode]);
+
+  const handleViewportPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    setIsAnimatingPan(false);
+    dragStateRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: pan.x,
+      originY: pan.y,
+      hasMoved: false,
+    };
+  };
+
+  const handleViewportPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = dragStateRef.current;
+    if (!st.active || st.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+    if (!st.hasMoved && Math.hypot(dx, dy) > 4) {
+      st.hasMoved = true;
+      setIsDragging(true);
+    }
+
+    if (st.hasMoved) {
+      setPan({
+        x: Math.max(-1400, Math.min(1400, st.originX + dx)),
+        y: Math.max(-1800, Math.min(1800, st.originY + dy)),
+      });
+    }
+  };
+
+  const handleViewportPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = dragStateRef.current;
+    if (!st.active || st.pointerId !== e.pointerId) return;
+    if (st.hasMoved) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
+    st.active = false;
+    setIsDragging(false);
+  };
+
+  const handleViewportClickCapture = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (suppressClickRef.current) {
+      e.stopPropagation();
+      e.preventDefault();
+      suppressClickRef.current = false;
+    }
+  };
 
   const handleOpenLeaf = (
     leaf: MindmapLeafTopic,
     branch: MindmapMainBranch,
     subBranch: MindmapSubBranch
   ) => {
-    const matched = findMatchedDeck(leaf, deckBySlug, decks);
+    const matched = findMatchedDeckForLeaf(leaf, deckBySlug, decks);
     setSelectedLeaf({ leaf, branch, subBranch, deck: matched });
   };
 
   const progressDashArray = 2 * Math.PI * 30;
   const progressDashOffset =
     progressDashArray * (1 - mindmapStats.overallPercent / 100);
+
+  const visibleMainBranchCount = layout.positionedBranches.length;
 
   return (
     <div className="space-y-5">
@@ -548,21 +794,33 @@ export function VocabularyMindmapTree({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
+              <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300">
                 🌳 {MINDMAP_TOTAL_COUNTS.branches} Nhánh ·{' '}
                 {MINDMAP_TOTAL_COUNTS.subBranches} Nhánh phụ ·{' '}
                 {MINDMAP_TOTAL_COUNTS.leaves} Chủ đề
               </Badge>
-              <Badge variant="outline" className="text-slate-600">
-                Đã nạp: {mindmapStats.seededTopics}/{MINDMAP_TOTAL_COUNTS.leaves} bộ (
-                {mindmapStats.totalCardsAvailable.toLocaleString()} thẻ)
+              <Badge variant="outline" className="text-slate-600 dark:text-slate-300">
+                Kho chuẩn:{' '}
+                {mindmapStats.seededTopics > 0
+                  ? mindmapStats.seededTopics
+                  : MINDMAP_TOTAL_COUNTS.leaves}{' '}
+                chủ đề ({mindmapStats.displayTotalWords.toLocaleString()} từ)
               </Badge>
+              {mindmapWordSummary.extraDecksCount > 0 && (
+                <Badge
+                  variant="outline"
+                  className="border-indigo-200/80 text-indigo-700 dark:border-indigo-500/30 dark:text-indigo-300"
+                >
+                  + {mindmapWordSummary.extraDecksCount} bộ mở rộng (
+                  {mindmapWordSummary.extraWordsCount.toLocaleString()} từ)
+                </Badge>
+              )}
             </div>
             <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-              Cây Tri Thức Từ Vựng (Vocabulary Mindmap Tree)
+              Cây Tri Thức Từ Vựng
             </h2>
             <p className="text-xs text-slate-500">
-              Bấm vào từng cành màu sắc để mở rộng {MINDMAP_TOTAL_COUNTS.subBranches} nhánh phụ và {MINDMAP_TOTAL_COUNTS.leaves} chủ đề theo độ phủ thực tế.
+              Bấm vào từng cành màu sắc hoặc chọn nhanh bên dưới để mở rộng {MINDMAP_TOTAL_COUNTS.subBranches} nhánh phụ và {MINDMAP_TOTAL_COUNTS.leaves} chủ đề theo độ phủ thực tế.
             </p>
           </div>
 
@@ -574,8 +832,18 @@ export function VocabularyMindmapTree({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Tìm chủ đề, từ khóa..."
-                className="h-9 pl-9 text-xs"
+                className="h-9 pl-9 pr-8 text-xs"
               />
+              {search.trim().length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Xóa từ khóa"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
 
             <select
@@ -583,7 +851,7 @@ export function VocabularyMindmapTree({
               onChange={(e) =>
                 setLevelFilter(e.target.value as 'ALL' | CEFRLevel)
               }
-              className="h-9 rounded-xl border border-input bg-white px-3 text-xs font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-9 rounded-xl border border-input bg-white px-3 text-xs font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-slate-900 dark:text-slate-200"
             >
               {LEVEL_OPTIONS.map((lvl) => (
                 <option key={lvl} value={lvl}>
@@ -592,14 +860,14 @@ export function VocabularyMindmapTree({
               ))}
             </select>
 
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800/80">
               <button
                 type="button"
                 onClick={() => setViewMode('canvas')}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
                   viewMode === 'canvas'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 <GitBranch className="h-3.5 w-3.5" />
@@ -610,8 +878,8 @@ export function VocabularyMindmapTree({
                 onClick={() => setViewMode('outline')}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
                   viewMode === 'outline'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 <ListTree className="h-3.5 w-3.5" />
@@ -621,30 +889,47 @@ export function VocabularyMindmapTree({
           </div>
         </div>
 
-        {/* Quick Branch Jump Pills & Canvas Controls */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+        {/* Quick Branch Jump Pills (Auto-expand & smooth pan in Canvas; Compact Expand/Collapse for Mobile & Outline only) */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-1.5">
             {VOCABULARY_MINDMAP_BRANCHES.map((branch) => {
-              const active = expandedBranches.has(branch.id);
+              const bStat = mindmapStats.branchTotals[branch.id];
+              const matchingCount = bStat?.totalLeaves ?? 0;
+              const isEmptyBranch = matchingCount === 0;
+              const active = !isEmptyBranch && expandedBranches.has(branch.id);
+
               return (
                 <button
                   key={branch.id}
                   type="button"
-                  onClick={() => toggleBranch(branch.id)}
+                  onClick={() => handleSelectBranchPill(branch)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                    isEmptyBranch ? 'opacity-50' : ''
+                  } ${
                     active
                       ? `${branch.color.nodeBg} ${branch.color.nodeBorder} ${branch.color.badgeText} shadow-sm`
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span>{branch.emoji}</span>
                   <span>{branch.shortTitle}</span>
+                  {isFiltering && (
+                    <span className="rounded-full bg-black/5 px-1.5 py-0.2 text-[10px] font-extrabold dark:bg-white/10">
+                      {matchingCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div
+            className={
+              viewMode === 'outline'
+                ? 'flex items-center gap-1.5'
+                : 'flex items-center gap-1.5 md:hidden'
+            }
+          >
             <Button
               type="button"
               variant="outline"
@@ -665,37 +950,6 @@ export function VocabularyMindmapTree({
               <Minimize2 className="h-3 w-3" />
               Thu gọn
             </Button>
-            {viewMode === 'canvas' && (
-              <div className="hidden items-center gap-1 rounded-xl border border-slate-200 bg-white px-1.5 py-0.5 md:inline-flex">
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.1).toFixed(2))))}
-                  title="Thu nhỏ"
-                  className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <ZoomOut className="h-3.5 w-3.5" />
-                </button>
-                <span className="min-w-[38px] text-center font-mono text-[11px] font-bold text-slate-700">
-                  {Math.round(zoom * 100)}%
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.min(1.25, Number((z + 0.1).toFixed(2))))}
-                  title="Phóng to"
-                  className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <ZoomIn className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom(0.88)}
-                  title="Đặt lại thu phóng"
-                  className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </Card>
@@ -704,32 +958,54 @@ export function VocabularyMindmapTree({
       {viewMode === 'canvas' && (
         <div className="hidden md:block">
           <div
-            ref={scrollContainerRef}
-            className="relative max-h-[78vh] overflow-auto rounded-3xl border border-slate-200/90 bg-gradient-to-br from-[#FAF9F7] via-white to-slate-50/80 p-4 shadow-sm"
+            ref={viewportRef}
+            onPointerDown={handleViewportPointerDown}
+            onPointerMove={handleViewportPointerMove}
+            onPointerUp={handleViewportPointerEnd}
+            onPointerCancel={handleViewportPointerEnd}
+            onClickCapture={handleViewportClickCapture}
+            className={`relative touch-none overflow-hidden select-none rounded-3xl border border-slate-200/90 bg-gradient-to-br from-[#FAF9F7] via-white to-slate-50/80 shadow-sm transition-[height] duration-300 dark:border-slate-800 dark:from-slate-950/90 dark:via-slate-900/95 dark:to-slate-950/90 ${
+              layout.hasAnyExpanded
+                ? 'h-[640px] max-h-[76vh]'
+                : 'h-[470px]'
+            } ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
           >
-            {layout.positionedBranches.length === 0 ? (
-              <div className="flex h-72 flex-col items-center justify-center text-center">
+            {visibleMainBranchCount === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center px-6 text-center">
                 <Compass className="mb-3 h-10 w-10 text-slate-400" />
                 <p className="text-sm font-bold text-slate-700">
                   Không tìm thấy chủ đề nào khớp với từ khóa &ldquo;{search}&rdquo;.
                 </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSearch('');
+                    setLevelFilter('ALL');
+                  }}
+                  className="mt-3 gap-1.5"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Đặt lại tìm kiếm
+                </Button>
               </div>
             ) : (
-              <div
-                style={{
-                  width: layout.canvasWidth * zoom,
-                  height: layout.canvasHeight * zoom,
-                }}
-                className="relative mx-auto"
-              >
+              <>
                 <div
                   style={{
                     width: layout.canvasWidth,
                     height: layout.canvasHeight,
-                    transform: `scale(${zoom})`,
-                    transformOrigin: 'top left',
+                    left: '50%',
+                    top: '50%',
+                    transform: `translate3d(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px), 0) scale(${zoom})`,
+                    transformOrigin: 'center center',
                   }}
-                  className="relative"
+                  className={`absolute will-change-transform ${
+                    isAnimatingPan
+                      ? 'transition-transform duration-500 ease-out'
+                      : ''
+                  }`}
                 >
                   {/* Curved Organic Bezier Branches SVG Layer */}
                   <svg
@@ -746,7 +1022,11 @@ export function VocabularyMindmapTree({
                         strokeWidth={edge.strokeWidth}
                         strokeLinecap="round"
                         opacity={edge.opacity}
-                        className="transition-all duration-300"
+                        className={
+                          isHeavyExpandedMode
+                            ? undefined
+                            : 'transition-all duration-300'
+                        }
                       />
                     ))}
                   </svg>
@@ -758,7 +1038,7 @@ export function VocabularyMindmapTree({
                       top: layout.cy,
                       transform: 'translate(-50%, -50%)',
                     }}
-                    className="absolute z-20 flex w-[184px] flex-col items-center rounded-3xl border-2 border-emerald-400 bg-white p-4 text-center shadow-lg"
+                    className="absolute z-20 flex w-[184px] flex-col items-center rounded-3xl border-2 border-emerald-400 bg-white p-4 text-center shadow-lg dark:border-emerald-500/70 dark:bg-slate-900"
                   >
                     <div className="relative flex h-[74px] w-[74px] items-center justify-center">
                       <svg className="h-full w-full -rotate-90" viewBox="0 0 72 72">
@@ -782,14 +1062,17 @@ export function VocabularyMindmapTree({
                           strokeDashoffset={progressDashOffset}
                         />
                       </svg>
-                      <span className="absolute text-2xl select-none">🌳</span>
+                      <span className="absolute select-none text-2xl">🌳</span>
                     </div>
-                    <p className="mt-2 text-xs font-extrabold uppercase tracking-wide text-emerald-700">
+                    <p className="mt-2 text-xs font-extrabold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                       LinguaCore Tree
                     </p>
                     <p className="mt-0.5 text-[11px] font-bold text-slate-800">
-                      {MINDMAP_TOTAL_COUNTS.leaves} Chủ đề ·{' '}
-                      {mindmapStats.displayTotalWords.toLocaleString()} từ
+                      {levelFilter === 'ALL' && !queryLower
+                        ? `${MINDMAP_TOTAL_COUNTS.leaves} Chủ đề · ${mindmapStats.displayTotalWords.toLocaleString()} từ`
+                        : `${mindmapStats.filteredRoot.topics} Chủ đề${
+                            levelFilter !== 'ALL' ? ` (${levelFilter})` : ''
+                          } · ${mindmapStats.filteredRoot.words.toLocaleString()} từ`}
                     </p>
                     <p className="mt-0.5 text-[10px] font-medium text-slate-500">
                       Đã thuộc: {mindmapStats.totalMastered} /{' '}
@@ -799,41 +1082,46 @@ export function VocabularyMindmapTree({
 
                   {/* 8 MAIN BRANCH NODES + SUB-BRANCHES + LEAF NODES */}
                   {layout.positionedBranches.map((mb) => {
-                    const totalBranchLeaves = mb.branch.subBranches.reduce(
-                      (s, sb) => s + sb.leaves.length,
-                      0
-                    );
-                    const bStat = mindmapStats.branchTotals[mb.branch.id];
-                    const branchWordTotal =
-                      bStat && bStat.actualWords > 0
-                        ? bStat.actualWords
-                        : bStat?.targetWords ?? 0;
+                    const bStat = mindmapStats.branchTotals[mb.branch.id] ?? {
+                      totalLeaves: 0,
+                      words: 0,
+                      masteredWords: 0,
+                      hasActualCards: false,
+                    };
+                    const isEmptyBranch = bStat.totalLeaves === 0;
 
                     return (
                       <div key={mb.branch.id}>
-                        {/* Main Branch Node */}
+                        {/* Main Branch Node (widened min-w-[236px] so "Công nghệ & Nghệ thuật" never truncates) */}
                         <button
                           type="button"
                           onClick={() => toggleBranch(mb.branch.id)}
+                          disabled={isEmptyBranch}
                           style={{
                             left: mb.x,
                             top: mb.y,
                             transform: 'translate(-50%, -50%)',
                           }}
-                          className={`absolute z-10 flex w-[212px] items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-2.5 text-left shadow-sm transition hover:scale-[1.02] hover:shadow-md ${mb.branch.color.nodeBg} ${mb.branch.color.nodeBorder}`}
+                          className={`absolute z-10 flex w-[236px] min-w-[236px] items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-2.5 text-left transition ${
+                            isEmptyBranch
+                              ? 'cursor-not-allowed opacity-50 shadow-none'
+                              : 'shadow-sm hover:scale-[1.02] hover:shadow-md'
+                          } ${mb.branch.color.nodeBg} ${mb.branch.color.nodeBorder}`}
                         >
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-base">{mb.branch.emoji}</span>
-                              <span className="truncate text-xs font-extrabold text-slate-900">
+                              <span className="shrink-0 text-base">
+                                {mb.branch.emoji}
+                              </span>
+                              <span className="whitespace-nowrap text-xs font-extrabold text-slate-900">
                                 {mb.branch.shortTitle}
                               </span>
                             </div>
                             <p className="mt-0.5 text-[10px] font-semibold text-slate-600">
-                              {totalBranchLeaves} lá ·{' '}
-                              {bStat && bStat.actualWords > 0
-                                ? `${bStat.masteredWords}/${branchWordTotal} từ`
-                                : `${branchWordTotal} từ`}
+                              {bStat.totalLeaves} chủ đề ·{' '}
+                              {bStat.hasActualCards && bStat.masteredWords > 0
+                                ? `${bStat.masteredWords}/${bStat.words} từ`
+                                : `${bStat.words} từ`}
                             </p>
                           </div>
                           {mb.isExpanded ? (
@@ -845,116 +1133,247 @@ export function VocabularyMindmapTree({
 
                         {/* Sub-Branches */}
                         {mb.subBranches.map((sb) => {
-                          const sbStat = mindmapStats.subBranchTotals[sb.subBranch.id];
-                          const sbWords =
-                            sbStat && sbStat.actualWords > 0
-                              ? sbStat.actualWords
-                              : sbStat?.targetWords ?? 0;
+                          const sbStat = mindmapStats.subBranchTotals[
+                            sb.subBranch.id
+                          ] ?? {
+                            totalLeaves: 0,
+                            words: 0,
+                            masteredWords: 0,
+                            hasActualCards: false,
+                          };
                           return (
-                          <div key={sb.subBranch.id}>
-                            <button
-                              type="button"
-                              onClick={() => toggleSubBranch(sb.subBranch.id)}
-                              style={{
-                                left: sb.x,
-                                top: sb.y,
-                                transform: 'translate(-50%, -50%)',
-                              }}
-                              className={`absolute z-10 flex w-[188px] items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2 text-left shadow-sm transition hover:shadow ${mb.branch.color.nodeBorder}`}
-                            >
-                              <div className="min-w-0">
-                                <p className="truncate text-[11px] font-bold text-slate-900">
-                                  {sb.subBranch.emoji} {sb.subBranch.title}
-                                </p>
-                                <p className="text-[10px] text-slate-500">
-                                  {sb.subBranch.leaves.length} lá ·{' '}
-                                  {sbStat && sbStat.actualWords > 0
-                                    ? `${sbStat.masteredWords}/${sbWords} từ`
-                                    : `${sbWords} từ`}
-                                </p>
-                              </div>
-                              {sb.isExpanded ? (
-                                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                              ) : (
-                                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                              )}
-                            </button>
+                            <div key={sb.subBranch.id}>
+                              <button
+                                type="button"
+                                onClick={() => toggleSubBranch(sb.subBranch.id)}
+                                style={{
+                                  left: sb.x,
+                                  top: sb.y,
+                                  transform: 'translate(-50%, -50%)',
+                                }}
+                                className={`absolute z-10 flex w-[196px] items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2 text-left transition dark:bg-slate-900 ${
+                                  isHeavyExpandedMode
+                                    ? 'shadow-none'
+                                    : 'shadow-sm hover:shadow'
+                                } ${mb.branch.color.nodeBorder}`}
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate text-[11px] font-bold text-slate-900">
+                                    {sb.subBranch.emoji} {sb.subBranch.title}
+                                  </p>
+                                  <p className="text-[10px] text-slate-500">
+                                    {sbStat.totalLeaves} chủ đề ·{' '}
+                                    {sbStat.hasActualCards &&
+                                    sbStat.masteredWords > 0
+                                      ? `${sbStat.masteredWords}/${sbStat.words} từ`
+                                      : `${sbStat.words} từ`}
+                                  </p>
+                                </div>
+                                {sb.isExpanded ? (
+                                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                ) : (
+                                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                )}
+                              </button>
 
-                            {/* Leaf Topics */}
-                            {sb.leaves.map((lf) => {
-                              const deck = lf.matchedDeck;
-                              const prog = deck ? deckProgressMap[deck.id] : undefined;
-                              const effectiveWords = deck
-                                ? deck.cardsCount
-                                : lf.leaf.targetWordCount;
-                              const isHeavyLeaf =
-                                effectiveWords >= HEAVY_TOPIC_WORD_THRESHOLD;
+                              {/* Leaf Topics */}
+                              {sb.leaves.map((lf) => {
+                                const deck = lf.matchedDeck;
+                                const prog = deck
+                                  ? deckProgressMap[deck.id]
+                                  : undefined;
+                                const effectiveWords = deck
+                                  ? deck.cardsCount
+                                  : lf.leaf.targetWordCount;
+                                const isHeavyLeaf =
+                                  effectiveWords >= HEAVY_TOPIC_WORD_THRESHOLD;
+                                const isBeginnerStarter =
+                                  isBeginnerUser &&
+                                  BEGINNER_STARTER_SLUGS.has(lf.leaf.slug);
 
-                              return (
-                                <button
-                                  key={lf.leaf.slug}
-                                  type="button"
-                                  onClick={() =>
-                                    handleOpenLeaf(
-                                      lf.leaf,
-                                      mb.branch,
-                                      sb.subBranch
-                                    )
-                                  }
-                                  style={{
-                                    left: lf.x,
-                                    top: lf.y,
-                                    transform: 'translate(-50%, -50%)',
-                                  }}
-                                  className={`group absolute z-10 flex w-[236px] items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md ${
-                                    isHeavyLeaf
-                                      ? `border-2 ${mb.branch.color.nodeBorder}`
-                                      : 'border border-slate-200/90'
-                                  } ${mb.branch.color.pillHover}`}
-                                >
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[11px] font-bold text-slate-800 group-hover:text-slate-950">
-                                      {lf.leaf.title.replace(/\s*\([^)]*\)$/, '')}
-                                    </p>
-                                    <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
-                                      <span className={`rounded px-1 font-bold ${mb.branch.color.badgeBg} ${mb.branch.color.badgeText}`}>
-                                        {lf.leaf.cefrLevel}
-                                      </span>
-                                      {deck ? (
-                                        <span className="font-semibold text-emerald-700">
-                                          {prog?.masteredCount ?? 0} / {deck.cardsCount} từ
-                                        </span>
-                                      ) : (
-                                        <span>Mục tiêu {lf.leaf.targetWordCount} từ</span>
-                                      )}
-                                    </div>
-                                  </div>
-                                  <span
-                                    title={
-                                      isHeavyLeaf
-                                        ? `Chủ đề trọng tâm (${effectiveWords} từ)`
-                                        : `${effectiveWords} từ`
+                                return (
+                                  <button
+                                    key={lf.leaf.slug}
+                                    type="button"
+                                    onClick={() =>
+                                      handleOpenLeaf(
+                                        lf.leaf,
+                                        mb.branch,
+                                        sb.subBranch
+                                      )
                                     }
-                                    className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
-                                      isHeavyLeaf
-                                        ? `${mb.branch.color.badgeBg} ${mb.branch.color.badgeText}`
-                                        : 'bg-slate-100 text-slate-600'
-                                    }`}
+                                    style={{
+                                      left: lf.x,
+                                      top: lf.y,
+                                      transform: 'translate(-50%, -50%)',
+                                    }}
+                                    className={`group absolute z-10 flex w-[238px] items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 text-left dark:bg-slate-900 ${
+                                      isHeavyExpandedMode
+                                        ? 'transition-colors'
+                                        : 'shadow-xs transition hover:-translate-y-0.5 hover:shadow-md'
+                                    } ${
+                                      isBeginnerStarter
+                                        ? 'border-2 border-amber-400 ring-2 ring-amber-200/80 dark:border-amber-400/80 dark:ring-amber-500/25'
+                                        : isHeavyLeaf
+                                          ? `border-2 ${mb.branch.color.nodeBorder}`
+                                          : 'border border-slate-200/90 dark:border-slate-700'
+                                    } ${mb.branch.color.pillHover}`}
                                   >
-                                    {isHeavyLeaf ? '🌿' : ''}
-                                    {effectiveWords} từ
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
+                                    {isBeginnerStarter && (
+                                      <span className="pointer-events-none absolute -top-2.5 right-2 rounded-full bg-gradient-to-r from-amber-500 to-emerald-500 px-2 py-0.5 text-[9px] font-extrabold text-white shadow-sm">
+                                        ✨ Bắt đầu tại đây
+                                      </span>
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                      <p className="truncate text-[11px] font-bold text-slate-800 group-hover:text-slate-950 dark:text-slate-100">
+                                        {lf.leaf.title.replace(/\s*\([^)]*\)$/, '')}
+                                      </p>
+                                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+                                        <span
+                                          className={`rounded px-1 font-bold ${mb.branch.color.badgeBg} ${mb.branch.color.badgeText}`}
+                                        >
+                                          {lf.leaf.cefrLevel}
+                                        </span>
+                                        {deck ? (
+                                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                            {prog?.masteredCount ?? 0} /{' '}
+                                            {deck.cardsCount} từ
+                                          </span>
+                                        ) : (
+                                          <span>
+                                            Mục tiêu {lf.leaf.targetWordCount} từ
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <span
+                                      title={
+                                        isHeavyLeaf
+                                          ? `Chủ đề trọng tâm (${effectiveWords} từ)`
+                                          : `${effectiveWords} từ`
+                                      }
+                                      className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                                        isHeavyLeaf
+                                          ? `${mb.branch.color.badgeBg} ${mb.branch.color.badgeText}`
+                                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                      }`}
+                                    >
+                                      {isHeavyLeaf ? '🌿' : ''}
+                                      {effectiveWords} từ
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
                           );
                         })}
                       </div>
                     );
                   })}
                 </div>
-              </div>
+
+                {/* Subtle Bottom-Left Interaction Hint */}
+                <div className="pointer-events-none absolute bottom-4 left-4 z-20 hidden rounded-full border border-slate-200/70 bg-white/75 px-3 py-1 text-[11px] font-medium text-slate-500 backdrop-blur-sm lg:flex dark:border-slate-700/60 dark:bg-slate-900/70 dark:text-slate-400">
+                  Kéo nền để di chuyển · Cuộn để thu phóng
+                </div>
+
+                {/* Bottom-Right Floating Toolbar */}
+                <div
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className="absolute bottom-4 right-4 z-30 flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/85 px-2.5 py-1.5 shadow-lg backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/85"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAnimatingPan(false);
+                      setZoom((z) =>
+                        Math.max(0.55, Number((z - 0.1).toFixed(2)))
+                      );
+                    }}
+                    title="Thu nhỏ"
+                    aria-label="Thu nhỏ sơ đồ"
+                    className="rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="min-w-[38px] text-center font-mono text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                    {Math.round(zoom * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAnimatingPan(false);
+                      setZoom((z) =>
+                        Math.min(1.3, Number((z + 0.1).toFixed(2)))
+                      );
+                    }}
+                    title="Phóng to"
+                    aria-label="Phóng to sơ đồ"
+                    className="rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetViewport}
+                    title="Căn giữa & đặt lại khung nhìn"
+                    aria-label="Đặt lại khung nhìn"
+                    className="rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+
+                  <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+
+                  <button
+                    type="button"
+                    onClick={handleExpandAll}
+                    title="Mở toàn bộ 8 nhánh"
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <Expand className="h-3 w-3" />
+                    Mở hết
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCollapseAll}
+                    title="Thu gọn toàn bộ"
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <Minimize2 className="h-3 w-3" />
+                    Thu gọn
+                  </button>
+
+                  <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+
+                  <button
+                    type="button"
+                    onClick={() => setKeepMultipleOpen((v) => !v)}
+                    title={
+                      keepMultipleOpen
+                        ? 'Đang giữ mở nhiều nhánh cùng lúc (bấm để bật tự thu gọn nhánh cũ)'
+                        : 'Đang tự động thu gọn nhánh cũ khi mở nhánh mới (bấm để giữ mở nhiều nhánh)'
+                    }
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                      keepMultipleOpen
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    {keepMultipleOpen ? (
+                      <>
+                        <Unlock className="h-3 w-3" />
+                        Mở nhiều
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-3 w-3" />
+                        Tự thu gọn
+                      </>
+                    )}
+                  </button>
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -967,19 +1386,33 @@ export function VocabularyMindmapTree({
             const branchLeaves = branch.subBranches.flatMap((sb) =>
               sb.leaves.filter(matchesLeaf)
             );
-            if (isFiltering && branchLeaves.length === 0) return null;
+            if (queryLower && branchLeaves.length === 0) return null;
 
-            const isBranchOpen = isFiltering || expandedBranches.has(branch.id);
+            const bStat = mindmapStats.branchTotals[branch.id] ?? {
+              totalLeaves: 0,
+              words: 0,
+              masteredWords: 0,
+              hasActualCards: false,
+            };
+            const isEmptyBranch = bStat.totalLeaves === 0;
+            const isBranchOpen =
+              !isEmptyBranch &&
+              (Boolean(queryLower) || expandedBranches.has(branch.id));
 
             return (
               <Card
                 key={branch.id}
-                className={`overflow-hidden border-2 ${branch.color.nodeBorder}`}
+                className={`overflow-hidden border-2 transition ${
+                  isEmptyBranch ? 'opacity-50' : ''
+                } ${branch.color.nodeBorder}`}
               >
                 <button
                   type="button"
+                  disabled={isEmptyBranch}
                   onClick={() => toggleBranch(branch.id)}
-                  className={`flex w-full items-center justify-between gap-3 p-4 text-left ${branch.color.nodeBg}`}
+                  className={`flex w-full items-center justify-between gap-3 p-4 text-left ${
+                    isEmptyBranch ? 'cursor-not-allowed' : ''
+                  } ${branch.color.nodeBg}`}
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -993,8 +1426,10 @@ export function VocabularyMindmapTree({
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${branch.color.badgeBg} ${branch.color.badgeText}`}>
-                      {branchLeaves.length} chủ đề
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${branch.color.badgeBg} ${branch.color.badgeText}`}
+                    >
+                      {bStat.totalLeaves} chủ đề · {bStat.words} từ
                     </span>
                     {isBranchOpen ? (
                       <ChevronDown className="h-4 w-4 text-slate-600" />
@@ -1005,10 +1440,11 @@ export function VocabularyMindmapTree({
                 </button>
 
                 {isBranchOpen && (
-                  <div className="space-y-4 bg-white p-4">
+                  <div className="space-y-4 bg-white p-4 dark:bg-slate-900">
                     {branch.subBranches.map((sb) => {
                       const visibleLeaves = sb.leaves.filter(matchesLeaf);
-                      if (isFiltering && visibleLeaves.length === 0) return null;
+                      if (visibleLeaves.length === 0) return null;
+                      const sbStat = mindmapStats.subBranchTotals[sb.id];
 
                       return (
                         <div key={sb.id} className="space-y-2">
@@ -1017,13 +1453,14 @@ export function VocabularyMindmapTree({
                               {sb.emoji} {sb.title}
                             </h4>
                             <span className="text-[11px] text-slate-400">
-                              {visibleLeaves.length} chủ đề
+                              {visibleLeaves.length} chủ đề ·{' '}
+                              {sbStat?.words ?? 0} từ
                             </span>
                           </div>
 
                           <div className="grid gap-2 sm:grid-cols-2">
                             {visibleLeaves.map((leaf) => {
-                              const deck = findMatchedDeck(
+                              const deck = findMatchedDeckForLeaf(
                                 leaf,
                                 deckBySlug,
                                 decks
@@ -1036,6 +1473,9 @@ export function VocabularyMindmapTree({
                                 : leaf.targetWordCount;
                               const isHeavyLeaf =
                                 effectiveWords >= HEAVY_TOPIC_WORD_THRESHOLD;
+                              const isBeginnerStarter =
+                                isBeginnerUser &&
+                                BEGINNER_STARTER_SLUGS.has(leaf.slug);
 
                               return (
                                 <button
@@ -1044,18 +1484,27 @@ export function VocabularyMindmapTree({
                                   onClick={() =>
                                     handleOpenLeaf(leaf, branch, sb)
                                   }
-                                  className={`flex items-center justify-between gap-2 rounded-2xl bg-slate-50/70 px-3 py-2 text-left transition ${
-                                    isHeavyLeaf
-                                      ? `border-2 ${branch.color.nodeBorder}`
-                                      : 'border border-slate-200/90'
+                                  className={`relative flex items-center justify-between gap-2 rounded-2xl bg-slate-50/70 px-3 py-2 text-left transition dark:bg-slate-800/60 ${
+                                    isBeginnerStarter
+                                      ? 'border-2 border-amber-400 ring-2 ring-amber-200/80 dark:border-amber-400/80 dark:ring-amber-500/20'
+                                      : isHeavyLeaf
+                                        ? `border-2 ${branch.color.nodeBorder}`
+                                        : 'border border-slate-200/90 dark:border-slate-700'
                                   } ${branch.color.pillHover}`}
                                 >
                                   <div className="min-w-0">
+                                    {isBeginnerStarter && (
+                                      <span className="mb-1 inline-flex items-center rounded-full bg-gradient-to-r from-amber-500 to-emerald-500 px-2 py-0.5 text-[9px] font-extrabold text-white">
+                                        ✨ Bắt đầu tại đây
+                                      </span>
+                                    )}
                                     <p className="truncate text-xs font-bold text-slate-900">
                                       {leaf.title}
                                     </p>
                                     <div className="mt-1 flex items-center gap-1.5 text-[10px]">
-                                      <span className={`rounded px-1.5 py-0.5 font-bold ${branch.color.badgeBg} ${branch.color.badgeText}`}>
+                                      <span
+                                        className={`rounded px-1.5 py-0.5 font-bold ${branch.color.badgeBg} ${branch.color.badgeText}`}
+                                      >
                                         {leaf.cefrLevel}
                                       </span>
                                       <span className="text-slate-500">
@@ -1069,7 +1518,7 @@ export function VocabularyMindmapTree({
                                     className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
                                       isHeavyLeaf
                                         ? `${branch.color.badgeBg} ${branch.color.badgeText}`
-                                        : 'bg-slate-100 text-slate-600'
+                                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                                     }`}
                                   >
                                     {isHeavyLeaf ? '🌿 ' : ''}

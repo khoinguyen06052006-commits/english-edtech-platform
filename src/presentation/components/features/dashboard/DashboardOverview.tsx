@@ -52,6 +52,7 @@ import {
 import { buildAuthHref } from '@/shared/utils/auth-redirect';
 import { formatFriendlyDisplayName } from '@/shared/utils/display-name';
 import {
+  computeMindmapWordSummary,
   createEmptyPillarProgress,
   DashboardPillarProgress,
 } from '@/shared/utils/pillar-progress';
@@ -241,6 +242,14 @@ export function DashboardOverview({
       sum + (livePillarProgress.readingByLevel[meta.level]?.total ?? 0),
     0
   );
+  const mindmapWordSummary = useMemo(
+    () => computeMindmapWordSummary(availableDecks),
+    [availableDecks]
+  );
+  const standardMindmapWords =
+    mindmapWordSummary.mindmapTopicsMatched > 0
+      ? mindmapWordSummary.mindmapWordsCount
+      : MINDMAP_TOTAL_COUNTS.standardWordsBaseline;
 
   const featureHref = (targetPath: string) =>
     isAuth ? targetPath : buildAuthHref('/login', targetPath);
@@ -719,10 +728,15 @@ export function DashboardOverview({
               {MINDMAP_TOTAL_COUNTS.leaves} Chủ đề
             </span>
             <h2 className="text-lg font-extrabold text-slate-900">
-              Lộ trình {MINDMAP_TOTAL_COUNTS.targetTotalWords.toLocaleString()} từ vựng theo Sơ đồ Cây Mindmap
+              Lộ trình {standardMindmapWords.toLocaleString()} từ vựng chuẩn theo Sơ đồ Cây Mindmap
             </h2>
             <p className="text-xs text-slate-600">
               Chọn một trong 8 cành kiến thức bên dưới để mở ngay nhánh chủ đề muốn chinh phục:
+              {mindmapWordSummary.extraDecksCount > 0 && (
+                <span className="mt-1 block text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  + {mindmapWordSummary.extraDecksCount} bộ thẻ mở rộng / cá nhân ({mindmapWordSummary.extraWordsCount.toLocaleString()} từ ngoài cây)
+                </span>
+              )}
             </p>
           </div>
           <Link

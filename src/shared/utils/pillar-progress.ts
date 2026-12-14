@@ -64,11 +64,21 @@ export function createEmptyPillarProgress(): DashboardPillarProgress {
   };
 }
 
-function matchDeckToMindmapLeaf(
-  leaf: MindmapLeafTopic,
-  deckBySlug: Map<string, Deck>,
-  allDecks: Deck[]
-): Deck | null {
+export type MindmapMatchableDeck = Pick<
+  Deck,
+  'id' | 'slug' | 'title' | 'topic' | 'cardsCount'
+>;
+
+export interface MindmapWordSummary {
+  mindmapTopicsMatched: number;
+  mindmapWordsCount: number;
+  extraDecksCount: number;
+  extraWordsCount: number;
+}
+
+export function findMatchedDeckForLeaf<
+  T extends Pick<Deck, 'slug' | 'title' | 'topic'>
+>(leaf: MindmapLeafTopic, deckBySlug: Map<string, T>, allDecks: T[]): T | null {
   const exact = deckBySlug.get(leaf.slug);
   if (exact) return exact;
 
@@ -89,6 +99,46 @@ function matchDeckToMindmapLeaf(
   return null;
 }
 
+export function computeMindmapWordSummary<T extends MindmapMatchableDeck>(
+  decks: T[]
+): MindmapWordSummary {
+  const deckBySlug = new Map(decks.map((d) => [d.slug, d]));
+  const matchedDeckIds = new Set<string>();
+  let mindmapTopicsMatched = 0;
+  let mindmapWordsCount = 0;
+
+  for (const branch of VOCABULARY_MINDMAP_BRANCHES) {
+    for (const subBranch of branch.subBranches) {
+      for (const leaf of subBranch.leaves) {
+        const matched = findMatchedDeckForLeaf(leaf, deckBySlug, decks);
+        if (matched) {
+          mindmapTopicsMatched += 1;
+          if (!matchedDeckIds.has(matched.id)) {
+            matchedDeckIds.add(matched.id);
+            mindmapWordsCount += matched.cardsCount;
+          }
+        }
+      }
+    }
+  }
+
+  let extraDecksCount = 0;
+  let extraWordsCount = 0;
+  for (const d of decks) {
+    if (!matchedDeckIds.has(d.id)) {
+      extraDecksCount += 1;
+      extraWordsCount += d.cardsCount;
+    }
+  }
+
+  return {
+    mindmapTopicsMatched,
+    mindmapWordsCount,
+    extraDecksCount,
+    extraWordsCount,
+  };
+}
+
 export function computeMindmapBranchProgress(
   decks: Array<Pick<Deck, 'id' | 'slug' | 'title' | 'topic'>>,
   learnedDeckIds: Set<string>
@@ -104,7 +154,7 @@ export function computeMindmapBranchProgress(
     for (const subBranch of branch.subBranches) {
       for (const leaf of subBranch.leaves) {
         totalTopics += 1;
-        const matchedDeck = matchDeckToMindmapLeaf(leaf, deckBySlug, fullDecks);
+        const matchedDeck = findMatchedDeckForLeaf(leaf, deckBySlug, fullDecks);
         if (matchedDeck && learnedDeckIds.has(matchedDeck.id)) {
           completedTopics += 1;
         }
