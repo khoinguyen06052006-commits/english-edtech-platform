@@ -13,15 +13,8 @@ import { DEMO_QUIZ } from '@/shared/data/demo-learning-data';
 
 export const dynamic = 'force-dynamic';
 
-export default async function QuizzesPage({
-  searchParams,
-}: {
-  searchParams?: { mode?: string };
-}) {
-  const [{ decks, currentUserId }, initialMode] = [
-    await loadDeckCatalogData(),
-    searchParams?.mode === 'ai' ? ('ai' as const) : ('vocab' as const),
-  ];
+export default async function QuizzesPage() {
+  const { decks, currentUserId } = await loadDeckCatalogData();
 
   let quizzes = [DEMO_QUIZ];
 
@@ -52,11 +45,10 @@ export default async function QuizzesPage({
 
   return (
     <div className="space-y-10">
-      {/* Vocab & AI Test Configurator -> QuizRoom -> QuizResult */}
+      {/* Vocab Test Configurator -> QuizRoom -> QuizResult */}
       <SmartQuizWorkspace
         decks={decks}
         isAuthenticated={Boolean(currentUserId)}
-        initialMode={initialMode}
       />
 
       {/* Saved / Curated Quiz Bank */}

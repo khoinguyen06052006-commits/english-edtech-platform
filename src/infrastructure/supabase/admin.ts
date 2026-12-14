@@ -9,7 +9,7 @@ export function isSupabaseAdminConfigured(): boolean {
 }
 
 /**
- * Server-only Supabase client using Service Role Key (bypasses RLS for caching AI-generated quizzes).
+ * Server-only Supabase client using Service Role Key (bypasses RLS for server-side quiz and vocabulary operations).
  * NEVER import this module in Client Components.
  */
 export function createSupabaseAdminClient() {

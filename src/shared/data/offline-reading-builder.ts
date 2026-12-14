@@ -10,7 +10,7 @@ import {
   ReadingPassage,
   ReadingVocabularyNote,
 } from '@/core/entities/reading.entity';
-import { slugifyReadingTitle } from '@/infrastructure/ai/ai-reading.service';
+import { slugifyReadingTitle } from '@/shared/utils/reading-slug';
 import { attachGrammarLinksToHighlights } from '@/shared/utils/grammar-matcher';
 
 const COLOR_TAGS: GrammarHighlightColorTag[] = [

@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
-  AlertCircle,
   ArrowRight,
   BookOpen,
   CheckCircle2,
@@ -13,11 +11,8 @@ import {
   Clock,
   FileText,
   Filter,
-  Loader2,
   RotateCcw,
   Search,
-  Sparkles,
-  Wand2,
 } from 'lucide-react';
 import { CEFRLevel } from '@/core/entities/flashcard.entity';
 import {
@@ -29,8 +24,6 @@ import {
   UserReadingProgress,
 } from '@/core/entities/reading.entity';
 import { Button } from '@/presentation/components/ui/button';
-import { Modal } from '@/presentation/components/ui/modal';
-import { loadSavedMistakeCards } from '@/shared/data/demo-learning-data';
 
 const PAGE_SIZE = 12;
 
@@ -87,21 +80,6 @@ export function loadLocalCustomPassages(): ReadingPassage[] {
   }
 }
 
-export function saveLocalCustomPassage(passage: ReadingPassage): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const existing = loadLocalCustomPassages().filter(
-      (p) => p.slug !== passage.slug
-    );
-    window.localStorage.setItem(
-      LOCAL_CUSTOM_PASSAGES_KEY,
-      JSON.stringify([passage, ...existing].slice(0, 20))
-    );
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
 interface ReadingCatalogClientProps {
   passages: ReadingPassage[];
   initialProgressBySlug: Record<string, UserReadingProgress>;
@@ -113,8 +91,6 @@ export function ReadingCatalogClient({
   initialProgressBySlug,
   initialLevel = 'ALL',
 }: ReadingCatalogClientProps) {
-  const router = useRouter();
-
   const [customPassages, setCustomPassages] = useState<ReadingPassage[]>([]);
 
   const [selectedLevel, setSelectedLevel] = useState<CEFRLevel | 'ALL'>(
@@ -128,16 +104,6 @@ export function ReadingCatalogClient({
   >('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-
-  // AI Generate Modal State
-  const [aiModalOpen, setAiModalOpen] = useState(false);
-  const [aiLevel, setAiLevel] = useState<CEFRLevel>('B1');
-  const [aiCategory, setAiCategory] = useState<ReadingCategory>('short_story');
-  const [aiTopic, setAiTopic] = useState('');
-  const [aiUseMistakes, setAiUseMistakes] = useState(false);
-  const [aiGenerating, setAiGenerating] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [aiSuggestedSlug, setAiSuggestedSlug] = useState<string | null>(null);
 
   useEffect(() => {
     setCustomPassages(loadLocalCustomPassages());
@@ -239,60 +205,6 @@ export function ReadingCatalogClient({
     setCurrentPage(1);
   };
 
-  const handleGenerateWithAi = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAiGenerating(true);
-    setAiError(null);
-    setAiSuggestedSlug(null);
-
-    try {
-      const localMistakes = loadSavedMistakeCards()
-        .map((c) => c.frontText)
-        .filter((w) => w.length <= 32)
-        .slice(0, 8);
-
-      const response = await fetch('/api/reading/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          level: aiLevel,
-          category: aiCategory,
-          customTopic: aiTopic.trim(),
-          useMistakes: aiUseMistakes,
-          clientTargetWords: localMistakes,
-        }),
-      });
-
-      const data = (await response.json()) as {
-        passage?: ReadingPassage;
-        error?: string;
-        suggestedSlug?: string;
-      };
-
-      if (!response.ok || !data.passage) {
-        setAiError(
-          data.error ?? 'Không thể tạo bài đọc mới lúc này. Vui lòng thử lại.'
-        );
-        if (data.suggestedSlug) {
-          setAiSuggestedSlug(data.suggestedSlug);
-        }
-        setAiGenerating(false);
-        return;
-      }
-
-      saveLocalCustomPassage(data.passage);
-      setCustomPassages((prev) => [
-        data.passage!,
-        ...prev.filter((p) => p.slug !== data.passage!.slug),
-      ]);
-      setAiModalOpen(false);
-      router.push(`/reading/${data.passage.slug}`);
-    } catch {
-      setAiError('Kết nối thất bại khi gọi AI tạo bài đọc.');
-      setAiGenerating(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* Header Banner */}
@@ -324,19 +236,6 @@ export function ReadingCatalogClient({
                 </span>
               </p>
             </div>
-
-            <Button
-              type="button"
-              onClick={() => {
-                setAiError(null);
-                setAiSuggestedSlug(null);
-                setAiModalOpen(true);
-              }}
-              className="h-11 gap-2 rounded-2xl border-b-4 border-indigo-700 bg-indigo-600 px-5 text-sm font-bold text-white hover:bg-indigo-700"
-            >
-              <Sparkles className="h-4 w-4" />
-              ✨ AI Tạo bài đọc mới theo chủ đề
-            </Button>
           </div>
         </div>
       </section>
@@ -491,21 +390,12 @@ export function ReadingCatalogClient({
             Không tìm thấy bài đọc phù hợp với bộ lọc hiện tại
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Hãy đặt lại bộ lọc hoặc dùng AI để tạo riêng 1 bài đọc mới theo chủ đề bạn thích.
+            Hãy đặt lại bộ lọc hoặc chọn cấp độ CEFR khác để tiếp tục luyện đọc.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
               <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
               Đặt lại bộ lọc
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setAiModalOpen(true)}
-              className="bg-indigo-600 text-white hover:bg-indigo-700"
-            >
-              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-              Tạo bài đọc với AI
             </Button>
           </div>
         </div>
@@ -663,133 +553,6 @@ export function ReadingCatalogClient({
           )}
         </div>
       )}
-
-      {/* Modal: AI Generate Custom Reading Passage */}
-      <Modal
-        open={aiModalOpen}
-        onOpenChange={(open) => {
-          if (!aiGenerating) setAiModalOpen(open);
-        }}
-        title="✨ AI Tạo bài đọc mới theo chủ đề"
-        description="Hệ thống AI sẽ biên soạn đoạn văn đúng cấp độ CEFR, kèm chú giải từ vựng IPA và cụm ngữ pháp bấm soi trực tiếp."
-      >
-        <form onSubmit={handleGenerateWithAi} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                Trình độ CEFR
-              </label>
-              <select
-                value={aiLevel}
-                onChange={(e) => setAiLevel(e.target.value as CEFRLevel)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-indigo-500 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100"
-              >
-                {READING_LEVEL_META.map((m) => (
-                  <option key={m.level} value={m.level}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                Thể loại
-              </label>
-              <select
-                value={aiCategory}
-                onChange={(e) =>
-                  setAiCategory(e.target.value as ReadingCategory)
-                }
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-indigo-500 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100"
-              >
-                {READING_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {READING_CATEGORY_LABELS[cat]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5 transition hover:bg-indigo-50 dark:border-indigo-400/35 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/20">
-            <input
-              type="checkbox"
-              checked={aiUseMistakes}
-              onChange={(e) => setAiUseMistakes(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500"
-            />
-            <div>
-              <p className="text-xs font-extrabold text-indigo-950 dark:text-indigo-200">
-                🎯 Luyện từ các từ tôi hay làm sai
-              </p>
-              <p className="text-[11px] text-indigo-700 dark:text-indigo-300">
-                AI tự động lồng ghép những từ bạn từng quên trong Flashcard hoặc làm sai trong bài Test vào bài đọc mới.
-              </p>
-            </div>
-          </label>
-
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">
-              Chủ đề tùy chọn (tiếng Việt hoặc tiếng Anh)
-            </label>
-            <input
-              type="text"
-              value={aiTopic}
-              onChange={(e) => setAiTopic(e.target.value)}
-              placeholder="Ví dụ: Công nghệ xanh tại đô thị, Mẹo phỏng vấn tiếng Anh..."
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:ring-indigo-500/20"
-            />
-          </div>
-
-          {aiError && (
-            <div className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
-              <div className="flex items-start gap-2">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-300" />
-                <span>{aiError}</span>
-              </div>
-              {aiSuggestedSlug && (
-                <Link
-                  href={`/reading/${aiSuggestedSlug}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-indigo-700 shadow-sm hover:bg-indigo-50 dark:border dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  Mở ngay bài đọc chuẩn cấp độ {aiLevel}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              )}
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={aiGenerating}
-              onClick={() => setAiModalOpen(false)}
-            >
-              Hủy
-            </Button>
-            <Button
-              type="submit"
-              disabled={aiGenerating}
-              className="gap-2 rounded-2xl bg-indigo-600 px-5 text-sm font-bold text-white hover:bg-indigo-700"
-            >
-              {aiGenerating ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Đang biên soạn bài đọc...
-                </>
-              ) : (
-                <>
-                  <Wand2 className="h-4 w-4" />
-                  Tạo bài đọc ngay
-                </>
-              )}
-            </Button>
-          </div>
-        </form>
-      </Modal>
     </div>
   );
 }

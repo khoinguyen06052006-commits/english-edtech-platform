@@ -27,3 +27,15 @@ export const SubmitQuizAttemptSchema = z.object({
 });
 
 export type SubmitQuizAttemptDTO = z.infer<typeof SubmitQuizAttemptSchema>;
+
+export const SubmitQuizApiSchema = z.object({
+  quizId: z.string().min(1),
+  quizTitle: z.string().min(1).optional(),
+  passScorePercent: z.number().min(0).max(100).optional().default(70),
+  startedAt: z.coerce.date(),
+  timeSpentSeconds: z.number().int().min(0),
+  answers: z.array(SubmittedAnswerSchema),
+  gradingToken: z.string().optional(),
+});
+
+export type SubmitQuizApiDTO = z.infer<typeof SubmitQuizApiSchema>;

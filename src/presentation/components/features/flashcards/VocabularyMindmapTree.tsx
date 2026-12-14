@@ -1619,7 +1619,7 @@ export function VocabularyMindmapTree({
                 </p>
                 <p className="leading-relaxed text-amber-900 dark:text-amber-100">
                   Chạy lệnh sau trong Terminal để nạp nhanh chủ đề{' '}
-                  <strong>{selectedLeaf.leaf.title}</strong> ({selectedLeaf.leaf.targetWordCount} từ, hỗ trợ cả khi không có Gemini API Key):
+                  <strong>{selectedLeaf.leaf.title}</strong> ({selectedLeaf.leaf.targetWordCount} từ, chế độ offline chuẩn hóa):
                 </p>
                 <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-slate-900 px-3 py-2 font-mono text-[11px] text-emerald-300">
                   <Terminal className="h-3.5 w-3.5 shrink-0" />

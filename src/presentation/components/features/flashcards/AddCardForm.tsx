@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   Loader2,
   Plus,
-  Sparkles,
+  Search,
   Volume2,
 } from 'lucide-react';
 import {
@@ -15,6 +15,7 @@ import {
   PART_OF_SPEECH_LABELS,
   PART_OF_SPEECH_VALUES,
 } from '@/core/entities/flashcard.entity';
+import { normalizePartOfSpeechTag } from '@/core/services/vocab-sanitization.service';
 import { addCardToDeckAction } from '@/presentation/actions/flashcard.actions';
 import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
@@ -35,10 +36,23 @@ const PART_OF_SPEECH_OPTIONS = PART_OF_SPEECH_VALUES.map((value) => ({
   label: PART_OF_SPEECH_LABELS[value],
 }));
 
+interface FreeDictionaryEntry {
+  word?: string;
+  phonetic?: string;
+  phonetics?: Array<{ text?: string }>;
+  meanings?: Array<{
+    partOfSpeech?: string;
+    synonyms?: string[];
+    definitions?: Array<{
+      definition?: string;
+      example?: string;
+      synonyms?: string[];
+    }>;
+  }>;
+}
+
 export function AddCardForm({
   deckId,
-  deckTopic,
-  deckLevel,
   onCardAdded,
 }: AddCardFormProps) {
   const router = useRouter();
@@ -53,7 +67,7 @@ export function AddCardForm({
   const [exampleVi, setExampleVi] = useState('');
   const [synonymsInput, setSynonymsInput] = useState('');
 
-  const [isAutofilling, setIsAutofilling] = useState(false);
+  const [isLookingUp, setIsLookingUp] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
@@ -65,71 +79,99 @@ export function AddCardForm({
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const handleAutofill = async () => {
+  const handleDictionaryLookup = async () => {
     const trimmedWord = word.trim();
-    if (!trimmedWord || isAutofilling) {
+    if (!trimmedWord || isLookingUp) {
       setFeedback({
         type: 'error',
-        text: 'Vui lòng nhập từ hoặc cụm từ tiếng Anh vào ô Từ vựng trước.',
+        text: 'Vui lòng nhập từ tiếng Anh vào ô Từ vựng trước.',
       });
       wordInputRef.current?.focus();
       return;
     }
 
-    setIsAutofilling(true);
+    setIsLookingUp(true);
     setFeedback(null);
 
     try {
-      const response = await fetch('/api/vocabulary/autofill', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          word: trimmedWord,
-          contextTopic: deckTopic,
-          targetLevel: deckLevel,
-        }),
-      });
+      const response = await fetch(
+        `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(
+          trimmedWord.toLowerCase()
+        )}`
+      );
 
-      const data = (await response.json()) as {
-        word?: string;
-        ipa?: string;
-        part_of_speech?: string;
-        meaning_vi?: string;
-        example_en?: string;
-        example_vi?: string;
-        synonyms?: string[];
-        error?: string;
-      };
-
-      if (!response.ok || !data.meaning_vi) {
+      if (!response.ok) {
         setFeedback({
           type: 'error',
-          text: data.error ?? 'Không thể tự điền từ vựng bằng AI.',
+          text: `Không tìm thấy "${trimmedWord}" trên từ điển Anh–Anh mở (chỉ hỗ trợ từ đơn tiếng Anh). Bạn hãy nhập thủ công thông tin bên dưới.`,
         });
         return;
       }
 
-      if (data.word) setWord(data.word);
-      if (data.ipa) setIpa(data.ipa);
-      if (data.part_of_speech) setPartOfSpeech(data.part_of_speech);
-      setMeaningVi(data.meaning_vi);
-      if (data.example_en) setExampleEn(data.example_en);
-      if (data.example_vi) setExampleVi(data.example_vi);
-      if (Array.isArray(data.synonyms)) {
-        setSynonymsInput(data.synonyms.join(', '));
+      const entries = (await response.json()) as FreeDictionaryEntry[];
+      const first = Array.isArray(entries) ? entries[0] : undefined;
+      if (!first || !first.meanings?.length) {
+        setFeedback({
+          type: 'error',
+          text: `Từ điển chưa có dữ liệu chi tiết cho "${trimmedWord}". Vui lòng tự điền thông tin bên dưới.`,
+        });
+        return;
+      }
+
+      const resolvedIpa =
+        first.phonetic?.trim() ||
+        first.phonetics?.find((p) => p.text?.trim())?.text?.trim() ||
+        '';
+
+      const preferredMeaning =
+        first.meanings.find((m) =>
+          m.definitions?.some((d) => d.example?.trim())
+        ) ?? first.meanings[0];
+
+      const resolvedPos = normalizePartOfSpeechTag(
+        preferredMeaning?.partOfSpeech,
+        trimmedWord
+      );
+
+      let resolvedExample = '';
+      for (const meaning of [preferredMeaning, ...first.meanings]) {
+        const hit = meaning?.definitions?.find((d) => d.example?.trim());
+        if (hit?.example?.trim()) {
+          resolvedExample = hit.example.trim();
+          break;
+        }
+      }
+
+      const synPool = [
+        ...(preferredMeaning?.synonyms ?? []),
+        ...(preferredMeaning?.definitions?.[0]?.synonyms ?? []),
+      ]
+        .map((s) => s.trim())
+        .filter(
+          (s) => s.length > 0 && s.toLowerCase() !== trimmedWord.toLowerCase()
+        );
+      const uniqueSyns = Array.from(new Set(synPool)).slice(0, 4);
+
+      if (resolvedIpa) setIpa(resolvedIpa);
+      setPartOfSpeech(resolvedPos);
+      if (resolvedExample) setExampleEn(resolvedExample);
+      if (uniqueSyns.length > 0 && !synonymsInput.trim()) {
+        setSynonymsInput(uniqueSyns.join(', '));
       }
 
       setFeedback({
         type: 'success',
-        text: 'AI đã điền đầy đủ thông tin! Hãy kiểm tra lại và bấm "Lưu thẻ".',
+        text: `Đã tra nhanh IPA, từ loại${
+          resolvedExample ? ' và ví dụ tiếng Anh' : ''
+        }! Hãy nhập Nghĩa tiếng Việt rồi bấm "Lưu thẻ".`,
       });
     } catch {
       setFeedback({
         type: 'error',
-        text: 'Lỗi kết nối tới /api/vocabulary/autofill.',
+        text: 'Không thể kết nối tới từ điển mở lúc này. Vui lòng thử lại hoặc nhập thủ công.',
       });
     } finally {
-      setIsAutofilling(false);
+      setIsLookingUp(false);
     }
   };
 
@@ -182,16 +224,16 @@ export function AddCardForm({
             Thêm từ vựng mới vào bộ thẻ
           </h2>
           <p className="text-xs text-slate-500">
-            Nhập từ tiếng Anh rồi nhấn <strong>✨ AI Tự điền</strong> để điền nhanh IPA, nghĩa và ví dụ.
+            Nhập từ tiếng Anh rồi nhấn <strong>🔍 Tra nhanh từ điển</strong> để điền nhanh IPA, từ loại và ví dụ tiếng Anh.
           </p>
         </div>
         <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50 dark:border dark:border-indigo-400/30 dark:bg-indigo-500/20 dark:text-indigo-200">
-          Gemini AI Autofill
+          Từ điển Anh–Anh mở
         </Badge>
       </div>
 
       <form onSubmit={handleSaveCard} className="space-y-4">
-        {/* Word + Pronounce + AI Autofill */}
+        {/* Word + Pronounce + Dictionary Lookup */}
         <div className="space-y-1.5">
           <label className="block text-xs font-bold text-slate-700">
             Từ vựng (Word / Phrase) <span className="text-rose-500">*</span>
@@ -225,19 +267,19 @@ export function AddCardForm({
 
               <Button
                 type="button"
-                disabled={isAutofilling || !word.trim()}
-                onClick={() => void handleAutofill()}
+                disabled={isLookingUp || !word.trim()}
+                onClick={() => void handleDictionaryLookup()}
                 className="shrink-0 border-b-2 border-indigo-800 bg-indigo-600 font-bold text-white hover:bg-indigo-700"
               >
-                {isAutofilling ? (
+                {isLookingUp ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Đang tra AI...
+                    Đang tra từ điển...
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4" />
-                    ✨ AI Tự điền
+                    <Search className="h-4 w-4" />
+                    Tra nhanh từ điển
                   </>
                 )}
               </Button>

@@ -1,15 +1,12 @@
 'use client';
 
-import { FormEvent, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   BookmarkCheck,
   BookmarkPlus,
-  Bot,
   CheckCircle2,
-  Loader2,
   RotateCcw,
-  Send,
   Sparkles,
   Trophy,
   XCircle,
@@ -22,7 +19,6 @@ import { saveMistakeToFlashcardAction } from '@/presentation/actions/quiz.action
 import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
-import { Input } from '@/presentation/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { getMemeForQuizScore } from '@/shared/constants/english-memes';
@@ -32,17 +28,6 @@ interface QuizResultProps {
   onRetake?: () => void;
   onNewTest?: () => void;
 }
-
-interface TutorMessage {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-const QUICK_TUTOR_PROMPTS = [
-  'Tại sao chỗ này không dùng thì khác?',
-  'Phân tích vì sao đáp án của mình sai?',
-  'Cho mình thêm 2 ví dụ tương tự để nhớ',
-];
 
 function formatDuration(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -57,13 +42,6 @@ export function QuizResult({ result, onRetake, onNewTest }: QuizResultProps) {
   const [savedCards, setSavedCards] = useState<Record<string, boolean>>({});
   const [savingCards, setSavingCards] = useState<Record<string, boolean>>({});
 
-  // Inline AI Tutor chat state per questionId
-  const [openTutorIds, setOpenTutorIds] = useState<Record<string, boolean>>({});
-  const [tutorChats, setTutorChats] = useState<Record<string, TutorMessage[]>>(
-    {}
-  );
-  const [tutorInputs, setTutorInputs] = useState<Record<string, string>>({});
-  const [tutorLoading, setTutorLoading] = useState<Record<string, boolean>>({});
   const scoreMeme = useMemo(
     () => getMemeForQuizScore(result.scorePercent),
     [result.quizId, result.scorePercent]
@@ -87,79 +65,6 @@ export function QuizResult({ result, onRetake, onNewTest }: QuizResultProps) {
     if (actionRes.ok) {
       setSavedCards((prev) => ({ ...prev, [item.questionId]: true }));
     }
-  };
-
-  const sendTutorQuestion = async (
-    item: QuestionReviewDetail,
-    questionText: string
-  ) => {
-    const trimmed = questionText.trim();
-    if (!trimmed || tutorLoading[item.questionId]) return;
-
-    const currentHistory = tutorChats[item.questionId] ?? [];
-    const nextHistory: TutorMessage[] = [
-      ...currentHistory,
-      { role: 'user', content: trimmed },
-    ];
-
-    setTutorChats((prev) => ({ ...prev, [item.questionId]: nextHistory }));
-    setTutorInputs((prev) => ({ ...prev, [item.questionId]: '' }));
-    setTutorLoading((prev) => ({ ...prev, [item.questionId]: true }));
-
-    try {
-      const response = await fetch('/api/quiz/tutor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          questionPrompt: item.prompt,
-          userAnswerText: item.userAnswerText,
-          correctAnswerText: item.correctAnswerText,
-          baseExplanation: item.explanation,
-          grammarTopic: item.grammarTopic,
-          userQuestion: trimmed,
-          history: currentHistory,
-        }),
-      });
-
-      const data = (await response.json()) as {
-        reply?: string;
-        error?: string;
-      };
-
-      const replyText =
-        data.reply ??
-        data.error ??
-        'Gia sư AI chưa thể phản hồi lúc này. Vui lòng thử lại.';
-
-      setTutorChats((prev) => ({
-        ...prev,
-        [item.questionId]: [
-          ...nextHistory,
-          { role: 'assistant', content: replyText },
-        ],
-      }));
-    } catch {
-      setTutorChats((prev) => ({
-        ...prev,
-        [item.questionId]: [
-          ...nextHistory,
-          {
-            role: 'assistant',
-            content: 'Lỗi kết nối khi gọi Gia sư AI. Vui lòng thử lại.',
-          },
-        ],
-      }));
-    } finally {
-      setTutorLoading((prev) => ({ ...prev, [item.questionId]: false }));
-    }
-  };
-
-  const handleTutorFormSubmit = (
-    e: FormEvent,
-    item: QuestionReviewDetail
-  ) => {
-    e.preventDefault();
-    void sendTutorQuestion(item, tutorInputs[item.questionId] ?? '');
   };
 
   return (
@@ -288,9 +193,6 @@ export function QuizResult({ result, onRetake, onNewTest }: QuizResultProps) {
         {filteredReviews.map((item, idx) => {
           const isSaved = Boolean(savedCards[item.questionId]);
           const isSaving = Boolean(savingCards[item.questionId]);
-          const isTutorOpen = Boolean(openTutorIds[item.questionId]);
-          const messages = tutorChats[item.questionId] ?? [];
-          const isTutorBusy = Boolean(tutorLoading[item.questionId]);
 
           return (
             <Card
@@ -328,29 +230,9 @@ export function QuizResult({ result, onRetake, onNewTest }: QuizResultProps) {
                   </h3>
                 </div>
 
-                {/* 2 Special Actions for Wrong Answers */}
+                {/* Action for Wrong Answers */}
                 {!item.isCorrect && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setOpenTutorIds((prev) => ({
-                          ...prev,
-                          [item.questionId]: !prev[item.questionId],
-                        }))
-                      }
-                      className={
-                        isTutorOpen
-                          ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
-                          : ''
-                      }
-                    >
-                      <Bot className="h-4 w-4 text-indigo-600 dark:text-indigo-300" />
-                      Hỏi gia sư AI thêm
-                    </Button>
-
                     <Button
                       type="button"
                       size="sm"
@@ -427,80 +309,6 @@ export function QuizResult({ result, onRetake, onNewTest }: QuizResultProps) {
                 <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-sm leading-relaxed text-slate-700 dark:border-white/10 dark:bg-slate-900/75 dark:text-slate-200">
                   <strong className="text-slate-900 dark:text-slate-100">Giải thích:</strong>{' '}
                   {item.explanation}
-                </div>
-              )}
-
-              {/* Inline AI Tutor Mini Chat Box */}
-              {!item.isCorrect && isTutorOpen && (
-                <div className="space-y-3 rounded-2xl border border-indigo-200 bg-white p-4 shadow-sm dark:border-indigo-400/40 dark:bg-slate-900/85">
-                  <div className="flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-indigo-300">
-                    <Bot className="h-4 w-4" />
-                    Gia sư AI · Giải đáp chuyên sâu cho câu hỏi này
-                  </div>
-
-                  {messages.length === 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {QUICK_TUTOR_PROMPTS.map((qPrompt) => (
-                        <button
-                          key={qPrompt}
-                          type="button"
-                          onClick={() => void sendTutorQuestion(item, qPrompt)}
-                          className="rounded-full border border-indigo-100 bg-indigo-50/70 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/30 dark:bg-indigo-500/20 dark:text-indigo-200 dark:hover:bg-indigo-500/30"
-                        >
-                          {qPrompt}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {messages.length > 0 && (
-                    <div className="max-h-64 space-y-2.5 overflow-y-auto pr-1">
-                      {messages.map((msg, mIdx) => (
-                        <div
-                          key={mIdx}
-                          className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line ${
-                            msg.role === 'user'
-                              ? 'ml-8 bg-indigo-600 font-medium text-white'
-                              : 'mr-8 border border-slate-100 bg-slate-50 text-slate-800 dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-200'
-                          }`}
-                        >
-                          {msg.content}
-                        </div>
-                      ))}
-                      {isTutorBusy && (
-                        <div className="mr-8 inline-flex items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-500 dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-300">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          Gia sư AI đang suy nghĩ...
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <form
-                    onSubmit={(e) => handleTutorFormSubmit(e, item)}
-                    className="flex gap-2"
-                  >
-                    <Input
-                      value={tutorInputs[item.questionId] ?? ''}
-                      onChange={(e) =>
-                        setTutorInputs((prev) => ({
-                          ...prev,
-                          [item.questionId]: e.target.value,
-                        }))
-                      }
-                      placeholder="Đặt câu hỏi thêm cho Gia sư AI (VD: Tại sao không dùng thì HTHT?)..."
-                      className="h-10 flex-1 text-xs"
-                    />
-                    <Button
-                      type="submit"
-                      size="sm"
-                      disabled={isTutorBusy}
-                      className="h-10 px-4"
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                      Gửi
-                    </Button>
-                  </form>
                 </div>
               )}
             </Card>

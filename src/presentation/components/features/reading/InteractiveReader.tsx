@@ -167,7 +167,7 @@ export function InteractiveReader({
   // Speech engine
   const speech = useReadingSpeech();
 
-  // Check localStorage for custom AI passage if not persisted to DB yet
+  // Check localStorage for saved custom passage if not persisted to DB yet
   useEffect(() => {
     if (!initialPassage) {
       const localMatch = loadLocalCustomPassages().find((p) => p.slug === slug);

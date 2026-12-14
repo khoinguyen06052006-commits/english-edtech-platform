@@ -3,19 +3,13 @@ import { SmartQuizWorkspace } from '@/presentation/components/features/quizzes/S
 
 export const dynamic = 'force-dynamic';
 
-export default async function ProtectedQuizPage({
-  searchParams,
-}: {
-  searchParams?: { mode?: string };
-}) {
+export default async function ProtectedQuizPage() {
   const { decks, currentUserId } = await loadDeckCatalogData();
-  const initialMode = searchParams?.mode === 'ai' ? 'ai' : 'vocab';
 
   return (
     <SmartQuizWorkspace
       decks={decks}
       isAuthenticated={Boolean(currentUserId)}
-      initialMode={initialMode}
     />
   );
 }

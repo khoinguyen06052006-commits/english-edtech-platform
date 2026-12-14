@@ -52,3 +52,5 @@ export interface VocabQuizSessionResponse {
   gradingToken?: string;
   questions: QuestionPublicView[];
 }
+
+export type GeneratedQuizSession = VocabQuizSessionResponse;

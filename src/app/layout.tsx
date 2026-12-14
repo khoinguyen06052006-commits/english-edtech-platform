@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'LinguaCore — Nền Tảng Học Tiếng Anh Thông Minh',
   description:
-    'Học từ vựng, ngữ pháp và luyện thi IELTS/TOEIC với Flashcard SRS 3D, Bài Đọc, Ngữ Pháp, Bài Test AI và Hồ sơ phân tích tiến độ.',
+    'Học từ vựng, ngữ pháp và luyện thi IELTS/TOEIC với Flashcard SRS 3D, Bài Đọc, Ngữ Pháp, Bài Test Từ Vựng và Hồ sơ phân tích tiến độ.',
 };
 
 export default async function RootLayout({

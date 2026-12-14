@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { SupabaseClient } from '@supabase/supabase-js';
-import { SubmitQuizApiSchema } from '@/application/dtos/ai-quiz.dto';
+import { SubmitQuizApiSchema } from '@/application/dtos/quiz.dto';
 import {
   Question,
   QuestionReviewDetail,

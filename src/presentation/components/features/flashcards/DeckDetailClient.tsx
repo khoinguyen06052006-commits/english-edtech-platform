@@ -207,7 +207,7 @@ export function DeckDetailClient({
               Bộ thẻ công khai của hệ thống
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-300">
-              Bạn có thể học ngay hoặc tạo bộ thẻ cá nhân riêng để tự thêm từ vựng mới bằng AI.
+              Bạn có thể học ngay hoặc tự tạo bộ thẻ cá nhân để thêm từ vựng mới, tra nhanh từ điển &amp; nhập từ danh sách/CSV.
             </p>
           </div>
           <CreateDeckModal />

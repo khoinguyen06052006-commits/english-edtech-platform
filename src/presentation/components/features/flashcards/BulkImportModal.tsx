@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Download,
   FileSpreadsheet,
   FileText,
   Loader2,
-  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -68,8 +68,6 @@ const PART_OF_SPEECH_LIST = PART_OF_SPEECH_VALUES;
 
 export function BulkImportModal({
   deckId,
-  deckTopic,
-  deckLevel,
   existingWords,
   onCardsAdded,
 }: BulkImportModalProps) {
@@ -86,7 +84,6 @@ export function BulkImportModal({
   // Preview table states
   const [previewRows, setPreviewRows] = useState<EditablePreviewRow[]>([]);
 
-  const [isEnriching, setIsEnriching] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [statusBanner, setStatusBanner] = useState<{
     type: 'success' | 'error';
@@ -191,64 +188,7 @@ export function BulkImportModal({
     }));
   };
 
-  const handleEnrichWithAI = async () => {
-    if (activeParsedRows.length === 0 || isEnriching) return;
-    if (exceedsLimit) {
-      setStatusBanner({
-        type: 'error',
-        text: `Chỉ được nhập tối đa ${MAX_BULK_ITEMS} từ/lần (hiện có ${activeParsedRows.length} từ).`,
-      });
-      return;
-    }
-
-    setIsEnriching(true);
-    setStatusBanner(null);
-
-    try {
-      const response = await fetch('/api/vocabulary/bulk-enrich', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contextTopic: deckTopic,
-          targetLevel: deckLevel,
-          items: activeParsedRows,
-        }),
-      });
-
-      const data = (await response.json()) as {
-        items?: Array<{
-          word: string;
-          ipa: string;
-          partOfSpeech: string;
-          meaningVi: string;
-          exampleEn: string;
-          exampleVi: string;
-          synonyms: string[];
-        }>;
-        error?: string;
-      };
-
-      if (!response.ok || !data.items) {
-        setStatusBanner({
-          type: 'error',
-          text: data.error ?? 'Không thể phân tích từ vựng bằng AI.',
-        });
-        return;
-      }
-
-      setPreviewRows(mapRowsToEditablePreview(data.items));
-      setStep('preview');
-    } catch {
-      setStatusBanner({
-        type: 'error',
-        text: 'Lỗi kết nối tới /api/vocabulary/bulk-enrich.',
-      });
-    } finally {
-      setIsEnriching(false);
-    }
-  };
-
-  const handleSkipAiToPreview = () => {
+  const handleGoToPreview = () => {
     if (activeParsedRows.length === 0 || exceedsLimit) return;
     setPreviewRows(mapRowsToEditablePreview(activeParsedRows));
     setStatusBanner(null);
@@ -393,7 +333,7 @@ export function BulkImportModal({
         }
         description={
           step === 'input'
-            ? 'Dán danh sách văn bản hoặc tải lên file .csv, sau đó để AI tự bổ sung phiên âm IPA, từ loại, nghĩa và ví dụ.'
+            ? 'Dán danh sách văn bản (từ tiếng Anh - nghĩa tiếng Việt) hoặc tải lên file .csv để xem trước và lưu hàng loạt vào bộ thẻ.'
             : 'Kiểm tra, sửa nhanh trực tiếp trên bảng hoặc xóa các dòng lỗi/trùng lặp trước khi lưu vào Supabase.'
         }
       >
@@ -519,30 +459,12 @@ export function BulkImportModal({
             <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-white/10">
               <Button
                 type="button"
-                variant="outline"
-                disabled={activeParsedRows.length === 0 || exceedsLimit || isEnriching}
-                onClick={handleSkipAiToPreview}
-              >
-                Xem trước không dùng AI
-              </Button>
-
-              <Button
-                type="button"
-                disabled={activeParsedRows.length === 0 || exceedsLimit || isEnriching}
-                onClick={() => void handleEnrichWithAI()}
+                disabled={activeParsedRows.length === 0 || exceedsLimit}
+                onClick={handleGoToPreview}
                 className="border-b-4 border-indigo-800 bg-indigo-600 font-extrabold text-white hover:bg-indigo-700"
               >
-                {isEnriching ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Đang phân tích bằng AI...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    Phân tích &amp; Bổ sung thông tin bằng AI
-                  </>
-                )}
+                <ArrowRight className="h-4 w-4" />
+                Xem trước &amp; Kiểm tra danh sách
               </Button>
             </div>
           </div>

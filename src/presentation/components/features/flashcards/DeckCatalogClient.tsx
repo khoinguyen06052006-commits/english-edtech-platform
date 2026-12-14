@@ -99,7 +99,7 @@ export function DeckCatalogClient({
             Kho Flashcard Tiếng Anh (SRS SM-2)
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Khám phá bộ từ vựng chuẩn hoặc tự tạo bộ thẻ cá nhân với AI hỗ trợ điền từ.
+            Khám phá bộ từ vựng chuẩn, tự tạo bộ thẻ cá nhân hoặc nhập nhanh từ danh sách &amp; file CSV.
           </p>
         </div>
 

@@ -7,11 +7,7 @@ import {
   ReadingCategory,
   ReadingPassage,
 } from '../src/core/entities/reading.entity';
-import {
-  generateReadingPassageWithGemini,
-  hasValidGeminiApiKey,
-  slugifyReadingTitle,
-} from '../src/infrastructure/ai/ai-reading.service';
+import { slugifyReadingTitle } from '../src/shared/utils/reading-slug';
 import { Database, Json } from '../src/infrastructure/supabase/database.types';
 import { CURATED_READING_PASSAGES } from '../src/shared/data/graded-reading-passages';
 import { buildOfflineGradedPassage } from '../src/shared/data/offline-reading-builder';
@@ -64,7 +60,7 @@ function parseCliArgs(argv: string[]): CliArgs {
   for (const arg of argv) {
     if (arg === '--dry-run') {
       dryRun = true;
-    } else if (arg === '--offline-fallback') {
+    } else if (arg === '--offline-fallback' || arg === '--offline-only') {
       offlineFallback = true;
     } else if (arg.startsWith('--per-level=')) {
       const parsed = Number(arg.slice('--per-level='.length));
@@ -111,38 +107,6 @@ function toDbInsertRow(
     comprehension_questions: passage.comprehensionQuestions as unknown as Json,
     is_public: passage.isPublic,
   };
-}
-
-async function generateWithRetry(
-  level: CEFRLevel,
-  category: ReadingCategory,
-  topic: string,
-  existingSlugs: Set<string>,
-  slugTag: string
-): Promise<ReadingPassage> {
-  const maxAttempts = 3;
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await generateReadingPassageWithGemini({
-        level,
-        category,
-        topicHint: topic,
-        existingSlugs,
-        slugPrefix: slugTag,
-      });
-    } catch (err) {
-      lastError = err;
-      const msg = err instanceof Error ? err.message : String(err);
-      const isRateLimit = msg.includes('429') || msg.toLowerCase().includes('quota');
-      const backoffMs = isRateLimit ? 10000 * attempt : 3000 * attempt;
-      console.warn(
-        `  [Retry ${attempt}/${maxAttempts}] ${level} "${topic}": ${msg}. Sleeping ${backoffMs}ms...`
-      );
-      await sleep(backoffMs);
-    }
-  }
-  throw lastError;
 }
 
 async function main(): Promise<void> {
@@ -296,18 +260,10 @@ async function main(): Promise<void> {
   );
 
   // 3. Expand remaining passages up to --per-level (default 40/level = 240 total)
-  // Uses Gemini Structured JSON when valid GEMINI_API_KEY is present (falling back safely on 429),
-  // or deterministic graded CEFR builder when --offline-fallback or no key is set.
-  const useAiGeneration = !args.offlineFallback && hasValidGeminiApiKey();
-  if (!useAiGeneration) {
-    console.log(
-      `[Offline Builder Mode] ${
-        args.offlineFallback
-          ? '--offline-fallback enabled.'
-          : 'No valid GEMINI_API_KEY detected.'
-      } Synthesizing remaining CEFR-compliant passages locally up to ${args.perLevel}/level...`
-    );
-  }
+  // Uses deterministic graded CEFR builder locally with 4 interactive layers.
+  console.log(
+    `[Offline Builder Mode] Synthesizing remaining CEFR-compliant passages locally up to ${args.perLevel}/level...`
+  );
 
   let totalExpanded = 0;
   for (const level of targetLevels) {
@@ -369,41 +325,13 @@ async function main(): Promise<void> {
               tag: `g${currentCount + i + 1}`,
             };
 
-      let passage: ReadingPassage;
-      if (useAiGeneration) {
-        if (args.dryRun && levelDrySamples >= 1) {
-          console.log(`  [Dry-Run AI] Stopping live Gemini preview after 1 sample for ${level}.`);
-          break;
-        }
-        try {
-          passage = await generateWithRetry(
-            level,
-            pickedEntry.spec.category,
-            pickedEntry.spec.topic,
-            existingSlugs,
-            pickedEntry.tag
-          );
-        } catch (aiErr) {
-          console.warn(
-            `  [Fallback -> Offline] Gemini failed for ${level} "${pickedEntry.spec.topic}" (${aiErr instanceof Error ? aiErr.message : String(aiErr)}). Using deterministic builder.`
-          );
-          passage = buildOfflineGradedPassage({
-            level,
-            category: pickedEntry.spec.category,
-            topic: pickedEntry.spec.topic,
-            slugTag: pickedEntry.tag,
-            existingSlugs,
-          });
-        }
-      } else {
-        passage = buildOfflineGradedPassage({
-          level,
-          category: pickedEntry.spec.category,
-          topic: pickedEntry.spec.topic,
-          slugTag: pickedEntry.tag,
-          existingSlugs,
-        });
-      }
+      const passage = buildOfflineGradedPassage({
+        level,
+        category: pickedEntry.spec.category,
+        topic: pickedEntry.spec.topic,
+        slugTag: pickedEntry.tag,
+        existingSlugs,
+      });
 
       catCounts.set(
         pickedEntry.spec.category,
@@ -436,11 +364,6 @@ async function main(): Promise<void> {
         console.log(
           `  [Inserted ${i + 1}/${needed}] ${passage.cefrLevel} | ${passage.category} | ${passage.slug} (${passage.wordCount} words)`
         );
-      }
-
-      // Gentle throttle between Gemini requests to prevent 429 rate limits
-      if (useAiGeneration && i + 1 < needed) {
-        await sleep(1800);
       }
     }
   }

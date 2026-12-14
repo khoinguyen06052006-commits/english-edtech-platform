@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
+  GeneratedQuizSession,
   VocabQuizQuestionMode,
   VocabQuizSourceMode,
 } from '@/application/dtos/vocab-quiz.dto';
@@ -22,7 +23,6 @@ import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
 import { Input } from '@/presentation/components/ui/input';
 import { loadSavedMistakeCards } from '@/shared/data/demo-learning-data';
-import { GeneratedQuizSession } from './TestConfigurator';
 
 interface VocabQuizConfiguratorProps {
   decks: Deck[];
@@ -129,7 +129,7 @@ export function VocabQuizConfigurator({
         <div className="space-y-1.5">
           <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:border dark:border-emerald-400/35 dark:bg-emerald-500/20 dark:text-emerald-200">
             <BookOpen className="mr-1.5 h-3.5 w-3.5" />
-            100% Kho Từ Vựng Supabase · Không cần API Key AI
+            100% Kho Từ Vựng Chuẩn Hóa Supabase
           </Badge>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
             Tạo đề kiểm tra từ Kho Từ Vựng
