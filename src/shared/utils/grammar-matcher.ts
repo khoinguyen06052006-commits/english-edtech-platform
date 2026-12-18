@@ -1,6 +1,12 @@
 import { CEFRLevel } from '@/core/entities/flashcard.entity';
 import { ReadingGrammarHighlight } from '@/core/entities/reading.entity';
+import { ADVANCED_GRAMMAR_TOPICS } from '@/data/grammar-advanced';
 import { CURATED_GRAMMAR_TOPICS } from '@/shared/data/grammar-curriculum-116';
+
+const ALL_MATCHABLE_GRAMMAR_TOPICS = [
+  ...CURATED_GRAMMAR_TOPICS,
+  ...ADVANCED_GRAMMAR_TOPICS,
+];
 
 export interface MatchedGrammarTopicLink {
   code: string;
@@ -71,6 +77,16 @@ const GRAMMAR_RULE_KEYWORDS: Array<{ pattern: RegExp; targetSlug: string }> = [
   { pattern: /frequency|tần suất|always|usually|often/i, targetSlug: 'basic-word-order-adverbs-frequency' },
   { pattern: /conjunction|liên từ|because|so|and|but/i, targetSlug: 'conjunctions-basic-a1' },
   { pattern: /dependent\s+preposition|cố định/i, targetSlug: 'dependent-prepositions-b1' },
+  { pattern: /paronym|confusable|affect.*effect|imply.*infer|principle.*principal/i, targetSlug: 'adv-paronyms-affect-imply-principle' },
+  { pattern: /may\s+well|might\s+well|could\s+arguably/i, targetSlug: 'adv-modal-hedging-may-might-well' },
+  { pattern: /boosting|undeniably|markedly|compellingly/i, targetSlug: 'adv-academic-boosting-emphasis' },
+  { pattern: /end-focus|end-weight/i, targetSlug: 'adv-end-focus-and-end-weight' },
+  { pattern: /what-cleft|pseudo-cleft/i, targetSlug: 'adv-what-cleft-pseudo-cleft' },
+  { pattern: /all-cleft|the\s+reason\s+why/i, targetSlug: 'adv-all-cleft-and-reason-clefts' },
+  { pattern: /mandative\s+subjunctive|imperative\s+that|insist\s+that/i, targetSlug: 'adv-mandative-subjunctive-verbs' },
+  { pattern: /extraposition|preparatory\s+it|find\s+it\s+\w+\s+to/i, targetSlug: 'adv-extraposition-preparatory-it' },
+  { pattern: /delexical|have\s+a\s+look|make\s+vs\s+do|give\s+rise\s+to/i, targetSlug: 'adv-delexical-verbs-have-take' },
+  { pattern: /ellipsis|substitution|do\s+so|tỉnh lược|thay thế/i, targetSlug: 'adv-substitution-one-do-so-so-not' },
 ];
 
 function toLink(topic: (typeof CURATED_GRAMMAR_TOPICS)[number]): MatchedGrammarTopicLink {
@@ -97,7 +113,7 @@ export function findMatchingGrammarTopicForHighlight(params: {
   passageLevel?: CEFRLevel;
 }): MatchedGrammarTopicLink {
   if (params.grammarSlug) {
-    const exactSlug = CURATED_GRAMMAR_TOPICS.find(
+    const exactSlug = ALL_MATCHABLE_GRAMMAR_TOPICS.find(
       (t) => t.slug === params.grammarSlug
     );
     if (exactSlug) return toLink(exactSlug);
@@ -105,7 +121,7 @@ export function findMatchingGrammarTopicForHighlight(params: {
 
   if (params.grammarCode) {
     const normCode = params.grammarCode.trim().toUpperCase();
-    const exactCode = CURATED_GRAMMAR_TOPICS.find(
+    const exactCode = ALL_MATCHABLE_GRAMMAR_TOPICS.find(
       (t) => t.code.toUpperCase() === normCode
     );
     if (exactCode) return toLink(exactCode);
@@ -115,7 +131,7 @@ export function findMatchingGrammarTopicForHighlight(params: {
 
   for (const rule of GRAMMAR_RULE_KEYWORDS) {
     if (rule.pattern.test(combined)) {
-      const matched = CURATED_GRAMMAR_TOPICS.find(
+      const matched = ALL_MATCHABLE_GRAMMAR_TOPICS.find(
         (t) => t.slug === rule.targetSlug
       );
       if (matched) return toLink(matched);
@@ -123,9 +139,9 @@ export function findMatchingGrammarTopicForHighlight(params: {
   }
 
   const levelFallback =
-    CURATED_GRAMMAR_TOPICS.find(
+    ALL_MATCHABLE_GRAMMAR_TOPICS.find(
       (t) => !params.passageLevel || t.cefrLevel === params.passageLevel
-    ) ?? CURATED_GRAMMAR_TOPICS[0]!;
+    ) ?? ALL_MATCHABLE_GRAMMAR_TOPICS[0]!;
 
   return toLink(levelFallback);
 }

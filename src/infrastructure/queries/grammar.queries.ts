@@ -14,10 +14,16 @@ import {
 import { createServerContainer } from '@/infrastructure/di/container';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import { Database } from '@/infrastructure/supabase/database.types';
+import { ADVANCED_GRAMMAR_TOPICS } from '@/data/grammar-advanced';
 import {
   CURATED_GRAMMAR_TOPICS,
   getCuratedGrammarTopicBySlug,
 } from '@/shared/data/grammar-curriculum-116';
+
+const ALL_CURATED_GRAMMAR_TOPICS: GrammarTopic[] = [
+  ...CURATED_GRAMMAR_TOPICS,
+  ...ADVANCED_GRAMMAR_TOPICS,
+];
 
 type GrammarTopicRow = Database['public']['Tables']['grammar_topics']['Row'];
 type UserGrammarProgressRow =
@@ -90,7 +96,7 @@ export interface GrammarCatalogData {
 export async function fetchGrammarCatalogData(): Promise<GrammarCatalogData> {
   if (!isSupabaseConfigured()) {
     return {
-      topics: CURATED_GRAMMAR_TOPICS,
+      topics: ALL_CURATED_GRAMMAR_TOPICS,
       progressBySlug: {},
       isAuthenticated: false,
       isFromDatabase: false,
@@ -112,8 +118,8 @@ export async function fetchGrammarCatalogData(): Promise<GrammarCatalogData> {
     const dbTopics = !error && rows ? rows.map(mapGrammarTopicRowToEntity) : [];
     const topics =
       dbTopics.length > 0
-        ? mergeTopicsPreferringDb(dbTopics, CURATED_GRAMMAR_TOPICS)
-        : CURATED_GRAMMAR_TOPICS;
+        ? mergeTopicsPreferringDb(dbTopics, ALL_CURATED_GRAMMAR_TOPICS)
+        : ALL_CURATED_GRAMMAR_TOPICS;
 
     const progressBySlug: Record<string, UserGrammarProgress> = {};
     if (user && !error) {
@@ -141,7 +147,7 @@ export async function fetchGrammarCatalogData(): Promise<GrammarCatalogData> {
   } catch (err) {
     console.warn('[fetchGrammarCatalogData Fallback]', err);
     return {
-      topics: CURATED_GRAMMAR_TOPICS,
+      topics: ALL_CURATED_GRAMMAR_TOPICS,
       progressBySlug: {},
       isAuthenticated: false,
       isFromDatabase: false,
@@ -170,7 +176,11 @@ export async function fetchGrammarTopicBySlug(
   const catalog = await fetchGrammarCatalogData();
   const idx = catalog.topics.findIndex((t) => t.slug === slug);
 
-  const topic = idx >= 0 ? catalog.topics[idx]! : getCuratedGrammarTopicBySlug(slug);
+  const topic =
+    idx >= 0
+      ? catalog.topics[idx]!
+      : ALL_CURATED_GRAMMAR_TOPICS.find((t) => t.slug === slug) ??
+        getCuratedGrammarTopicBySlug(slug);
   if (!topic) {
     return {
       topic: null,

@@ -1,4 +1,8 @@
 import { createServerContainer } from '@/infrastructure/di/container';
+import {
+  DashboardPackageCData,
+  loadDashboardPackageCData,
+} from '@/infrastructure/queries/dashboard-extras.queries';
 import { loadDashboardPillarProgress } from '@/infrastructure/queries/dashboard-pillars.queries';
 import { createEmptyDashboardStats } from '@/infrastructure/repositories/supabase-profile.repository';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
@@ -14,6 +18,8 @@ export default async function HomePage() {
   let stats = createEmptyDashboardStats();
   let availableDecks: FeaturedDeckSummary[] = [];
   let pillarProgress = createEmptyPillarProgress();
+  let currentUserId: string | null = null;
+  let packageCData: DashboardPackageCData | undefined;
 
   if (isSupabaseConfigured()) {
     try {
@@ -23,6 +29,7 @@ export default async function HomePage() {
       } = await supabase.auth.getUser();
 
       if (user) {
+        currentUserId = user.id;
         const [loadedStats, decks] = await Promise.all([
           repositories.profileRepository.getDashboardStats({
             id: user.id,
@@ -46,10 +53,19 @@ export default async function HomePage() {
           cardsCount: d.cardsCount,
         }));
 
-        pillarProgress = await loadDashboardPillarProgress({
-          userId: user.id,
-          decks,
-        });
+        const [loadedPillar, loadedPackageC] = await Promise.all([
+          loadDashboardPillarProgress({
+            userId: user.id,
+            decks,
+          }),
+          loadDashboardPackageCData({
+            userId: user.id,
+          }),
+        ]);
+        pillarProgress = loadedPillar;
+        packageCData = loadedPackageC;
+      } else {
+        packageCData = await loadDashboardPackageCData({ userId: null });
       }
     } catch {
       stats = createEmptyDashboardStats();
@@ -62,6 +78,8 @@ export default async function HomePage() {
       stats={stats}
       availableDecks={availableDecks}
       pillarProgress={pillarProgress}
+      userId={currentUserId}
+      packageCData={packageCData}
     />
   );
 }

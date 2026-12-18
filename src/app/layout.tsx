@@ -1,9 +1,10 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import { createSupabaseServerClient } from '@/infrastructure/supabase/server';
 import { SiteHeader } from '@/presentation/components/layout/SiteHeader';
 import { ExperiencePreferencesProvider } from '@/presentation/components/providers/ExperiencePreferencesProvider';
+import { PwaRegister } from '@/presentation/components/shared/PwaRegister';
 import { SeasonalBackground } from '@/presentation/components/shared/SeasonalBackground';
 import { SnowfallEffect } from '@/presentation/components/shared/SnowfallEffect';
 import './globals.css';
@@ -22,6 +23,15 @@ export const metadata: Metadata = {
   title: 'LinguaCore — Nền Tảng Học Tiếng Anh Thông Minh',
   description:
     'Học từ vựng, ngữ pháp và luyện thi IELTS/TOEIC với Flashcard SRS 3D, Bài Đọc, Ngữ Pháp, Bài Test Từ Vựng và Hồ sơ phân tích tiến độ.',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'LinguaCore',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#0B1120',
 };
 
 export default async function RootLayout({
@@ -64,6 +74,7 @@ export default async function RootLayout({
     >
       <body className="min-h-screen font-sans">
         <ExperiencePreferencesProvider>
+          <PwaRegister />
           <SeasonalBackground />
           <SnowfallEffect />
           <SiteHeader

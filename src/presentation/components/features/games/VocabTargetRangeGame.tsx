@@ -5,14 +5,19 @@ import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowLeft,
+  BookmarkPlus,
   CheckCircle2,
   ChevronRight,
   Clock,
   Crosshair,
+  Crown,
   Flame,
   Layers,
   Loader2,
   RotateCcw,
+  Scissors,
+  Skull,
+  Snowflake,
   Sparkles,
   Target,
   Trophy,
@@ -23,13 +28,17 @@ import {
 import { Card, DeckLevel } from '@/core/entities/flashcard.entity';
 import {
   BASE_SCORE,
+  BOSS_WAVE_BONUS,
   MAX_QUESTIONS_PER_ROUND,
   QUESTION_TIME_LIMIT,
+  SUDDEN_DEATH_TIME_LIMIT,
   TIMEOUT_REVEAL_MS,
   TargetRangeMode,
+  TargetRangePlayRule,
   TargetRangeQuestion,
   buildTargetRangeQuestions,
   calculateTargetRangeScore,
+  getTimeLimitForRule,
   getTimerPhase,
 } from '@/domain/games/target-range-engine';
 import {
@@ -45,6 +54,7 @@ import {
   fetchTargetRangeCardsAction,
   recordTargetRangeSessionAction,
 } from '@/presentation/actions/game.actions';
+import { saveMistakeToFlashcardAction } from '@/presentation/actions/quiz.actions';
 import { DeckSearchCombobox } from '@/presentation/components/features/games/DeckSearchCombobox';
 import { TargetRangeAudioBar } from '@/presentation/components/features/games/TargetRangeAudioBar';
 import {
@@ -55,6 +65,7 @@ import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { Button } from '@/presentation/components/ui/button';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
 import { getMemeForQuizScore } from '@/shared/constants/english-memes';
+import { persistSavedMistakeCard } from '@/shared/data/demo-learning-data';
 
 export interface TargetRangeDeckSummary {
   id: string;
@@ -134,6 +145,7 @@ interface StickyTargetRangePrefs {
   selectedLevel: DeckLevel;
   questionCount: number | 'all';
   gameMode: TargetRangeMode;
+  playRule?: TargetRangePlayRule;
 }
 
 function isEditableElementFocused(target: EventTarget | null): boolean {
@@ -218,6 +230,7 @@ export function VocabTargetRangeGame({
   );
   const [selectedLevel, setSelectedLevel] = useState<DeckLevel>('A1');
   const [mode, setMode] = useState<TargetRangeMode>(initialMode);
+  const [playRule, setPlayRule] = useState<TargetRangePlayRule>('standard');
   const [questionCountChoice, setQuestionCountChoice] = useState<number | 'all'>(
     initialCount
   );
@@ -232,6 +245,7 @@ export function VocabTargetRangeGame({
   );
   const [audioPrefsLoaded, setAudioPrefsLoaded] = useState(false);
   const [bestScore, setBestScore] = useState<number>(0);
+  const [suddenDeathBestScore, setSuddenDeathBestScore] = useState<number>(0);
   const [highScoresByKey, setHighScoresByKey] = useState<Record<string, number>>(
     {}
   );
@@ -248,6 +262,17 @@ export function VocabTargetRangeGame({
   const [correctCount, setCorrectCount] = useState(0);
   const [missedCards, setMissedCards] = useState<Card[]>([]);
   const [roundTitle, setRoundTitle] = useState<string>('Luyện tập tự do');
+  const [activeRule, setActiveRule] = useState<TargetRangePlayRule>('standard');
+  const [suddenDeathEliminated, setSuddenDeathEliminated] = useState(false);
+  const [summaryTotalCount, setSummaryTotalCount] = useState(0);
+
+  // Arcade Pro Power-ups (1 charge each per round)
+  const [usedFreeze, setUsedFreeze] = useState(false);
+  const [freezeSecondsLeft, setFreezeSecondsLeft] = useState(0);
+  const [usedFiftyFifty, setUsedFiftyFifty] = useState(false);
+  const [eliminatedOptionIds, setEliminatedOptionIds] = useState<string[]>([]);
+  const [usedDoubleNext, setUsedDoubleNext] = useState(false);
+  const [isDoubleArmed, setIsDoubleArmed] = useState(false);
 
   // Shooting animation & lock state
   const [isLocked, setIsLocked] = useState(false);
@@ -259,6 +284,10 @@ export function VocabTargetRangeGame({
   // Summary persistence state
   const [isSavingProgress, setIsSavingProgress] = useState(false);
   const [streakSavedMsg, setStreakSavedMsg] = useState<string | null>(null);
+  const [isSavingMistakes, setIsSavingMistakes] = useState(false);
+  const [mistakesSavedCount, setMistakesSavedCount] = useState<number | null>(
+    null
+  );
 
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -269,8 +298,10 @@ export function VocabTargetRangeGame({
   const sessionSavedRef = useRef(false);
   const autoStartedRef = useRef(false);
   const activeRoundScoreKeyRef = useRef<string | null>(null);
+  const activeRuleRef = useRef<TargetRangePlayRule>('standard');
 
   const highScoreKey = `linguacore_target_range_best_${userId}`;
+  const suddenDeathHighScoreKey = `linguacore_target_range_sudden_death_best_${userId}`;
   const highScoresMapKey = `linguacore_target_range_highscores_${userId}`;
 
   useEffect(() => {
@@ -283,6 +314,16 @@ export function VocabTargetRangeGame({
         const parsed = Number.parseInt(storedBest, 10);
         if (Number.isFinite(parsed) && parsed > 0) {
           setBestScore(parsed);
+        }
+      }
+
+      const storedSuddenBest = window.localStorage.getItem(
+        suddenDeathHighScoreKey
+      );
+      if (storedSuddenBest) {
+        const parsedSudden = Number.parseInt(storedSuddenBest, 10);
+        if (Number.isFinite(parsedSudden) && parsedSudden > 0) {
+          setSuddenDeathBestScore(parsedSudden);
         }
       }
 
@@ -362,6 +403,13 @@ export function VocabTargetRangeGame({
           ) {
             setMode(saved.gameMode);
           }
+
+          if (
+            saved.playRule === 'standard' ||
+            saved.playRule === 'sudden_death'
+          ) {
+            setPlayRule(saved.playRule);
+          }
         }
       }
     } catch {
@@ -371,6 +419,7 @@ export function VocabTargetRangeGame({
     }
   }, [
     highScoreKey,
+    suddenDeathHighScoreKey,
     highScoresMapKey,
     preloadedDeck,
     dueCards.length,
@@ -426,6 +475,7 @@ export function VocabTargetRangeGame({
         selectedLevel,
         questionCount: questionCountChoice,
         gameMode: mode,
+        playRule,
       };
       window.localStorage.setItem(
         STICKY_PREFS_STORAGE_KEY,
@@ -443,6 +493,7 @@ export function VocabTargetRangeGame({
     selectedLevel,
     questionCountChoice,
     mode,
+    playRule,
   ]);
 
   const updateAudioPrefs = useCallback(
@@ -564,6 +615,7 @@ export function VocabTargetRangeGame({
       timeLeft,
       streak,
       isFinalQuestion: Boolean(currentQuestion?.isFinalQuestion),
+      isSuddenDeath: activeRule === 'sudden_death',
     });
   }, [
     audioPrefsLoaded,
@@ -572,6 +624,7 @@ export function VocabTargetRangeGame({
     timeLeft,
     streak,
     currentQuestion?.isFinalQuestion,
+    activeRule,
   ]);
 
   // Unlock browser AudioContext smoothly on first user interaction
@@ -585,6 +638,7 @@ export function VocabTargetRangeGame({
         timeLeft,
         streak,
         isFinalQuestion: Boolean(currentQuestion?.isFinalQuestion),
+        isSuddenDeath: activeRule === 'sudden_death',
       });
     };
 
@@ -600,6 +654,7 @@ export function VocabTargetRangeGame({
     timeLeft,
     streak,
     currentQuestion?.isFinalQuestion,
+    activeRule,
   ]);
 
   const launchGameWithCards = useCallback(
@@ -608,10 +663,14 @@ export function VocabTargetRangeGame({
       title: string,
       selectedMode: TargetRangeMode,
       countChoice: number | 'all',
-      scoreKey: string | null = null
+      scoreKey: string | null = null,
+      ruleOverride?: TargetRangePlayRule
     ) => {
       targetRangeAudio.unlock();
       clearTimers();
+      const resolvedRule = ruleOverride ?? playRule;
+      const ruleTimeLimit = getTimeLimitForRule(resolvedRule);
+
       const rawCount =
         countChoice === 'all' ? cardsToPlay.length : countChoice;
       const cappedCount = Math.min(rawCount, MAX_QUESTIONS_PER_ROUND);
@@ -629,11 +688,15 @@ export function VocabTargetRangeGame({
       }
 
       activeRoundScoreKeyRef.current = scoreKey;
+      activeRuleRef.current = resolvedRule;
+      setActiveRule(resolvedRule);
+      setSuddenDeathEliminated(false);
+      setSummaryTotalCount(built.length);
       setSourceError(null);
       setRoundTitle(title);
       setQuestions(built);
       setCurrentIdx(0);
-      setTimeLeft(QUESTION_TIME_LIMIT);
+      setTimeLeft(ruleTimeLimit);
       setScore(0);
       setStreak(0);
       setMaxStreak(0);
@@ -641,6 +704,17 @@ export function VocabTargetRangeGame({
       setMissedCards([]);
       setIsNewBest(false);
       setStreakSavedMsg(null);
+      setMistakesSavedCount(null);
+      setIsSavingMistakes(false);
+
+      // Reset Power-ups for the new round
+      setUsedFreeze(false);
+      setFreezeSecondsLeft(0);
+      setUsedFiftyFifty(false);
+      setEliminatedOptionIds([]);
+      setUsedDoubleNext(false);
+      setIsDoubleArmed(false);
+
       setFeedback(null);
       setTracerLine(null);
       setPopup(null);
@@ -650,7 +724,7 @@ export function VocabTargetRangeGame({
       sessionSavedRef.current = false;
       setStage('playing');
     },
-    [clearTimers, distractorPool]
+    [clearTimers, distractorPool, masteredCardIds, playRule]
   );
 
   // Auto-start if user clicked straight from a Deck launch action
@@ -787,47 +861,71 @@ export function VocabTargetRangeGame({
     async (
       finalScore: number,
       finalCorrect: number,
-      totalCount: number
+      totalCount: number,
+      wasEliminated = false
     ) => {
       clearTimers();
       targetRangeAudio.setBgmPlaying(false);
+      setFreezeSecondsLeft(0);
+      setEliminatedOptionIds([]);
+      setIsDoubleArmed(false);
+      setSummaryTotalCount(totalCount);
+      setSuddenDeathEliminated(wasEliminated);
       setStage('summary');
 
+      const roundRule = activeRuleRef.current;
       let brokenBest = false;
-      if (finalScore > bestScore && finalScore > 0) {
-        brokenBest = true;
-        setBestScore(finalScore);
-        setIsNewBest(true);
-        try {
-          window.localStorage.setItem(highScoreKey, String(finalScore));
-        } catch {
-          // Ignore storage error
-        }
-      }
 
-      // Persist per-deck / per-source personal high score
-      const roundScoreKey = activeRoundScoreKeyRef.current;
-      if (roundScoreKey && finalScore > 0) {
-        setHighScoresByKey((prev) => {
-          const prevForSource = prev[roundScoreKey] ?? 0;
-          if (finalScore <= prevForSource) return prev;
-          const nextMap = { ...prev, [roundScoreKey]: finalScore };
+      if (roundRule === 'sudden_death') {
+        if (finalScore > suddenDeathBestScore && finalScore > 0) {
+          brokenBest = true;
+          setSuddenDeathBestScore(finalScore);
+          setIsNewBest(true);
           try {
             window.localStorage.setItem(
-              highScoresMapKey,
-              JSON.stringify(nextMap)
+              suddenDeathHighScoreKey,
+              String(finalScore)
             );
           } catch {
-            // Ignore storage errors
+            // Ignore storage error
           }
-          return nextMap;
-        });
+        }
+      } else {
+        if (finalScore > bestScore && finalScore > 0) {
+          brokenBest = true;
+          setBestScore(finalScore);
+          setIsNewBest(true);
+          try {
+            window.localStorage.setItem(highScoreKey, String(finalScore));
+          } catch {
+            // Ignore storage error
+          }
+        }
+
+        // Persist per-deck / per-source personal high score in standard mode
+        const roundScoreKey = activeRoundScoreKeyRef.current;
+        if (roundScoreKey && finalScore > 0) {
+          setHighScoresByKey((prev) => {
+            const prevForSource = prev[roundScoreKey] ?? 0;
+            if (finalScore <= prevForSource) return prev;
+            const nextMap = { ...prev, [roundScoreKey]: finalScore };
+            try {
+              window.localStorage.setItem(
+                highScoresMapKey,
+                JSON.stringify(nextMap)
+              );
+            } catch {
+              // Ignore storage errors
+            }
+            return nextMap;
+          });
+        }
       }
 
       const accuracyPercent =
         totalCount > 0 ? Math.round((finalCorrect / totalCount) * 100) : 0;
 
-      if (brokenBest || accuracyPercent >= 60) {
+      if (!wasEliminated && (brokenBest || accuracyPercent >= 60)) {
         targetRangeAudio.playVictoryFanfare(brokenBest);
       } else {
         targetRangeAudio.playLowScoreOutro();
@@ -851,7 +949,14 @@ export function VocabTargetRangeGame({
         }
       }
     },
-    [bestScore, clearTimers, highScoreKey]
+    [
+      bestScore,
+      suddenDeathBestScore,
+      clearTimers,
+      highScoreKey,
+      suddenDeathHighScoreKey,
+      highScoresMapKey,
+    ]
   );
 
   // Auto-play TTS when entering a new question in Listening mode (Mode 2)
@@ -869,18 +974,42 @@ export function VocabTargetRangeGame({
     }
   }, [stage, currentQuestion, speechSupported, speakWithDucking]);
 
+  // Subtle Boss Wave banner fanfare when entering every 5th Boss question
+  useEffect(() => {
+    if (stage === 'playing' && currentQuestion?.isBossWave) {
+      targetRangeAudio.playBossBanner();
+    }
+  }, [stage, currentQuestion?.id, currentQuestion?.isBossWave]);
+
+  // 10-second Freeze countdown ticker
+  useEffect(() => {
+    if (stage !== 'playing' || isLocked || freezeSecondsLeft <= 0) {
+      return;
+    }
+    const freezeTimer = setInterval(() => {
+      setFreezeSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(freezeTimer);
+  }, [stage, isLocked, freezeSecondsLeft]);
+
   const advanceOrFinish = useCallback(
     (
       nextScore: number,
       nextCorrect: number,
-      delayMs: number
+      delayMs: number,
+      forceEliminate = false
     ) => {
+      const ruleTimeLimit = getTimeLimitForRule(activeRuleRef.current);
       advanceTimerRef.current = setTimeout(() => {
-        if (currentIdx + 1 >= questions.length) {
-          void finishGameSession(nextScore, nextCorrect, questions.length);
+        if (forceEliminate) {
+          void finishGameSession(nextScore, nextCorrect, currentIdx + 1, true);
+        } else if (currentIdx + 1 >= questions.length) {
+          void finishGameSession(nextScore, nextCorrect, questions.length, false);
         } else {
           setCurrentIdx((prev) => prev + 1);
-          setTimeLeft(QUESTION_TIME_LIMIT);
+          setTimeLeft(ruleTimeLimit);
+          setFreezeSecondsLeft(0);
+          setEliminatedOptionIds([]);
           setFeedback(null);
           setTracerLine(null);
           setPopup(null);
@@ -897,7 +1026,10 @@ export function VocabTargetRangeGame({
     if (!currentQuestion || shotLockRef.current) return;
     shotLockRef.current = true;
     setIsLocked(true);
+    setFreezeSecondsLeft(0);
+    setIsDoubleArmed(false);
 
+    const isSuddenDeath = activeRuleRef.current === 'sudden_death';
     targetRangeAudio.playMiss();
     setStreak(0);
     setMissedCards((prev) => [...prev, currentQuestion.card]);
@@ -906,15 +1038,22 @@ export function VocabTargetRangeGame({
       correctOptionId: currentQuestion.correctOptionId,
       timedOut: true,
       isCorrect: false,
-      bannerText: 'HẾT GIỜ 45 GIÂY! Đáp án đúng đã được tô xanh.',
+      bannerText: isSuddenDeath
+        ? `💀 HẾT ${SUDDEN_DEATH_TIME_LIMIT} GIÂY TỬ THẦN! Ván kết thúc — Đáp án đúng đã tô xanh.`
+        : `HẾT GIỜ ${QUESTION_TIME_LIMIT} GIÂY! Đáp án đúng đã được tô xanh.`,
     });
 
-    advanceOrFinish(score, correctCount, TIMEOUT_REVEAL_MS);
+    advanceOrFinish(score, correctCount, TIMEOUT_REVEAL_MS, isSuddenDeath);
   }, [currentQuestion, score, correctCount, advanceOrFinish]);
 
-  // 45-second per-question countdown ticker
+  // Per-question countdown ticker (45s Standard or 15s Sudden Death, paused while frozen)
   useEffect(() => {
-    if (stage !== 'playing' || isLocked || !currentQuestion) {
+    if (
+      stage !== 'playing' ||
+      isLocked ||
+      !currentQuestion ||
+      freezeSecondsLeft > 0
+    ) {
       return;
     }
 
@@ -938,7 +1077,70 @@ export function VocabTargetRangeGame({
         timerIntervalRef.current = null;
       }
     };
-  }, [stage, isLocked, currentQuestion, handleTimeoutMiss]);
+  }, [stage, isLocked, currentQuestion, freezeSecondsLeft, handleTimeoutMiss]);
+
+  // Tactical Power-Up Activators (max 1 use each per round)
+  const handleActivateFreeze = useCallback(() => {
+    if (
+      stage !== 'playing' ||
+      isLocked ||
+      !currentQuestion ||
+      usedFreeze ||
+      freezeSecondsLeft > 0
+    ) {
+      return;
+    }
+    targetRangeAudio.unlock();
+    targetRangeAudio.playFreeze();
+    setUsedFreeze(true);
+    setFreezeSecondsLeft(10);
+  }, [stage, isLocked, currentQuestion, usedFreeze, freezeSecondsLeft]);
+
+  const handleActivateFiftyFifty = useCallback(() => {
+    if (
+      stage !== 'playing' ||
+      isLocked ||
+      !currentQuestion ||
+      usedFiftyFifty ||
+      eliminatedOptionIds.length > 0
+    ) {
+      return;
+    }
+    const wrongOptions = currentQuestion.options.filter((o) => !o.isCorrect);
+    if (wrongOptions.length < 2) return;
+    const shuffledWrong = wrongOptions
+      .slice()
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 2)
+      .map((o) => o.id);
+
+    targetRangeAudio.unlock();
+    targetRangeAudio.playFiftyFifty();
+    setUsedFiftyFifty(true);
+    setEliminatedOptionIds(shuffledWrong);
+  }, [
+    stage,
+    isLocked,
+    currentQuestion,
+    usedFiftyFifty,
+    eliminatedOptionIds.length,
+  ]);
+
+  const handleActivateDoubleShot = useCallback(() => {
+    if (
+      stage !== 'playing' ||
+      isLocked ||
+      !currentQuestion ||
+      usedDoubleNext ||
+      isDoubleArmed
+    ) {
+      return;
+    }
+    targetRangeAudio.unlock();
+    targetRangeAudio.playDoubleCharge();
+    setUsedDoubleNext(true);
+    setIsDoubleArmed(true);
+  }, [stage, isLocked, currentQuestion, usedDoubleNext, isDoubleArmed]);
 
   const handleShootOption = useCallback(
     (optionId: string) => {
@@ -946,7 +1148,8 @@ export function VocabTargetRangeGame({
         stage !== 'playing' ||
         !currentQuestion ||
         shotLockRef.current ||
-        isLocked
+        isLocked ||
+        eliminatedOptionIds.includes(optionId)
       ) {
         return;
       }
@@ -956,11 +1159,16 @@ export function VocabTargetRangeGame({
 
       shotLockRef.current = true;
       setIsLocked(true);
+      setFreezeSecondsLeft(0);
 
       if (timerIntervalRef.current) {
         clearInterval(timerIntervalRef.current);
         timerIntervalRef.current = null;
       }
+
+      const doubleWasArmed = isDoubleArmed;
+      setIsDoubleArmed(false);
+      const isSuddenDeath = activeRuleRef.current === 'sudden_death';
 
       // Compute laser tracer beam coordinates inside arena
       const arenaEl = arenaRef.current;
@@ -989,10 +1197,15 @@ export function VocabTargetRangeGame({
         currentStreak: streak,
         questionIndex: currentQuestion.questionIndex,
         totalQuestions: currentQuestion.totalQuestions,
+        isDoubleNextShot: doubleWasArmed,
+        isBossWave: currentQuestion.isBossWave,
       });
 
       if (chosen.isCorrect) {
-        targetRangeAudio.playHit(calc.nextStreak, calc.isFinalQuestion);
+        targetRangeAudio.playHit(
+          calc.nextStreak,
+          calc.isFinalQuestion || calc.isBossWave
+        );
         const updatedScore = score + calc.pointsEarned;
         const updatedCorrect = correctCount + 1;
 
@@ -1014,18 +1227,22 @@ export function VocabTargetRangeGame({
           timedOut: false,
           isCorrect: true,
           bannerText: calc.calloutLabel
-            ? `${calc.calloutLabel} Bắn trúng +${calc.pointsEarned} điểm!`
+            ? `${calc.calloutLabel} Bắn trúng +${calc.pointsEarned} điểm${
+                calc.bossBonusPoints > 0
+                  ? ` (gồm +${calc.bossBonusPoints} thưởng Boss)`
+                  : ''
+              }!`
             : `Chính xác! +${calc.pointsEarned} điểm`,
         });
 
-        advanceOrFinish(updatedScore, updatedCorrect, 950);
+        advanceOrFinish(updatedScore, updatedCorrect, 950, false);
       } else {
         targetRangeAudio.playMiss();
         setStreak(0);
         setMissedCards((prev) => [...prev, currentQuestion.card]);
         setPopup({
           optionId,
-          text: 'TRƯỢT!',
+          text: isSuddenDeath ? 'TỬ THẦN!' : 'TRƯỢT!',
           isCorrect: false,
           key: Date.now(),
         });
@@ -1034,16 +1251,20 @@ export function VocabTargetRangeGame({
           correctOptionId: currentQuestion.correctOptionId,
           timedOut: false,
           isCorrect: false,
-          bannerText: `Chưa đúng rồi! Đáp án đúng là "${currentQuestion.correctAnswerText}".`,
+          bannerText: isSuddenDeath
+            ? `💀 Bắn trượt trong chế độ Tử Thần! Đáp án đúng là "${currentQuestion.correctAnswerText}".`
+            : `Chưa đúng rồi! Đáp án đúng là "${currentQuestion.correctAnswerText}".`,
         });
 
-        advanceOrFinish(score, correctCount, TIMEOUT_REVEAL_MS);
+        advanceOrFinish(score, correctCount, TIMEOUT_REVEAL_MS, isSuddenDeath);
       }
     },
     [
       stage,
       currentQuestion,
       isLocked,
+      eliminatedOptionIds,
+      isDoubleArmed,
       streak,
       score,
       correctCount,
@@ -1066,10 +1287,28 @@ export function VocabTargetRangeGame({
         return;
       }
 
+      if (event.key === 'f' || event.key === 'F') {
+        event.preventDefault();
+        handleActivateFreeze();
+        return;
+      }
+
+      if (event.key === 'h' || event.key === 'H') {
+        event.preventDefault();
+        handleActivateFiftyFifty();
+        return;
+      }
+
+      if (event.key === 'd' || event.key === 'D') {
+        event.preventDefault();
+        handleActivateDoubleShot();
+        return;
+      }
+
       if (event.key >= '1' && event.key <= '4') {
         const index = Number.parseInt(event.key, 10) - 1;
         const targetOption = currentQuestion.options[index];
-        if (targetOption) {
+        if (targetOption && !eliminatedOptionIds.includes(targetOption.id)) {
           event.preventDefault();
           handleShootOption(targetOption.id);
         }
@@ -1085,9 +1324,13 @@ export function VocabTargetRangeGame({
     stage,
     currentQuestion,
     isComboboxOpen,
+    eliminatedOptionIds,
     handleShootOption,
     speakWithDucking,
     handleToggleBgm,
+    handleActivateFreeze,
+    handleActivateFiftyFifty,
+    handleActivateDoubleShot,
   ]);
 
   const uniqueMissedCards = useMemo(() => {
@@ -1100,6 +1343,43 @@ export function VocabTargetRangeGame({
     }
     return Array.from(map.values());
   }, [missedCards]);
+
+  const handleSaveMissedToMistakes = useCallback(async () => {
+    if (uniqueMissedCards.length === 0 || isSavingMistakes || mistakesSavedCount !== null) {
+      return;
+    }
+    setIsSavingMistakes(true);
+    let savedTotal = 0;
+
+    for (let i = 0; i < uniqueMissedCards.length; i += 1) {
+      const card = uniqueMissedCards[i];
+      persistSavedMistakeCard({
+        frontText: card.frontText,
+        backText: card.backText,
+        ipa: card.ipa,
+        exampleSentence: card.exampleSentence,
+        exampleTranslation: card.exampleTranslation,
+        usageNote: card.usageNote,
+        topic: `Target Range: ${roundTitle}`,
+      });
+
+      const res = await saveMistakeToFlashcardAction({
+        frontText: card.frontText,
+        backText: card.backText,
+        ipa: card.ipa,
+        exampleSentence: card.exampleSentence,
+        exampleTranslation: card.exampleTranslation,
+        usageNote: card.usageNote,
+        topic: `Target Range: ${roundTitle}`,
+      });
+      if (res.ok) {
+        savedTotal += 1;
+      }
+    }
+
+    setMistakesSavedCount(savedTotal > 0 ? savedTotal : uniqueMissedCards.length);
+    setIsSavingMistakes(false);
+  }, [uniqueMissedCards, isSavingMistakes, mistakesSavedCount, roundTitle]);
 
   // ───────────────────────────────────────────────────────────────────────────
   // RENDER: LOBBY SCREEN
@@ -1124,14 +1404,25 @@ export function VocabTargetRangeGame({
               </p>
             </div>
 
-            <div className="flex shrink-0 flex-col items-start gap-2 rounded-2xl border border-white/20 bg-slate-950/25 px-4 py-3 backdrop-blur-sm sm:items-end">
+            <div className="flex shrink-0 flex-col items-start gap-1.5 rounded-2xl border border-white/20 bg-slate-950/25 px-4 py-3 backdrop-blur-sm sm:items-end">
               <span className="text-xs font-medium text-sky-100">
-                Kỷ lục cá nhân của bạn
+                {playRule === 'sudden_death'
+                  ? '💀 Kỷ lục Tử Thần 15s'
+                  : '🏆 Kỷ lục Tiêu chuẩn 45s'}
               </span>
               <div className="flex items-center gap-2 text-2xl font-black text-amber-300">
                 <Trophy className="h-6 w-6" />
-                {bestScore.toLocaleString('vi-VN')} điểm
+                {(playRule === 'sudden_death'
+                  ? suddenDeathBestScore
+                  : bestScore
+                ).toLocaleString('vi-VN')}{' '}
+                điểm
               </div>
+              <span className="text-[11px] text-sky-100/80">
+                {playRule === 'sudden_death'
+                  ? `Tiêu chuẩn: ${bestScore.toLocaleString('vi-VN')} điểm`
+                  : `Tử Thần 15s: ${suddenDeathBestScore.toLocaleString('vi-VN')} điểm`}
+              </span>
             </div>
           </div>
         </div>
@@ -1155,10 +1446,10 @@ export function VocabTargetRangeGame({
             </div>
             <div>
               <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                45 giây / câu hỏi
+                45s Tiêu chuẩn · 15s Tử Thần
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Hỗ trợ bấm chuột, chạm tay hoặc phím 1–4
+                3 vật phẩm: Đóng băng (F), 50/50 (H), Đạn 2X (D)
               </p>
             </div>
           </div>
@@ -1177,14 +1468,14 @@ export function VocabTargetRangeGame({
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/85 p-3.5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/75">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-100 text-yellow-700 dark:bg-yellow-950/70 dark:text-yellow-300">
-              <Sparkles className="h-5 w-5" />
+              <Crown className="h-5 w-5" />
             </div>
             <div>
               <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                Rương Kho Báu 2X câu cuối
+                Wave Boss #5, #10... &amp; Rương 2X
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Cơ hội nhận tối đa 350 điểm chốt hạ!
+                Giữ chuỗi qua Rương Boss nhận +{BOSS_WAVE_BONUS}đ thưởng!
               </p>
             </div>
           </div>
@@ -1390,7 +1681,7 @@ export function VocabTargetRangeGame({
             <div className="space-y-2.5">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
                 <Target className="h-4 w-4 text-orange-500" />
-                2. Chế độ chơi
+                2. Chế độ chơi &amp; Luật Arcade
               </h2>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
@@ -1419,6 +1710,54 @@ export function VocabTargetRangeGame({
                   <p className="text-sm font-bold">Việt / Nghe → Anh</p>
                   <p className="mt-0.5 text-xs opacity-80">
                     Nghe phát âm &amp; nghĩa Việt, bắn đúng từ tiếng Anh
+                  </p>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setPlayRule('standard')}
+                  className={`rounded-2xl border p-3 text-left transition-all ${
+                    playRule === 'standard'
+                      ? 'border-emerald-500 bg-emerald-50/85 ring-2 ring-emerald-500/20 text-emerald-950 dark:border-emerald-400/70 dark:bg-emerald-500/20 dark:text-emerald-100'
+                      : INACTIVE_CARD_CLASSES
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold">
+                      <Clock className="h-3.5 w-3.5 text-emerald-500" />
+                      Tiêu chuẩn (45s/câu)
+                    </span>
+                    <span className="text-[10px] font-semibold opacity-75">
+                      Bắn hết vòng
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] opacity-80">
+                    45 giây suy nghĩ, có Wave Boss &amp; 3 Vật phẩm hỗ trợ.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPlayRule('sudden_death')}
+                  className={`rounded-2xl border p-3 text-left transition-all ${
+                    playRule === 'sudden_death'
+                      ? 'border-rose-500 bg-rose-50/90 ring-2 ring-rose-500/25 text-rose-950 dark:border-rose-400/70 dark:bg-rose-500/20 dark:text-rose-100'
+                      : INACTIVE_CARD_CLASSES
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold">
+                      <Skull className="h-3.5 w-3.5 text-rose-500" />
+                      Tử Thần (15s · 1 mạng)
+                    </span>
+                    <span className="rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-300">
+                      Pro
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] opacity-80">
+                    Trượt hoặc hết 15s kết thúc ngay · Kỷ lục riêng!
                   </p>
                 </button>
               </div>
@@ -1472,12 +1811,17 @@ export function VocabTargetRangeGame({
 
           {/* Start Action */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <Button variant="outline" asChild className="rounded-xl">
-              <Link href="/flashcards">
-                <ArrowLeft className="h-4 w-4" />
-                Quay lại Flashcards
-              </Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" asChild className="rounded-xl">
+                <Link href="/games">
+                  <ArrowLeft className="h-4 w-4" />
+                  Kho Mini-Games
+                </Link>
+              </Button>
+              <Button variant="outline" asChild className="rounded-xl">
+                <Link href="/flashcards">Flashcards</Link>
+              </Button>
+            </div>
 
             <div className="flex flex-col items-end gap-1.5">
               <Button
@@ -1514,10 +1858,21 @@ export function VocabTargetRangeGame({
   // RENDER: END-OF-GAME SUMMARY
   // ───────────────────────────────────────────────────────────────────────────
   if (stage === 'summary') {
-    const totalCount = questions.length;
+    const totalCount = summaryTotalCount || questions.length;
     const accuracyPercent =
       totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
-    const summaryMeme = getMemeForQuizScore(accuracyPercent);
+    const isSuddenDeathRound = activeRule === 'sudden_death';
+    const summaryBestScore = isSuddenDeathRound
+      ? suddenDeathBestScore
+      : bestScore;
+    const summaryMeme = getMemeForQuizScore(
+      suddenDeathEliminated ? 0 : accuracyPercent
+    );
+    const memeHeading = isSuddenDeathRound
+      ? suddenDeathEliminated
+        ? `💀 Mèo giật mình pha Tử Thần (dừng ở câu ${totalCount})`
+        : '🏆 Mèo nể phục — Sống sót toàn bộ Tử Thần 15s!'
+      : 'Mèo bình luận kết quả bắn mục tiêu';
 
     return (
       <div className="mx-auto max-w-4xl space-y-6">
@@ -1526,14 +1881,32 @@ export function VocabTargetRangeGame({
             {isNewBest && (
               <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-4 py-1 text-xs font-black tracking-wide text-slate-950 shadow-md">
                 <Trophy className="h-3.5 w-3.5" />
-                KỶ LỤC MỚI ĐƯỢC THIẾT LẬP!
+                {isSuddenDeathRound
+                  ? 'KỶ LỤC TỬ THẦN MỚI ĐƯỢC THIẾT LẬP!'
+                  : 'KỶ LỤC MỚI ĐƯỢC THIẾT LẬP!'}
+              </span>
+            )}
+            {isSuddenDeathRound && (
+              <span
+                className={`mb-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                  suddenDeathEliminated
+                    ? 'border border-rose-300 bg-rose-100 text-rose-800 dark:border-rose-700/60 dark:bg-rose-500/20 dark:text-rose-200'
+                    : 'border border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-700/60 dark:bg-emerald-500/20 dark:text-emerald-200'
+                }`}
+              >
+                <Skull className="h-3.5 w-3.5" />
+                {suddenDeathEliminated
+                  ? `Chế độ Tử Thần 15s · Dừng bước tại câu ${totalCount}`
+                  : 'Chế độ Tử Thần 15s · Toàn thắng không trượt phát nào!'}
               </span>
             )}
             <h1 className="text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">
               Tổng Kết Phiên Bắn Mục Tiêu
             </h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {roundTitle} • {mode === 'en_to_vi' ? 'Anh → Việt' : 'Việt / Nghe → Anh'}
+              {roundTitle} •{' '}
+              {mode === 'en_to_vi' ? 'Anh → Việt' : 'Việt / Nghe → Anh'} •{' '}
+              {isSuddenDeathRound ? 'Tử Thần 15s' : 'Tiêu chuẩn 45s'}
             </p>
 
             {/* Primary Stats Grid */}
@@ -1548,10 +1921,10 @@ export function VocabTargetRangeGame({
               </div>
               <div className="rounded-2xl border border-sky-200 bg-sky-50/80 p-4 dark:border-sky-900/60 dark:bg-sky-950/30">
                 <p className="text-xs font-semibold text-sky-700 dark:text-sky-300">
-                  Kỷ lục cá nhân
+                  {isSuddenDeathRound ? 'Kỷ lục Tử Thần' : 'Kỷ lục cá nhân'}
                 </p>
                 <p className="mt-1 text-2xl font-black text-sky-900 dark:text-sky-100">
-                  {bestScore.toLocaleString('vi-VN')}
+                  {summaryBestScore.toLocaleString('vi-VN')}
                 </p>
               </div>
               <div className="rounded-2xl border border-orange-200 bg-orange-50/80 p-4 dark:border-orange-900/60 dark:bg-orange-950/30">
@@ -1592,35 +1965,63 @@ export function VocabTargetRangeGame({
           <div className="mt-6">
             <MemeCard
               meme={summaryMeme}
-              heading="Mèo bình luận kết quả bắn mục tiêu"
+              heading={memeHeading}
               compact
             />
           </div>
 
-          {/* Missed Words Review & Instant Rematch */}
+          {/* Missed Words Review & Instant Rematch + Quick Save to Mistakes */}
           {uniqueMissedCards.length > 0 && (
             <div className="mt-6 rounded-2xl border border-rose-200/80 bg-rose-50/60 p-4 dark:border-rose-900/60 dark:bg-rose-950/25">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-rose-800 dark:text-rose-200">
                   <XCircle className="h-4 w-4" />
                   Các từ vừa bắn trượt ({uniqueMissedCards.length} từ)
                 </h3>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() =>
-                    launchGameWithCards(
-                      uniqueMissedCards,
-                      `Ôn lại ${uniqueMissedCards.length} từ vừa trượt`,
-                      mode,
-                      'all'
-                    )
-                  }
-                  className="rounded-xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-700"
-                >
-                  <Crosshair className="h-3.5 w-3.5" />
-                  Bắn lại các từ vừa trượt ({uniqueMissedCards.length})
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {mistakesSavedCount !== null ? (
+                    <Link
+                      href="/mistakes"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-200 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-200"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Đã lưu {mistakesSavedCount} từ · Mở Ôn lỗi sai →
+                    </Link>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isSavingMistakes}
+                      onClick={handleSaveMissedToMistakes}
+                      className="rounded-xl border-amber-300 bg-amber-50 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-200"
+                    >
+                      {isSavingMistakes ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                      )}
+                      Lưu từ vừa trượt vào Ôn lỗi sai / SM-2
+                    </Button>
+                  )}
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() =>
+                      launchGameWithCards(
+                        uniqueMissedCards,
+                        `Ôn lại ${uniqueMissedCards.length} từ vừa trượt`,
+                        mode,
+                        'all'
+                      )
+                    }
+                    className="rounded-xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-700"
+                  >
+                    <Crosshair className="h-3.5 w-3.5" />
+                    Bắn lại các từ vừa trượt ({uniqueMissedCards.length})
+                  </Button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1711,19 +2112,24 @@ export function VocabTargetRangeGame({
   // ───────────────────────────────────────────────────────────────────────────
   if (!currentQuestion) return null;
 
-  const timerPhase = getTimerPhase(timeLeft);
+  const roundTimeLimit = getTimeLimitForRule(activeRule);
+  const timerPhase = getTimerPhase(timeLeft, roundTimeLimit);
   const timerPercent = Math.max(
     0,
-    Math.min(100, (timeLeft / QUESTION_TIME_LIMIT) * 100)
+    Math.min(100, (timeLeft / roundTimeLimit) * 100)
   );
   const timerBarColor =
-    timerPhase === 'critical'
+    freezeSecondsLeft > 0
+      ? 'bg-cyan-400'
+      : timerPhase === 'critical'
       ? 'bg-rose-500 animate-pulse'
       : timerPhase === 'warning'
       ? 'bg-amber-500'
       : 'bg-emerald-500';
   const timerBadgeColor =
-    timerPhase === 'critical'
+    freezeSecondsLeft > 0
+      ? 'border-cyan-300 bg-cyan-100 text-cyan-800 dark:border-cyan-500/50 dark:bg-cyan-500/20 dark:text-cyan-200'
+      : timerPhase === 'critical'
       ? 'border-rose-300 bg-rose-100 text-rose-700 animate-pulse dark:border-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
       : timerPhase === 'warning'
       ? 'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-800 dark:bg-amber-950/70 dark:text-amber-200'
@@ -1743,11 +2149,14 @@ export function VocabTargetRangeGame({
       currentQuestion.partOfSpeech
     : null;
 
+  const isSpecialRound =
+    currentQuestion.isFinalQuestion || currentQuestion.isBossWave;
+
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       {/* Top HUD */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/80">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => {
@@ -1769,10 +2178,38 @@ export function VocabTargetRangeGame({
             / {currentQuestion.totalQuestions}
           </div>
 
+          {activeRule === 'sudden_death' && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm">
+              <Skull className="h-3 w-3" />
+              TỬ THẦN 15s
+            </span>
+          )}
+
+          {currentQuestion.isBossWave && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-yellow-400 px-3 py-0.5 text-xs font-black text-slate-950 shadow-sm ring-2 ring-amber-300/60">
+              <Crown className="h-3.5 w-3.5" />
+              VÒNG BOSS · TỪ KHÓ (+{BOSS_WAVE_BONUS}đ)
+            </span>
+          )}
+
           {currentQuestion.isFinalQuestion && (
             <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-yellow-400 px-3 py-0.5 text-xs font-black text-slate-950 shadow-sm">
               <Sparkles className="h-3 w-3" />
               VÒNG CUỐI 2X ĐIỂM
+            </span>
+          )}
+
+          {freezeSecondsLeft > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-300 bg-cyan-100 px-2.5 py-0.5 text-xs font-black text-cyan-800 dark:border-cyan-500/50 dark:bg-cyan-500/20 dark:text-cyan-200">
+              <Snowflake className="h-3.5 w-3.5 animate-spin" />
+              ĐÓNG BĂNG: {freezeSecondsLeft}s
+            </span>
+          )}
+
+          {isDoubleArmed && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-black text-amber-800 animate-pulse dark:border-amber-500/50 dark:bg-amber-500/25 dark:text-amber-200">
+              <Zap className="h-3.5 w-3.5" />
+              ĐẠN 2X ĐÃ NẠP
             </span>
           )}
         </div>
@@ -1800,7 +2237,11 @@ export function VocabTargetRangeGame({
           <div
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black tabular-nums ${timerBadgeColor}`}
           >
-            <Clock className="h-3.5 w-3.5" />
+            {freezeSecondsLeft > 0 ? (
+              <Snowflake className="h-3.5 w-3.5" />
+            ) : (
+              <Clock className="h-3.5 w-3.5" />
+            )}
             {timeLeft}s
           </div>
         </div>
@@ -1818,7 +2259,65 @@ export function VocabTargetRangeGame({
         compact
       />
 
-      {/* 45s Progress Bar */}
+      {/* Tactical Power-ups Strip (Max 1 use each per round) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/85 px-4 py-2.5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/75">
+        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+          ⚡ Vật phẩm chiến thuật (1 lượt/ván):
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={usedFreeze || isLocked || freezeSecondsLeft > 0}
+            onClick={handleActivateFreeze}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all ${
+              freezeSecondsLeft > 0
+                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-700 ring-2 ring-cyan-400/40 dark:text-cyan-200'
+                : usedFreeze
+                ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-50 dark:border-white/10 dark:bg-slate-800/50 dark:text-slate-500'
+                : 'border-cyan-300 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-500/40 dark:bg-cyan-500/15 dark:text-cyan-200 dark:hover:bg-cyan-500/25'
+            }`}
+          >
+            <Snowflake className="h-3.5 w-3.5" />
+            Đóng băng 10s (F)
+          </button>
+
+          <button
+            type="button"
+            disabled={
+              usedFiftyFifty || isLocked || eliminatedOptionIds.length > 0
+            }
+            onClick={handleActivateFiftyFifty}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all ${
+              eliminatedOptionIds.length > 0
+                ? 'border-violet-400 bg-violet-500/20 text-violet-700 ring-2 ring-violet-400/40 dark:text-violet-200'
+                : usedFiftyFifty
+                ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-50 dark:border-white/10 dark:bg-slate-800/50 dark:text-slate-500'
+                : 'border-violet-300 bg-violet-50 text-violet-800 hover:bg-violet-100 dark:border-violet-500/40 dark:bg-violet-500/15 dark:text-violet-200 dark:hover:bg-violet-500/25'
+            }`}
+          >
+            <Scissors className="h-3.5 w-3.5" />
+            Loại 2 bia 50/50 (H)
+          </button>
+
+          <button
+            type="button"
+            disabled={usedDoubleNext || isDoubleArmed || isLocked}
+            onClick={handleActivateDoubleShot}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all ${
+              isDoubleArmed
+                ? 'border-amber-400 bg-amber-500/25 text-amber-800 ring-2 ring-amber-400/50 dark:text-amber-200'
+                : usedDoubleNext
+                ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-50 dark:border-white/10 dark:bg-slate-800/50 dark:text-slate-500'
+                : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25'
+            }`}
+          >
+            <Zap className="h-3.5 w-3.5" />
+            Nhân đôi 2X (D)
+          </button>
+        </div>
+      </div>
+
+      {/* Countdown Progress Bar */}
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
         <div
           className={`h-full rounded-full transition-all duration-1000 ease-linear ${timerBarColor}`}
@@ -1829,8 +2328,10 @@ export function VocabTargetRangeGame({
       {/* Prompt Sighting Header */}
       <div
         className={`relative overflow-hidden rounded-3xl border p-5 text-center shadow-md backdrop-blur-md transition-colors ${
-          currentQuestion.isFinalQuestion
-            ? 'border-amber-400 bg-gradient-to-b from-amber-50/95 via-white/90 to-yellow-50/90 dark:border-amber-600 dark:from-amber-950/50 dark:via-slate-900/90 dark:to-yellow-950/30'
+          freezeSecondsLeft > 0
+            ? 'border-cyan-400 bg-gradient-to-b from-cyan-50/90 via-white/90 to-sky-50/90 ring-2 ring-cyan-400/40 dark:border-cyan-500/70 dark:from-cyan-950/50 dark:via-slate-900/90 dark:to-sky-950/40'
+            : isSpecialRound
+            ? 'border-amber-400 bg-gradient-to-b from-amber-50/95 via-white/90 to-yellow-50/90 ring-2 ring-amber-400/35 dark:border-amber-500/70 dark:from-amber-950/50 dark:via-slate-900/90 dark:to-yellow-950/30'
             : 'border-slate-200/80 bg-white/90 dark:border-white/10 dark:bg-slate-900/85'
         }`}
       >
@@ -1896,8 +2397,10 @@ export function VocabTargetRangeGame({
         ref={arenaRef}
         style={{ cursor: CUSTOM_CROSSHAIR_CURSOR }}
         className={`relative overflow-hidden rounded-3xl border p-4 sm:p-6 shadow-inner transition-colors select-none ${
-          currentQuestion.isFinalQuestion
-            ? 'border-amber-300 bg-gradient-to-b from-slate-900 via-indigo-950 to-amber-950/90'
+          freezeSecondsLeft > 0
+            ? 'border-cyan-400 ring-4 ring-cyan-400/35 bg-gradient-to-b from-sky-100/90 via-cyan-50/80 to-indigo-100/80 dark:border-cyan-500/70 dark:from-slate-900 dark:via-cyan-950/60 dark:to-slate-900'
+            : isSpecialRound
+            ? 'border-amber-400 ring-2 ring-amber-400/40 bg-gradient-to-b from-slate-900 via-indigo-950 to-amber-950/90 shadow-[0_0_28px_rgba(251,191,36,0.22)]'
             : 'border-slate-300/70 bg-gradient-to-b from-sky-100/80 via-emerald-50/70 to-amber-50/75 dark:border-slate-700 dark:from-slate-900 dark:via-slate-900/95 dark:to-indigo-950/80'
         }`}
       >
@@ -1940,18 +2443,20 @@ export function VocabTargetRangeGame({
               }
             }
 
+            const isEliminated = eliminatedOptionIds.includes(option.id);
             const showPopupForOption = popup && popup.optionId === option.id;
             const showConfetti = confettiOptionId === option.id;
             const bob = BOB_TIMINGS[idx % BOB_TIMINGS.length];
 
-            const cardHighlightClass =
-              visualState === 'hit' || visualState === 'revealed-correct'
-                ? 'border-emerald-400 bg-emerald-50/95 ring-4 ring-emerald-400/35 dark:bg-emerald-950/80'
-                : visualState === 'missed'
-                ? 'border-rose-400 bg-rose-50/95 ring-4 ring-rose-400/35 dark:bg-rose-950/80'
-                : currentQuestion.isFinalQuestion
-                ? 'border-amber-400/60 bg-slate-900/70 text-white hover:border-amber-300 hover:bg-slate-800/80'
-                : 'border-white/80 bg-white/85 hover:border-sky-400 hover:bg-white dark:border-slate-700 dark:bg-slate-800/85 dark:hover:border-sky-400';
+            const cardHighlightClass = isEliminated
+              ? 'opacity-30 grayscale scale-95 pointer-events-none border-slate-300 bg-slate-200/60 dark:border-slate-700 dark:bg-slate-900/50'
+              : visualState === 'hit' || visualState === 'revealed-correct'
+              ? 'border-emerald-400 bg-emerald-50/95 ring-4 ring-emerald-400/35 dark:bg-emerald-950/80'
+              : visualState === 'missed'
+              ? 'border-rose-400 bg-rose-50/95 ring-4 ring-rose-400/35 dark:bg-rose-950/80'
+              : isSpecialRound
+              ? 'border-amber-400/70 bg-slate-900/75 text-white shadow-[0_0_18px_rgba(251,191,36,0.2)] hover:border-amber-300 hover:bg-slate-800/85'
+              : 'border-white/80 bg-white/85 hover:border-sky-400 hover:bg-white dark:border-slate-700 dark:bg-slate-800/85 dark:hover:border-sky-400';
 
             return (
               <button
@@ -1960,15 +2465,24 @@ export function VocabTargetRangeGame({
                   optionRefs.current[option.id] = el;
                 }}
                 type="button"
-                disabled={isLocked}
+                disabled={isLocked || isEliminated}
                 onClick={() => handleShootOption(option.id)}
-                style={{ cursor: isLocked ? 'default' : CUSTOM_CROSSHAIR_CURSOR }}
+                style={{
+                  cursor:
+                    isLocked || isEliminated ? 'default' : CUSTOM_CROSSHAIR_CURSOR,
+                }}
                 className={`group relative flex min-h-[215px] flex-col items-center justify-between rounded-2xl border-2 p-4 shadow-md backdrop-blur-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl active:scale-95 disabled:hover:translate-y-0 ${cardHighlightClass}`}
               >
                 {/* Key shortcut number badge */}
                 <span className="absolute left-3 top-3 flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900/80 text-xs font-black text-white shadow-sm dark:bg-slate-700">
                   {option.keyNumber}
                 </span>
+
+                {isEliminated && (
+                  <span className="absolute right-3 top-3 rounded-full bg-slate-700 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                    Đã loại 50/50
+                  </span>
+                )}
 
                 {/* Confetti Sparkle Dots on Hit */}
                 {showConfetti && (
@@ -2021,12 +2535,16 @@ export function VocabTargetRangeGame({
                       ? 'border-emerald-500 bg-emerald-600 text-white'
                       : visualState === 'missed'
                       ? 'border-rose-500 bg-rose-600 text-white'
-                      : currentQuestion.isFinalQuestion
+                      : isSpecialRound
                       ? 'border-amber-400/50 bg-slate-950/90 text-amber-50'
                       : 'border-slate-200 bg-white text-slate-900 group-hover:border-sky-300 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
                   }`}
                 >
-                  <p className="line-clamp-2 text-sm font-extrabold leading-snug sm:text-base">
+                  <p
+                    className={`line-clamp-2 text-sm font-extrabold leading-snug sm:text-base ${
+                      isEliminated ? 'line-through' : ''
+                    }`}
+                  >
                     {option.label}
                   </p>
                   {option.subLabel && (
@@ -2043,17 +2561,21 @@ export function VocabTargetRangeGame({
         {/* Footer instruction hint */}
         <p
           className={`mt-4 text-center text-xs font-medium ${
-            currentQuestion.isFinalQuestion
-              ? 'text-amber-200/80'
+            isSpecialRound
+              ? 'text-amber-200/85'
               : 'text-slate-600 dark:text-slate-400'
           }`}
         >
-          Nhấp chuột, chạm mục tiêu hoặc nhấn phím <strong>1, 2, 3, 4</strong>{' '}
-          để bắn • <strong>R</strong> nghe lại phát âm • <strong>M</strong>{' '}
-          bật/tắt nhạc nền • Điểm cơ bản:{' '}
+          Nhấp chuột hoặc phím <strong>1–4</strong> để bắn •{' '}
+          <strong>F</strong> đóng băng • <strong>H</strong> 50/50 •{' '}
+          <strong>D</strong> 2X • <strong>R</strong> nghe lại •{' '}
+          <strong>M</strong> nhạc nền • Cơ bản:{' '}
           {currentQuestion.isFinalQuestion
             ? `${BASE_SCORE * 2} (2X)`
             : BASE_SCORE}
+          {currentQuestion.isBossWave
+            ? ` (+${BOSS_WAVE_BONUS}đ Boss)`
+            : ''}
         </p>
       </div>
     </div>

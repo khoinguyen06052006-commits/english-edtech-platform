@@ -286,8 +286,8 @@ export class SupabaseProfileRepository implements IProfileRepository {
 
     const [y, m, d] = today.split('-').map(Number);
     const startUtc = new Date(Date.UTC(y!, (m ?? 1) - 1, d ?? 1));
-    startUtc.setUTCDate(startUtc.getUTCDate() - 29);
-    const thirtyDaysAgoStr = startUtc.toISOString().slice(0, 10);
+    startUtc.setUTCDate(startUtc.getUTCDate() - 364);
+    const yearLookbackStr = startUtc.toISOString().slice(0, 10);
 
     const [{ data: logRows }, { data: progressRows }, { data: deckRows }] =
       await Promise.all([
@@ -295,7 +295,7 @@ export class SupabaseProfileRepository implements IProfileRepository {
           .from('daily_study_logs')
           .select('*')
           .eq('user_id', user.id)
-          .gte('study_date', thirtyDaysAgoStr)
+          .gte('study_date', yearLookbackStr)
           .order('study_date', { ascending: true }),
         this.supabase
           .from('user_card_progress')

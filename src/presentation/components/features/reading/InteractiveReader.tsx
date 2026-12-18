@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Headphones,
   Languages,
   Loader2,
   Play,
@@ -39,6 +40,8 @@ import {
   saveReadingWordToFlashcardAction,
 } from '@/presentation/actions/reading.actions';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
+import { AudioCommutePlayer } from '@/presentation/components/features/audio/AudioCommutePlayer';
+import { ReadingDictationCloze } from '@/presentation/components/features/reading/ReadingDictationCloze';
 import { loadLocalCustomPassages } from '@/presentation/components/features/reading/ReadingCatalogClient';
 import { Button } from '@/presentation/components/ui/button';
 import {
@@ -103,6 +106,7 @@ interface InteractiveReaderProps {
       'slug' | 'title' | 'titleVi' | 'cefrLevel' | 'category' | 'estimatedMinutes'
     >
   >;
+  initialMode?: 'read' | 'dictation';
 }
 
 export function InteractiveReader({
@@ -111,6 +115,7 @@ export function InteractiveReader({
   initialProgress,
   initialSavedFrontTexts,
   relatedPassages,
+  initialMode = 'read',
 }: InteractiveReaderProps) {
   const [passage, setPassage] = useState<ReadingPassage | null>(initialPassage);
   const [checkedLocalPassage, setCheckedLocalPassage] = useState(
@@ -157,6 +162,25 @@ export function InteractiveReader({
   const [streakDays, setStreakDays] = useState<number | null>(null);
   const [hasLocalCompletion, setHasLocalCompletion] = useState(
     initialProgress?.status === 'completed'
+  );
+  const [audioCommuteOpen, setAudioCommuteOpen] = useState(false);
+  const [dictationMode, setDictationMode] = useState(
+    initialMode === 'dictation'
+  );
+  const [commuteActiveSentence, setCommuteActiveSentence] = useState<{
+    text: string;
+    paragraphId: string;
+  } | null>(null);
+
+  const handleCommuteSentenceChange = useCallback(
+    (sentenceText: string | null, paragraphId: string | null) => {
+      if (!sentenceText || !paragraphId) {
+        setCommuteActiveSentence(null);
+      } else {
+        setCommuteActiveSentence({ text: sentenceText, paragraphId });
+      }
+    },
+    []
   );
 
   // Lookup cache for non-curated words clicked in the article
@@ -966,6 +990,38 @@ export function InteractiveReader({
                 </Button>
               )}
 
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  speech.stop();
+                  setAudioCommuteOpen(true);
+                }}
+                className="h-8 gap-1.5 rounded-xl border-indigo-200 bg-indigo-50 px-3 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
+              >
+                <Headphones className="h-3.5 w-3.5" />
+                🎧 Nghe Thụ Động
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  speech.stop();
+                  setDictationMode((v) => !v);
+                }}
+                className={`h-8 gap-1.5 rounded-xl px-3 text-xs font-bold transition ${
+                  dictationMode
+                    ? 'border-sky-500 bg-sky-600 text-white hover:bg-sky-700 dark:border-sky-400 dark:bg-sky-500/30 dark:text-sky-100'
+                    : 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-400/40 dark:bg-sky-500/20 dark:text-sky-200'
+                }`}
+              >
+                <Headphones className="h-3.5 w-3.5" />
+                {dictationMode ? '📖 Về Đọc hiểu' : '🎧 Nghe Điền Từ'}
+              </Button>
+
               <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold dark:border-white/10 dark:bg-slate-800/80">
                 {([0.75, 1, 1.25] as const).map((r) => (
                   <button
@@ -999,6 +1055,38 @@ export function InteractiveReader({
                 🔍 Soi Ngữ Pháp
               </button>
 
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  speech.stop();
+                  setAudioCommuteOpen(true);
+                }}
+                className="h-8 gap-1.5 rounded-xl border-indigo-200 bg-indigo-50 px-3 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
+              >
+                <Headphones className="h-3.5 w-3.5" />
+                🎧 Nghe Thụ Động
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  speech.stop();
+                  setDictationMode((v) => !v);
+                }}
+                className={`h-8 gap-1.5 rounded-xl px-3 text-xs font-bold transition ${
+                  dictationMode
+                    ? 'border-sky-500 bg-sky-600 text-white hover:bg-sky-700 dark:border-sky-400 dark:bg-sky-500/30 dark:text-sky-100'
+                    : 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-400/40 dark:bg-sky-500/20 dark:text-sky-200'
+                }`}
+              >
+                <Headphones className="h-3.5 w-3.5" />
+                {dictationMode ? '📖 Về Đọc hiểu' : '🎧 Nghe Điền Từ'}
+              </Button>
+
               <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold dark:border-white/10 dark:bg-slate-800/80">
                 {(['S', 'M', 'L'] as const).map((sz) => (
                   <button
@@ -1019,7 +1107,14 @@ export function InteractiveReader({
             </div>
           </div>
 
-          {/* Reading Article Canvas */}
+          {/* Reading Article Canvas OR Interactive Dictation Cloze */}
+          {dictationMode ? (
+            <ReadingDictationCloze
+              passageTitle={passage.title}
+              paragraphs={passage.paragraphs}
+              onExitDictation={() => setDictationMode(false)}
+            />
+          ) : (
           <article className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-slate-900/75">
             <header className="border-b border-slate-100 pb-5 dark:border-white/10">
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
@@ -1090,8 +1185,15 @@ export function InteractiveReader({
                           insideGrammar: ReadingGrammarHighlight | undefined
                         ) => {
                           const sentenceKey = `${paragraph.id}:${token.sentenceIndex}`;
+                          const isCommuteSpoken = Boolean(
+                            commuteActiveSentence &&
+                              commuteActiveSentence.paragraphId === paragraph.id &&
+                              sentences[token.sentenceIndex]?.text?.trim() ===
+                                commuteActiveSentence.text.trim()
+                          );
                           const isSpokenSentence =
-                            speech.activeSentenceKey === sentenceKey;
+                            speech.activeSentenceKey === sentenceKey ||
+                            isCommuteSpoken;
 
                           if (token.type === 'punctuation') {
                             return (
@@ -1238,6 +1340,7 @@ export function InteractiveReader({
               })}
             </div>
           </article>
+          )}
 
           {/* End-of-Passage Comprehension Quiz */}
           <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-slate-900/80">
@@ -1494,6 +1597,18 @@ export function InteractiveReader({
           </div>
         )}
       </div>
+
+      <AudioCommutePlayer
+        isOpen={audioCommuteOpen}
+        onClose={() => setAudioCommuteOpen(false)}
+        onReadingSentenceChange={handleCommuteSentenceChange}
+        source={{
+          kind: 'reading',
+          title: passage.title,
+          titleVi: passage.titleVi,
+          paragraphs: passage.paragraphs,
+        }}
+      />
     </div>
   );
 }

@@ -43,6 +43,7 @@ export interface AdaptiveBgmStateInput {
   timeLeft: number;
   streak: number;
   isFinalQuestion: boolean;
+  isSuddenDeath?: boolean;
 }
 
 export interface AdaptiveBgmResolution {
@@ -76,13 +77,16 @@ export function resolveAdaptiveBgmLevel(
     };
   }
 
-  if (input.timeLeft <= 10 && input.timeLeft >= 0) {
+  const criticalSeconds = input.isSuddenDeath ? 5 : 10;
+  if (input.timeLeft <= criticalSeconds && input.timeLeft >= 0) {
     return {
       shouldPlay: true,
       level: 4,
       bpm: BGM_LEVEL_CONFIG[4].bpm,
       label: BGM_LEVEL_CONFIG[4].label,
-      statusText: `🔥 ${BGM_LEVEL_CONFIG[4].bpm} BPM · ${BGM_LEVEL_CONFIG[4].shortLabel}`,
+      statusText: `🔥 ${BGM_LEVEL_CONFIG[4].bpm} BPM · ${
+        input.isSuddenDeath ? 'Nước rút 5s' : BGM_LEVEL_CONFIG[4].shortLabel
+      }`,
     };
   }
 
@@ -710,6 +714,32 @@ class AdaptiveTargetRangeAudioEngine {
     if (!this.prefs.sfxEnabled) return;
     this.triggerSfxTone(210, 82, 0.22, 0.02, 'sawtooth', 0.14);
     this.triggerSfxTone(145, 72, 0.18, 0.08, 'triangle', 0.12);
+  }
+
+  public playFreeze(): void {
+    if (!this.prefs.sfxEnabled) return;
+    this.triggerSfxTone(1046.5, 1567.98, 0.16, 0, 'sine', 0.18);
+    this.triggerSfxTone(1318.51, 2093.0, 0.22, 0.07, 'triangle', 0.14);
+  }
+
+  public playFiftyFifty(): void {
+    if (!this.prefs.sfxEnabled) return;
+    this.triggerSfxTone(440, 220, 0.1, 0, 'triangle', 0.15);
+    this.triggerSfxTone(587.33, 880, 0.15, 0.06, 'sine', 0.17);
+  }
+
+  public playDoubleCharge(): void {
+    if (!this.prefs.sfxEnabled) return;
+    this.triggerSfxTone(523.25, undefined, 0.1, 0, 'triangle', 0.16);
+    this.triggerSfxTone(783.99, undefined, 0.12, 0.06, 'triangle', 0.18);
+    this.triggerSfxTone(1046.5, undefined, 0.2, 0.12, 'sine', 0.2);
+  }
+
+  public playBossBanner(): void {
+    if (!this.prefs.sfxEnabled) return;
+    this.triggerSfxTone(261.63, undefined, 0.14, 0, 'sawtooth', 0.12);
+    this.triggerSfxTone(329.63, undefined, 0.14, 0.09, 'triangle', 0.15);
+    this.triggerSfxTone(523.25, undefined, 0.28, 0.18, 'sine', 0.2);
   }
 
   public playVictoryFanfare(isNewBest: boolean): void {

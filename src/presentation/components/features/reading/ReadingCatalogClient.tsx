@@ -11,6 +11,7 @@ import {
   Clock,
   FileText,
   Filter,
+  Headphones,
   RotateCcw,
   Search,
 } from 'lucide-react';
@@ -96,6 +97,7 @@ export function ReadingCatalogClient({
   const [selectedLevel, setSelectedLevel] = useState<CEFRLevel | 'ALL'>(
     initialLevel
   );
+  const [dictationQuickMode, setDictationQuickMode] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<
     ReadingCategory | 'ALL'
   >('ALL');
@@ -338,6 +340,19 @@ export function ReadingCatalogClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDictationQuickMode((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                dictationQuickMode
+                  ? 'border-sky-500 bg-sky-50 text-sky-800 ring-2 ring-sky-400/30 dark:border-sky-400/60 dark:bg-sky-500/20 dark:text-sky-200'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-200'
+              }`}
+            >
+              <Headphones className="h-3.5 w-3.5" />
+              🎧 Nghe Điền Từ (Dictation Cloze)
+            </button>
+
             <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold dark:border-white/10 dark:bg-slate-800/80">
               {(
                 [
@@ -464,17 +479,35 @@ export function ReadingCatalogClient({
                     </span>
                   </div>
 
-                  <Link
-                    href={`/reading/${passage.slug}`}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-indigo-200 bg-indigo-50/80 px-4 py-2 text-xs font-bold text-indigo-700 transition group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200 dark:group-hover:border-indigo-400 dark:group-hover:bg-indigo-600 dark:group-hover:text-white"
-                  >
-                    {isCompleted
-                      ? 'Đọc lại & Ôn từ'
-                      : isInProgress
-                      ? 'Tiếp tục đọc'
-                      : 'Đọc & Tương tác'}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={
+                        dictationQuickMode
+                          ? `/reading/${passage.slug}?mode=dictation`
+                          : `/reading/${passage.slug}`
+                      }
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs font-bold text-indigo-700 transition group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200 dark:group-hover:border-indigo-400 dark:group-hover:bg-indigo-600 dark:group-hover:text-white"
+                    >
+                      {dictationQuickMode
+                        ? '🎧 Nghe Điền Từ ngay'
+                        : isCompleted
+                        ? 'Đọc lại & Ôn từ'
+                        : isInProgress
+                        ? 'Tiếp tục đọc'
+                        : 'Đọc & Tương tác'}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                    {!dictationQuickMode && (
+                      <Link
+                        href={`/reading/${passage.slug}?mode=dictation`}
+                        title="Mở chế độ Nghe Điền Từ (Dictation Cloze)"
+                        className="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl border border-sky-200 bg-sky-50/80 px-3 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-600 hover:text-white dark:border-sky-400/40 dark:bg-sky-500/20 dark:text-sky-200"
+                      >
+                        <Headphones className="h-3.5 w-3.5" />
+                        Điền từ
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </article>
             );

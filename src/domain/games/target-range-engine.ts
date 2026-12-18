@@ -1,11 +1,15 @@
 import { Card, PartOfSpeech } from '@/core/entities/flashcard.entity';
 
 export const QUESTION_TIME_LIMIT = 45;
+export const SUDDEN_DEATH_TIME_LIMIT = 15;
+export const BOSS_WAVE_INTERVAL = 5;
+export const BOSS_WAVE_BONUS = 150;
 export const BASE_SCORE = 100;
 export const TIMEOUT_REVEAL_MS = 1500;
 export const MAX_QUESTIONS_PER_ROUND = 50;
 
 export type TargetRangeMode = 'en_to_vi' | 'vi_listen_to_en';
+export type TargetRangePlayRule = 'standard' | 'sudden_death';
 
 export type TargetObjectKind =
   | 'water-bottle'
@@ -31,6 +35,7 @@ export interface TargetRangeQuestion {
   questionIndex: number;
   totalQuestions: number;
   isFinalQuestion: boolean;
+  isBossWave: boolean;
   mode: TargetRangeMode;
   card: Card;
   promptText: string;
@@ -48,14 +53,19 @@ export interface ScoreCalculationInput {
   currentStreak: number;
   questionIndex: number;
   totalQuestions: number;
+  isDoubleNextShot?: boolean;
+  isBossWave?: boolean;
 }
 
 export interface ScoreCalculationResult {
   pointsEarned: number;
   basePoints: number;
   bonusRate: number;
+  bossBonusPoints: number;
   nextStreak: number;
   isFinalQuestion: boolean;
+  isBossWave: boolean;
+  isDoubleApplied: boolean;
   calloutLabel: string;
 }
 
@@ -78,7 +88,21 @@ const BUILT_IN_FALLBACK_DISTRACTORS: Array<{ en: string; vi: string }> = [
   { en: 'diligent', vi: 'siêng năng, cần cù' },
 ];
 
-export function getTimerPhase(secondsLeft: number): TimerPhase {
+export function getTimeLimitForRule(rule: TargetRangePlayRule): number {
+  return rule === 'sudden_death'
+    ? SUDDEN_DEATH_TIME_LIMIT
+    : QUESTION_TIME_LIMIT;
+}
+
+export function getTimerPhase(
+  secondsLeft: number,
+  totalSeconds: number = QUESTION_TIME_LIMIT
+): TimerPhase {
+  if (totalSeconds <= SUDDEN_DEATH_TIME_LIMIT) {
+    if (secondsLeft <= 5) return 'critical';
+    if (secondsLeft <= 9) return 'warning';
+    return 'safe';
+  }
   if (secondsLeft <= 10) return 'critical';
   if (secondsLeft <= 15) return 'warning';
   return 'safe';
@@ -93,11 +117,25 @@ export function getComboBonusRate(streakAfterHit: number): number {
 
 export function getComboCalloutLabel(
   streakAfterHit: number,
-  isFinalQuestion: boolean
+  isFinalQuestion: boolean,
+  isBossWave = false,
+  isDoubleApplied = false
 ): string {
-  if (isFinalQuestion && streakAfterHit >= 7) return '2X JACKPOT!';
-  if (isFinalQuestion && streakAfterHit >= 3) return '2X COMBO!';
-  if (isFinalQuestion) return '2X CHỐT HẠ!';
+  if (isFinalQuestion && streakAfterHit >= 7) {
+    return isDoubleApplied ? '4X JACKPOT!' : '2X JACKPOT!';
+  }
+  if (isBossWave && isFinalQuestion) {
+    return isDoubleApplied ? 'BOSS 4X CHỐT HẠ!' : 'BOSS 2X CHỐT HẠ!';
+  }
+  if (isBossWave) {
+    return isDoubleApplied ? 'BOSS 2X RƯƠNG BÁU!' : 'BOSS RƯƠNG BÁU!';
+  }
+  if (isFinalQuestion && streakAfterHit >= 3) {
+    return isDoubleApplied ? '4X COMBO!' : '2X COMBO!';
+  }
+  if (isFinalQuestion) return isDoubleApplied ? '4X CHỐT HẠ!' : '2X CHỐT HẠ!';
+  if (isDoubleApplied && streakAfterHit >= 3) return '2X COMBO!';
+  if (isDoubleApplied) return '2X POWER SHOT!';
   if (streakAfterHit >= 7) return 'UNSTOPPABLE!';
   if (streakAfterHit >= 5) return 'ON FIRE!';
   if (streakAfterHit >= 3) return 'COMBO!';
@@ -108,6 +146,8 @@ export function getComboCalloutLabel(
  * Computes points earned and next combo streak for a Vocab Target Range shot.
  * - Normal questions: BASE_SCORE = 100 (+0% for streak 1-2, +25% for 3-4, +50% for 5-6, +75% for >=7)
  * - Final question (questionIndex === totalQuestions - 1): BASE_SCORE * 2 = 200 with same streak multipliers (up to 350)
+ * - Double Next Shot power-up: doubles the base points (stacks cleanly with combo multipliers)
+ * - Boss Wave (every 5th card): adds +150 bonus when keeping an active combo streak (>= 1 before shot)
  * - Miss / timeout: 0 points and streak resets to 0
  */
 export function calculateTargetRangeScore(
@@ -116,30 +156,49 @@ export function calculateTargetRangeScore(
   const isFinalQuestion =
     input.totalQuestions > 0 &&
     input.questionIndex === input.totalQuestions - 1;
+  const isBossWave =
+    typeof input.isBossWave === 'boolean'
+      ? input.isBossWave
+      : (input.questionIndex + 1) % BOSS_WAVE_INTERVAL === 0;
 
   if (!input.isCorrect) {
     return {
       pointsEarned: 0,
       basePoints: 0,
       bonusRate: 0,
+      bossBonusPoints: 0,
       nextStreak: 0,
       isFinalQuestion,
+      isBossWave,
+      isDoubleApplied: false,
       calloutLabel: 'TRƯỢT!',
     };
   }
 
   const nextStreak = Math.max(1, input.currentStreak + 1);
   const bonusRate = getComboBonusRate(nextStreak);
-  const basePoints = isFinalQuestion ? BASE_SCORE * 2 : BASE_SCORE;
-  const pointsEarned = Math.round(basePoints * (1 + bonusRate));
+  const isDoubleApplied = Boolean(input.isDoubleNextShot);
+  const roundBase = isFinalQuestion ? BASE_SCORE * 2 : BASE_SCORE;
+  const basePoints = isDoubleApplied ? roundBase * 2 : roundBase;
+  const bossBonusPoints =
+    isBossWave && input.currentStreak >= 1 ? BOSS_WAVE_BONUS : 0;
+  const pointsEarned = Math.round(basePoints * (1 + bonusRate)) + bossBonusPoints;
 
   return {
     pointsEarned,
     basePoints,
     bonusRate,
+    bossBonusPoints,
     nextStreak,
     isFinalQuestion,
-    calloutLabel: getComboCalloutLabel(nextStreak, isFinalQuestion),
+    isBossWave,
+    isDoubleApplied,
+    calloutLabel: getComboCalloutLabel(
+      nextStreak,
+      isFinalQuestion,
+      isBossWave,
+      isDoubleApplied
+    ),
   };
 }
 
@@ -271,10 +330,27 @@ export interface BuildTargetRangeQuestionsInput {
   rng?: () => number;
 }
 
+function scoreCardDifficulty(card: Card): number {
+  const trimmed = card.frontText.trim();
+  let score = trimmed.length;
+  if (/\s+/.test(trimmed)) score += 6;
+  if (
+    card.partOfSpeech === 'phrasal_verb' ||
+    card.partOfSpeech === 'collocation' ||
+    card.partOfSpeech === 'idiom'
+  ) {
+    score += 4;
+  }
+  if (/(?:tion|ment|ance|ence|ology|ism|ity|ous|ive)$/i.test(trimmed)) {
+    score += 3;
+  }
+  return score;
+}
+
 /**
  * Generates shooting range questions from Flashcard data.
  * Caps each round at MAX_QUESTIONS_PER_ROUND (50), prioritizes unmastered cards when sampling,
- * and includes 4 distinct targets per round.
+ * reserves harder/longer cards for every 5th Boss Wave slot, and includes 4 distinct targets per round.
  */
 export function buildTargetRangeQuestions(
   input: BuildTargetRangeQuestionsInput
@@ -313,15 +389,51 @@ export function buildTargetRangeQuestions(
       desiredCount
     );
   }
+
+  // Place harder/longer words on every 5th slot (Boss Wave: #5, #10, #15...)
+  const totalQuestions = selectedCards.length;
+  const bossIndices: number[] = [];
+  for (let i = 0; i < totalQuestions; i += 1) {
+    if ((i + 1) % BOSS_WAVE_INTERVAL === 0) {
+      bossIndices.push(i);
+    }
+  }
+  if (bossIndices.length > 0) {
+    const sortedHardFirst = selectedCards
+      .slice()
+      .sort((a, b) => scoreCardDifficulty(b) - scoreCardDifficulty(a));
+    const bossCards = shuffleArray(
+      sortedHardFirst.slice(0, bossIndices.length),
+      rng
+    );
+    const bossCardIds = new Set(bossCards.map((c) => c.id));
+    const normalCards = shuffleArray(
+      selectedCards.filter((c) => !bossCardIds.has(c.id)),
+      rng
+    );
+    const arranged: Card[] = [];
+    let bossCursor = 0;
+    let normalCursor = 0;
+    for (let i = 0; i < totalQuestions; i += 1) {
+      if ((i + 1) % BOSS_WAVE_INTERVAL === 0 && bossCursor < bossCards.length) {
+        arranged.push(bossCards[bossCursor]);
+        bossCursor += 1;
+      } else if (normalCursor < normalCards.length) {
+        arranged.push(normalCards[normalCursor]);
+        normalCursor += 1;
+      }
+    }
+    selectedCards = arranged;
+  }
+
   const candidatePool = deduplicateCards([
     ...uniquePrimaryCards,
     ...(input.distractorPool ?? []),
   ]);
 
-  const totalQuestions = selectedCards.length;
-
   return selectedCards.map((card, questionIndex) => {
     const isFinalQuestion = questionIndex === totalQuestions - 1;
+    const isBossWave = (questionIndex + 1) % BOSS_WAVE_INTERVAL === 0;
     const distractors = selectDistractorsForCard(
       card,
       candidatePool,
@@ -361,7 +473,8 @@ export function buildTargetRangeQuestions(
       label: opt.label,
       subLabel: opt.subLabel,
       isCorrect: opt.isCorrect,
-      objectKind: isFinalQuestion ? 'golden-chest' : regularKinds[idx],
+      objectKind:
+        isFinalQuestion || isBossWave ? 'golden-chest' : regularKinds[idx],
     }));
 
     const correctOpt = options.find((o) => o.isCorrect) ?? options[0];
@@ -371,6 +484,7 @@ export function buildTargetRangeQuestions(
       questionIndex,
       totalQuestions,
       isFinalQuestion,
+      isBossWave,
       mode: input.mode,
       card,
       promptText:

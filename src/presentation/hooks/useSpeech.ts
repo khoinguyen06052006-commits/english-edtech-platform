@@ -68,6 +68,61 @@ export function selectBestEnUSVoice(
   return bestVoice;
 }
 
+export function selectBestVoiceForLang(
+  voices: SpeechSynthesisVoice[],
+  targetLang: string
+): SpeechSynthesisVoice | null {
+  if (voices.length === 0) return null;
+  const normTarget = normalizeLangTag(targetLang);
+
+  if (normTarget === 'en-us') {
+    return selectBestEnUSVoice(voices);
+  }
+
+  const targetPrefix = normTarget.split('-')[0];
+  let bestVoice: SpeechSynthesisVoice | null = null;
+  let bestScore = -1;
+
+  for (const voice of voices) {
+    const vLang = normalizeLangTag(voice.lang);
+    const name = voice.name.toLowerCase();
+    let score = 0;
+
+    if (vLang === normTarget) {
+      score += 120;
+    } else if (vLang.startsWith(`${targetPrefix}-`) || vLang === targetPrefix) {
+      score += 45;
+    } else {
+      continue;
+    }
+
+    if (
+      NATURAL_VOICE_KEYWORDS.some((kw) => name.includes(kw)) ||
+      name.includes('viet') ||
+      name.includes('british') ||
+      name.includes('libby') ||
+      name.includes('sonia') ||
+      name.includes('ryan') ||
+      name.includes('hoaimy') ||
+      name.includes('namminh')
+    ) {
+      score += 55;
+    }
+    if (!voice.localService) {
+      score += 25;
+    }
+    if (voice.default && vLang === normTarget) {
+      score += 10;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestVoice = voice;
+    }
+  }
+
+  return bestVoice;
+}
 export function useSpeech(defaultOptions: SpeakOptions = {}) {
   const {
     lang = 'en-US',
@@ -78,7 +133,9 @@ export function useSpeech(defaultOptions: SpeakOptions = {}) {
   const [isSupported, setIsSupported] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [activeVoiceName, setActiveVoiceName] = useState<string | null>(null);
+  const [hasVietnameseVoice, setHasVietnameseVoice] = useState(false);
   const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
+  const activeRunTokenRef = useRef(0);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -89,9 +146,10 @@ export function useSpeech(defaultOptions: SpeakOptions = {}) {
 
     const resolveVoices = () => {
       const voices = window.speechSynthesis.getVoices();
-      const selected = selectBestEnUSVoice(voices);
+      const selected = selectBestVoiceForLang(voices, lang);
       voiceRef.current = selected;
       setActiveVoiceName(selected?.name ?? null);
+      setHasVietnameseVoice(Boolean(selectBestVoiceForLang(voices, 'vi-VN')));
     };
 
     resolveVoices();
@@ -101,9 +159,10 @@ export function useSpeech(defaultOptions: SpeakOptions = {}) {
       window.speechSynthesis.removeEventListener('voiceschanged', resolveVoices);
       window.speechSynthesis.cancel();
     };
-  }, []);
+  }, [lang]);
 
   const stop = useCallback(() => {
+    activeRunTokenRef.current += 1;
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -121,21 +180,23 @@ export function useSpeech(defaultOptions: SpeakOptions = {}) {
         return;
       }
 
+      activeRunTokenRef.current += 1;
       window.speechSynthesis.cancel();
 
+      const resolvedLang = overrideOptions?.lang ?? lang;
       const utterance = new SpeechSynthesisUtterance(trimmed);
-      utterance.lang = overrideOptions?.lang ?? lang;
+      utterance.lang = resolvedLang;
       utterance.rate = overrideOptions?.rate ?? rate;
       utterance.pitch = overrideOptions?.pitch ?? pitch;
 
-      if (!voiceRef.current) {
-        const selected = selectBestEnUSVoice(window.speechSynthesis.getVoices());
-        voiceRef.current = selected;
-        setActiveVoiceName(selected?.name ?? null);
-      }
-
-      if (voiceRef.current) {
-        utterance.voice = voiceRef.current;
+      const voices = window.speechSynthesis.getVoices();
+      const matchedVoice = selectBestVoiceForLang(voices, resolvedLang);
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
+        if (normalizeLangTag(resolvedLang) === normalizeLangTag(lang)) {
+          voiceRef.current = matchedVoice;
+          setActiveVoiceName(matchedVoice.name);
+        }
       }
 
       utterance.onstart = () => setIsSpeaking(true);
@@ -147,11 +208,84 @@ export function useSpeech(defaultOptions: SpeakOptions = {}) {
     [lang, pitch, rate]
   );
 
+  const speakAsync = useCallback(
+    (
+      text: string,
+      overrideOptions?: SpeakOptions
+    ): Promise<'completed' | 'no-voice' | 'cancelled'> => {
+      const trimmed = text.trim();
+      if (
+        !trimmed ||
+        typeof window === 'undefined' ||
+        !('speechSynthesis' in window)
+      ) {
+        return Promise.resolve('no-voice');
+      }
+
+      const resolvedLang = overrideOptions?.lang ?? lang;
+      const resolvedRate = overrideOptions?.rate ?? rate;
+      const voices = window.speechSynthesis.getVoices();
+      const matchedVoice = selectBestVoiceForLang(voices, resolvedLang);
+
+      // Avoid speaking Vietnamese text with an English voice when no Vietnamese voice is installed
+      if (normalizeLangTag(resolvedLang).startsWith('vi') && !matchedVoice) {
+        return Promise.resolve('no-voice');
+      }
+
+      const runToken = ++activeRunTokenRef.current;
+      window.speechSynthesis.cancel();
+
+      return new Promise((resolve) => {
+        let settled = false;
+        let safetyTimer: ReturnType<typeof setTimeout> | null = null;
+
+        const finish = (status: 'completed' | 'cancelled') => {
+          if (settled) return;
+          settled = true;
+          if (safetyTimer) clearTimeout(safetyTimer);
+          if (activeRunTokenRef.current === runToken) {
+            setIsSpeaking(false);
+          }
+          resolve(
+            activeRunTokenRef.current !== runToken ? 'cancelled' : status
+          );
+        };
+
+        const utterance = new SpeechSynthesisUtterance(trimmed);
+        utterance.lang = resolvedLang;
+        utterance.rate = resolvedRate;
+        utterance.pitch = overrideOptions?.pitch ?? pitch;
+        if (matchedVoice) {
+          utterance.voice = matchedVoice;
+        }
+
+        utterance.onstart = () => {
+          if (activeRunTokenRef.current === runToken) {
+            setIsSpeaking(true);
+          }
+        };
+        utterance.onend = () => finish('completed');
+        utterance.onerror = () => finish('completed');
+
+        const estimatedMs = Math.max(
+          4500,
+          Math.min(28000, Math.round((trimmed.length * 145) / Math.max(0.5, resolvedRate)))
+        );
+        safetyTimer = setTimeout(() => finish('completed'), estimatedMs);
+
+        window.speechSynthesis.speak(utterance);
+      });
+    },
+    [lang, pitch, rate]
+  );
+
   return {
     isSupported,
     isSpeaking,
     activeVoiceName,
+    hasVietnameseVoice,
     speak,
+    speakAsync,
     stop,
   };
 }

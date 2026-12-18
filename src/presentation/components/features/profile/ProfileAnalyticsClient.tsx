@@ -50,6 +50,16 @@ import {
   SAVED_MISTAKES_STORAGE_KEY,
 } from '@/shared/data/demo-learning-data';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
+import {
+  StudyCatCompanion,
+  loadStudyCatVisible,
+  saveStudyCatVisible,
+} from '@/presentation/components/features/companion/StudyCatCompanion';
+import { StudyHeatmap365 } from '@/presentation/components/features/profile/StudyHeatmap365';
+import {
+  extractCompanionAccessories,
+  loadLocalQuestState,
+} from '@/domain/gamification/daily-quests';
 
 interface ProfileAnalyticsClientProps {
   profile: UserProfile;
@@ -118,6 +128,16 @@ export function ProfileAnalyticsClient({
   // Reset learning progress modal state
   const { memesEnabled, setMemesEnabled, isAuroraDark } =
     useExperiencePreferences();
+  const [companionVisible, setCompanionVisible] = useState(true);
+  const [unlockedAccessories, setUnlockedAccessories] = useState<string[]>([]);
+
+  useEffect(() => {
+    setCompanionVisible(loadStudyCatVisible());
+    const localQuest = loadLocalQuestState(profile.id, todayDateStr);
+    setUnlockedAccessories(
+      extractCompanionAccessories(localQuest.unlockedRewards)
+    );
+  }, [profile.id, todayDateStr]);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [resetFeedback, setResetFeedback] = useState<{
@@ -622,9 +642,53 @@ export function ProfileAnalyticsClient({
         </Card>
       </div>
 
-      {/* 3.5 Meme Preference Toggle */}
-      <Card className="p-6">
+      {/* 3.4 Evolving Study Cat Companion & 365-Day Aurora Study Heatmap */}
+      <StudyCatCompanion
+        totalWords={mastery.masteredCount + mastery.reviewCount}
+        reviewedToday={todayCards}
+        dailyWordGoal={activeGoalNumber}
+        unlockedAccessories={unlockedAccessories}
+        forceVisible
+      />
+
+      <StudyHeatmap365 logs={logs} todayDateStr={todayDateStr} />
+
+      {/* 3.5 Meme & Companion Preference Toggles */}
+      <Card className="space-y-5 p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+              Hiển thị Bạn Đồng Hành Mèo trên Dashboard
+            </h2>
+            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Bật hoặc tắt thẻ Mèo Tiến Hóa (Lv.1–Lv.4 tự đổi phụ kiện theo 12 tháng) tại Trang Tổng quan.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={companionVisible}
+            onClick={() => {
+              const next = !companionVisible;
+              setCompanionVisible(next);
+              saveStudyCatVisible(next);
+            }}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition ${
+              companionVisible
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300'
+            }`}
+          >
+            <span
+              className={`inline-block h-2.5 w-2.5 rounded-full ${
+                companionVisible ? 'bg-emerald-500' : 'bg-slate-400'
+              }`}
+            />
+            {companionVisible ? 'Đang bật Mèo Đồng Hành' : 'Đã tắt Mèo Đồng Hành'}
+          </button>
+        </div>
+
+        <div className="flex flex-col justify-between gap-4 border-t border-slate-100 pt-4 sm:flex-row sm:items-center dark:border-white/10">
           <div className="space-y-1">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
               Hiển thị Meme học tiếng Anh

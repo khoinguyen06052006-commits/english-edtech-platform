@@ -573,6 +573,71 @@ export interface Database {
         };
         Relationships: [];
       };
+      journal_entries: {
+        Row: {
+          id: string;
+          user_id: string;
+          prompt_date: string;
+          cefr_level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+          prompt_text: string;
+          target_words: string[];
+          content: string;
+          matched_words: string[];
+          word_count: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          prompt_date?: string;
+          cefr_level?: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+          prompt_text: string;
+          target_words?: string[];
+          content: string;
+          matched_words?: string[];
+          word_count?: number;
+          created_at?: string;
+        };
+        Update: {
+          prompt_date?: string;
+          cefr_level?: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+          prompt_text?: string;
+          target_words?: string[];
+          content?: string;
+          matched_words?: string[];
+          word_count?: number;
+        };
+        Relationships: [];
+      };
+      user_quest_state: {
+        Row: {
+          user_id: string;
+          quest_date: string;
+          quests_progress: Json;
+          chest_claimed_date: string | null;
+          streak_freeze_tickets: number;
+          unlocked_rewards: string[];
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          quest_date?: string;
+          quests_progress?: Json;
+          chest_claimed_date?: string | null;
+          streak_freeze_tickets?: number;
+          unlocked_rewards?: string[];
+          updated_at?: string;
+        };
+        Update: {
+          quest_date?: string;
+          quests_progress?: Json;
+          chest_claimed_date?: string | null;
+          streak_freeze_tickets?: number;
+          unlocked_rewards?: string[];
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       quiz_questions_public: {

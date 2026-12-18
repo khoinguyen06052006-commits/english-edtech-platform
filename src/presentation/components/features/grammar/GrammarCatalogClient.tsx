@@ -12,6 +12,7 @@ import {
   Search,
   Sparkles,
   X,
+  Zap,
 } from 'lucide-react';
 import { CEFRLevel } from '@/core/entities/flashcard.entity';
 import {
@@ -233,11 +234,20 @@ export function GrammarCatalogClient({
       {/* Banner Header */}
       <section className="aurora-keep-banner rounded-3xl border border-violet-200/80 bg-gradient-to-br from-violet-50/80 via-white to-indigo-50/70 p-6 shadow-sm backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-slate-900/55 dark:from-purple-950/40 dark:via-slate-900/75 dark:to-indigo-950/40">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800 dark:border dark:border-purple-400/40 dark:bg-purple-500/20 dark:text-purple-200">
-              <GraduationCap className="h-3.5 w-3.5" />
-              Grammar Mastery Studio · 116 Chủ điểm A1 → C2
-            </span>
+          <div className="max-w-2xl space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800 dark:border dark:border-purple-400/40 dark:bg-purple-500/20 dark:text-purple-200">
+                <GraduationCap className="h-3.5 w-3.5" />
+                Grammar Mastery Studio · {levelStats.ALL!.total} Chủ điểm A1 → C2
+              </span>
+              <Link
+                href="/grammar/shorts"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-gradient-to-r from-amber-400 to-orange-500 px-3.5 py-1 text-xs font-black text-slate-950 shadow-sm transition hover:scale-[1.03] hover:brightness-105"
+              >
+                <Zap className="h-3.5 w-3.5 fill-current" />
+                ⚡ Shorts 60s
+              </Link>
+            </div>
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
               Lộ trình Ngữ pháp Tiếng Anh Toàn diện
             </h1>

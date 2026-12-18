@@ -5,14 +5,19 @@ import Link from 'next/link';
 import {
   BookOpen,
   FolderPlus,
+  Gamepad2,
   Globe,
+  Headphones,
+  Loader2,
   Lock,
   Search,
   Sparkles,
   Target,
   Zap,
 } from 'lucide-react';
-import { Deck } from '@/core/entities/flashcard.entity';
+import { Card as FlashcardEntity, Deck } from '@/core/entities/flashcard.entity';
+import { fetchTargetRangeCardsAction } from '@/presentation/actions/game.actions';
+import { AudioCommutePlayer } from '@/presentation/components/features/audio/AudioCommutePlayer';
 import { MindmapBranchId } from '@/shared/constants/vocabulary-tree-taxonomy';
 import { CreateDeckModal } from '@/presentation/components/features/flashcards/CreateDeckModal';
 import {
@@ -51,6 +56,35 @@ export function DeckCatalogClient({
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Tất cả');
   const [levelFilter, setLevelFilter] = useState('Tất cả');
+  const [audioCommuteOpen, setAudioCommuteOpen] = useState(false);
+  const [audioLoadingDeckId, setAudioLoadingDeckId] = useState<string | null>(
+    null
+  );
+  const [audioDeckTitle, setAudioDeckTitle] = useState('');
+  const [audioCards, setAudioCards] = useState<FlashcardEntity[]>([]);
+
+  const handleOpenCommuteAudio = async (deckToPlay?: Deck) => {
+    const candidate =
+      deckToPlay ??
+      decks.find((d) => d.cardsCount > 0) ??
+      decks[0];
+    if (!candidate || candidate.cardsCount === 0) return;
+    setAudioLoadingDeckId(candidate.id);
+    const res = await fetchTargetRangeCardsAction({
+      source: 'deck',
+      deckId: candidate.id,
+    });
+    setAudioLoadingDeckId(null);
+    if (res.ok && res.cards.length > 0) {
+      setAudioDeckTitle(candidate.title);
+      setAudioCards(res.cards);
+      setAudioModalOpenSafely(true);
+    }
+  };
+
+  const setAudioModalOpenSafely = (open: boolean) => {
+    setAudioCommuteOpen(open);
+  };
 
   const filteredDecks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -104,6 +138,30 @@ export function DeckCatalogClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={Boolean(audioLoadingDeckId) || decks.length === 0}
+            onClick={() => void handleOpenCommuteAudio()}
+            className="border-indigo-200 bg-indigo-50 font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200 dark:hover:bg-indigo-500/30"
+          >
+            {audioLoadingDeckId ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Headphones className="h-4 w-4" />
+            )}
+            🎧 Nghe Thụ Động
+          </Button>
+          <Button
+            variant="outline"
+            asChild
+            className="border-orange-200 bg-orange-50 font-bold text-orange-700 hover:bg-orange-100 dark:border-orange-400/40 dark:bg-orange-500/20 dark:text-orange-200 dark:hover:bg-orange-500/30"
+          >
+            <Link href="/games">
+              <Gamepad2 className="h-4 w-4" />
+              Mini-Games
+            </Link>
+          </Button>
           <Button
             variant="outline"
             asChild
@@ -307,6 +365,24 @@ export function DeckCatalogClient({
                       compact
                     />
                     <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={
+                        deck.cardsCount === 0 || audioLoadingDeckId === deck.id
+                      }
+                      onClick={() => void handleOpenCommuteAudio(deck)}
+                      title="Nghe thụ động bộ thẻ này"
+                      className="border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
+                    >
+                      {audioLoadingDeckId === deck.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Headphones className="h-3.5 w-3.5" />
+                      )}
+                      Nghe
+                    </Button>
+                    <Button
                       size="sm"
                       className="flex-1 border-b-2 border-emerald-700 bg-emerald-500 font-bold text-white hover:bg-emerald-600"
                       asChild
@@ -325,6 +401,16 @@ export function DeckCatalogClient({
       )}
         </>
       )}
+
+      <AudioCommutePlayer
+        isOpen={audioCommuteOpen}
+        onClose={() => setAudioCommuteOpen(false)}
+        source={{
+          kind: 'flashcards',
+          title: audioDeckTitle || 'Bộ thẻ từ vựng',
+          cards: audioCards,
+        }}
+      />
     </div>
   );
 }

@@ -26,6 +26,8 @@ export interface RecordStudyActivityResult {
   cardsReviewedToday: number;
   quizzesCompletedToday: number;
   avgScoreToday: number;
+  streakFreezeUsed?: boolean;
+  freezeNotice?: string | null;
 }
 
 /**
@@ -65,10 +67,25 @@ export async function recordStudyActivity(
   const effectiveTimezone =
     explicitTimezone ?? profile.timezone ?? 'Asia/Ho_Chi_Minh';
 
+  let availableFreezeTickets = 0;
+  try {
+    const { data: questRow } = await supabase
+      .from('user_quest_state')
+      .select('streak_freeze_tickets')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (questRow && typeof questRow.streak_freeze_tickets === 'number') {
+      availableFreezeTickets = Math.max(0, questRow.streak_freeze_tickets);
+    }
+  } catch {
+    availableFreezeTickets = 0;
+  }
+
   const streakResult = computeNextStreak({
     lastStudyDate: profile.last_study_date,
     currentStreak: profile.current_streak,
     longestStreak: profile.longest_streak,
+    streakFreezeTickets: availableFreezeTickets,
     timeZone: effectiveTimezone,
   });
 
@@ -129,6 +146,20 @@ export async function recordStudyActivity(
     throw new Error(profileUpdateError.message);
   }
 
+  if (streakResult.freezeUsed && availableFreezeTickets > 0) {
+    try {
+      await supabase
+        .from('user_quest_state')
+        .update({
+          streak_freeze_tickets: Math.max(0, availableFreezeTickets - 1),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', userId);
+    } catch {
+      // Non-blocking freeze decrement
+    }
+  }
+
   revalidatePath('/profile');
   revalidatePath('/dashboard');
   revalidatePath('/');
@@ -140,6 +171,8 @@ export async function recordStudyActivity(
     cardsReviewedToday: nextCardsReviewed,
     quizzesCompletedToday: nextQuizzesCompleted,
     avgScoreToday: nextAvgScore,
+    streakFreezeUsed: streakResult.freezeUsed,
+    freezeNotice: streakResult.freezeNotice,
   };
 }
 

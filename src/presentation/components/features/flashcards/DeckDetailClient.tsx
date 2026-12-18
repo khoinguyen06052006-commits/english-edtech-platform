@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   BookOpen,
   Globe,
+  Headphones,
   Lock,
   Search,
   Trash2,
@@ -19,6 +20,7 @@ import {
   formatPartOfSpeechLabel,
 } from '@/core/entities/flashcard.entity';
 import { deleteCardFromDeckAction } from '@/presentation/actions/flashcard.actions';
+import { AudioCommutePlayer } from '@/presentation/components/features/audio/AudioCommutePlayer';
 import { AddCardForm } from '@/presentation/components/features/flashcards/AddCardForm';
 import { BulkImportModal } from '@/presentation/components/features/flashcards/BulkImportModal';
 import { CreateDeckModal } from '@/presentation/components/features/flashcards/CreateDeckModal';
@@ -51,6 +53,7 @@ export function DeckDetailClient({
   const [searchTerm, setSearchTerm] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [bulkSuccessMsg, setBulkSuccessMsg] = useState<string | null>(null);
+  const [audioCommuteOpen, setAudioCommuteOpen] = useState(false);
 
   const resolvedStudyHref = studyHref ?? `/flashcards/${deck.id}/study`;
 
@@ -172,6 +175,16 @@ export function DeckDetailClient({
               deckTitle={deck.title}
               cardsCount={cards.length}
             />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={cards.length === 0}
+              onClick={() => setAudioCommuteOpen(true)}
+              className="border-indigo-200 bg-indigo-50 font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
+            >
+              <Headphones className="h-4 w-4" />
+              🎧 Nghe Thụ Động
+            </Button>
             <Button
               size="lg"
               className="border-b-4 border-emerald-700 bg-emerald-500 font-extrabold text-white hover:bg-emerald-600"
@@ -333,6 +346,16 @@ export function DeckDetailClient({
           </div>
         )}
       </section>
+
+      <AudioCommutePlayer
+        isOpen={audioCommuteOpen}
+        onClose={() => setAudioCommuteOpen(false)}
+        source={{
+          kind: 'flashcards',
+          title: deck.title,
+          cards,
+        }}
+      />
     </div>
   );
 }

@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { buildWeaknessDiagnosticReport } from '@/domain/diagnostics/weakness-analyzer';
+import { WeaknessDiagnosticsPanel } from '@/presentation/components/features/diagnostics/WeaknessDiagnosticsPanel';
 import {
   AlertCircle,
   BookmarkCheck,
@@ -237,6 +239,53 @@ export function ReviewMistakesClient({
     }
   };
 
+  const weaknessReport = useMemo(() => {
+    const posCounts: Record<string, number> = {};
+    const levelCounts: Record<string, number> = {};
+    const grammarCounts: Record<string, number> = {};
+
+    weakCards.forEach((card) => {
+      const weight = Math.max(1, card.lapseCount || 1);
+      if (card.partOfSpeech) {
+        posCounts[card.partOfSpeech] =
+          (posCounts[card.partOfSpeech] ?? 0) + weight;
+      }
+      const lvlMatch = card.deckTitle.match(/\b(A1|A2|B1|B2|C1|C2)\b/i);
+      if (lvlMatch) {
+        const lvl = lvlMatch[1].toUpperCase();
+        levelCounts[lvl] = (levelCounts[lvl] ?? 0) + weight;
+      }
+    });
+
+    groups.forEach((g) => {
+      g.wrongAnswers.forEach((w) => {
+        if (w.grammarTopic) {
+          grammarCounts[w.grammarTopic] =
+            (grammarCounts[w.grammarTopic] ?? 0) + 1;
+        }
+        if (w.sourceCard?.partOfSpeech) {
+          posCounts[w.sourceCard.partOfSpeech] =
+            (posCounts[w.sourceCard.partOfSpeech] ?? 0) + 1;
+        }
+      });
+    });
+
+    localAttempts.forEach((att) => {
+      att.wrongReviews.forEach((wr) => {
+        if (wr.grammarTopic) {
+          grammarCounts[wr.grammarTopic] =
+            (grammarCounts[wr.grammarTopic] ?? 0) + 1;
+        }
+      });
+    });
+
+    return buildWeaknessDiagnosticReport({
+      partOfSpeechCounts: posCounts,
+      levelCounts,
+      grammarTopicCounts: grammarCounts,
+    });
+  }, [weakCards, groups, localAttempts]);
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -285,6 +334,9 @@ export function ReviewMistakesClient({
           </Button>
         </div>
       </Card>
+
+      {/* Personal Weakness Diagnostics Panel */}
+      <WeaknessDiagnosticsPanel report={weaknessReport} />
 
       {testError && (
         <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">

@@ -1,0 +1,262 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  ArrowRight,
+  Crosshair,
+  Gamepad2,
+  Puzzle,
+  Skull,
+  Sparkles,
+  Swords,
+  Trophy,
+  Volume2,
+} from 'lucide-react';
+import { CONFUSABLE_WORD_SETS } from '@/shared/constants/confusable-words';
+
+interface GamesHubClientProps {
+  userId: string;
+  userDisplayName: string;
+  sentenceCount: number;
+}
+
+interface HubHighScores {
+  targetRangeStandard: number;
+  targetRangeSuddenDeath: number;
+  sentenceBuilder: number;
+  confusableWords: number;
+}
+
+export function GamesHubClient({
+  userId,
+  userDisplayName,
+  sentenceCount,
+}: GamesHubClientProps) {
+  const [scores, setScores] = useState<HubHighScores>({
+    targetRangeStandard: 0,
+    targetRangeSuddenDeath: 0,
+    sentenceBuilder: 0,
+    confusableWords: 0,
+  });
+
+  useEffect(() => {
+    try {
+      const readInt = (key: string) => {
+        const raw = window.localStorage.getItem(key);
+        const val = raw ? Number.parseInt(raw, 10) : 0;
+        return Number.isFinite(val) && val > 0 ? val : 0;
+      };
+      setScores({
+        targetRangeStandard: readInt(`linguacore_target_range_best_${userId}`),
+        targetRangeSuddenDeath: readInt(
+          `linguacore_target_range_sudden_death_best_${userId}`
+        ),
+        sentenceBuilder: readInt(`linguacore_sentence_builder_best_${userId}`),
+        confusableWords: readInt(`linguacore_confusable_best_${userId}`),
+      });
+    } catch {
+      // Ignore storage read errors safely
+    }
+  }, [userId]);
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      {/* Arcade Hub Hero */}
+      <div className="relative overflow-hidden rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-600 via-violet-600 to-rose-600 p-6 text-white shadow-xl sm:p-8">
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
+              <Gamepad2 className="h-3.5 w-3.5 text-amber-300" />
+              LINGUACORE ARCADE HUB • HỌC QUA TRÒ CHƠI
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+              🎮 Trung Tâm Mini-Game Ngôn Ngữ
+            </h1>
+            <p className="max-w-2xl text-sm text-indigo-100 sm:text-base">
+              Chào {userDisplayName} — Phản xạ từ vựng tốc độ cao, luyện ghép câu
+              chuẩn ngữ pháp và chinh phục các cặp từ dễ nhầm lẫn hoàn toàn miễn
+              phí.
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <div className="rounded-2xl border border-white/20 bg-slate-950/25 px-4 py-2.5 text-right backdrop-blur-sm">
+              <span className="block text-[11px] text-indigo-100">
+                Tổng kỷ lục cao nhất
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xl font-black text-amber-300">
+                <Trophy className="h-5 w-5" />
+                {Math.max(
+                  scores.targetRangeStandard,
+                  scores.targetRangeSuddenDeath,
+                  scores.sentenceBuilder,
+                  scores.confusableWords
+                ).toLocaleString('vi-VN')}{' '}
+                đ
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3 Arcade Game Cards */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {/* Game 1: Vocab Target Range Arcade Pro */}
+        <Link
+          href="/games/target-range"
+          className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl dark:border-white/10 dark:bg-slate-900/55 dark:hover:border-orange-400/50"
+        >
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-md">
+                <Crosshair className="h-6 w-6" />
+              </div>
+              <span className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-extrabold text-orange-700 dark:border-orange-500/40 dark:bg-orange-500/20 dark:text-orange-200">
+                Arcade Pro
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                🎯 Bắn Mục Tiêu Từ Vựng
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Ngắm bắn chuẩn nghĩa từ vựng qua 192+ bộ thẻ, dùng vật phẩm Đóng
+                băng / 50-50 / 2X, đấu Boss câu #5 và thử thách Tử Thần 15s.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-200">
+                <Skull className="h-3 w-3" />
+                Tử Thần 15s
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-200">
+                <Sparkles className="h-3 w-3" />3 Power-ups &amp; Boss
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-white/10">
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Kỷ lục:{' '}
+              <span className="font-black text-amber-600 dark:text-amber-300">
+                {scores.targetRangeStandard.toLocaleString('vi-VN')}đ
+              </span>
+              {scores.targetRangeSuddenDeath > 0 && (
+                <span className="ml-1.5 text-[11px] text-rose-500 dark:text-rose-300">
+                  (💀 {scores.targetRangeSuddenDeath.toLocaleString('vi-VN')})
+                </span>
+              )}
+            </div>
+            <span className="inline-flex items-center gap-1 text-sm font-extrabold text-orange-600 group-hover:translate-x-0.5 transition-transform dark:text-orange-300">
+              Chơi ngay
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+
+        {/* Game 2: Sentence Builder */}
+        <Link
+          href="/games/sentence-builder"
+          className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl dark:border-white/10 dark:bg-slate-900/55 dark:hover:border-emerald-400/50"
+        >
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-white shadow-md">
+                <Puzzle className="h-6 w-6" />
+              </div>
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-200">
+                Ngữ pháp &amp; Tư duy
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                🧩 Ghép Câu Tốc Độ
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Kéo thả hoặc chạm sắp xếp các cụm từ từ kho Flashcards &amp; Bài
+                Đọc ({sentenceCount + 15}+ câu) thành câu tiếng Anh chuẩn xác.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200">
+                Drag &amp; Drop + Click
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 dark:bg-sky-500/20 dark:text-sky-200">
+                <Volume2 className="h-3 w-3" />
+                Nghe câu mẫu
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-white/10">
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Kỷ lục:{' '}
+              <span className="font-black text-emerald-600 dark:text-emerald-300">
+                {scores.sentenceBuilder.toLocaleString('vi-VN')}đ
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 text-sm font-extrabold text-emerald-600 group-hover:translate-x-0.5 transition-transform dark:text-emerald-300">
+              Ghép câu
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+
+        {/* Game 3: Confusable Words Arena */}
+        <Link
+          href="/games/confusable-words"
+          className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-indigo-300 hover:shadow-xl dark:border-white/10 dark:bg-slate-900/55 dark:hover:border-indigo-400/50"
+        >
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-sky-500 text-white shadow-md">
+                <Swords className="h-6 w-6" />
+              </div>
+              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-extrabold text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/20 dark:text-indigo-200">
+                IELTS &amp; TOEIC
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                ⚔️ Đấu Trường Từ Dễ Nhầm
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Phân biệt {CONFUSABLE_WORD_SETS.length} cặp/nhóm từ kinh điển như
+                affect/effect, imply/infer, stationary/stationery kèm thống kê lỗi
+                nhầm.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-violet-50 px-2 py-1 text-[11px] font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-200">
+                {CONFUSABLE_WORD_SETS.length} bộ dễ nhầm
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 dark:bg-sky-500/20 dark:text-sky-200">
+                Mẹo nhớ nhanh VI
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-white/10">
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Kỷ lục:{' '}
+              <span className="font-black text-indigo-600 dark:text-indigo-300">
+                {scores.confusableWords.toLocaleString('vi-VN')}đ
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 text-sm font-extrabold text-indigo-600 group-hover:translate-x-0.5 transition-transform dark:text-indigo-300">
+              Đấu ngay
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+      </div>
+    </div>
+  );
+}

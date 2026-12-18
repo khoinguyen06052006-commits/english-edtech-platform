@@ -1,0 +1,1015 @@
+'use client';
+
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckSquare,
+  Clock,
+  Compass,
+  Crosshair,
+  FileText,
+  Gamepad2,
+  GitBranch,
+  GraduationCap,
+  Headphones,
+  Layers,
+  LayoutDashboard,
+  Loader2,
+  Mic,
+  PenLine,
+  Puzzle,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Swords,
+  Trash2,
+  User as UserIcon,
+  X,
+  Zap,
+} from 'lucide-react';
+import type {
+  CommandSearchIndexResponse,
+  SearchCardIndexItem,
+} from '@/app/api/search/index/route';
+import { buildAuthHref } from '@/shared/utils/auth-redirect';
+
+export const COMMAND_PALETTE_OPEN_EVENT = 'linguacore:open-command-palette';
+const RECENT_STORAGE_KEY = 'linguacore_command_palette_recent_v1';
+const MAX_RECENT_ITEMS = 5;
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+export type PaletteItemKind =
+  | 'nav'
+  | 'deck'
+  | 'grammar'
+  | 'reading'
+  | 'card';
+
+interface PaletteItem {
+  id: string;
+  kind: PaletteItemKind;
+  title: string;
+  subtitle: string;
+  href: string;
+  badge?: string;
+  searchHaystack: string;
+}
+
+interface StoredRecentItem {
+  id: string;
+  kind: PaletteItemKind;
+  title: string;
+  subtitle: string;
+  href: string;
+  badge?: string;
+}
+
+interface QuickNavConfig {
+  id: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  badge: string;
+  keywords: string;
+  icon: typeof LayoutDashboard;
+}
+
+const QUICK_NAV_ITEMS: QuickNavConfig[] = [
+  {
+    id: 'nav-dashboard',
+    title: 'Trang Tổng quan',
+    subtitle: 'Dashboard, chuỗi Streak, Mèo đồng hành & Nhiệm vụ ngày',
+    href: '/dashboard',
+    badge: 'Trang chính',
+    keywords: 'home dashboard tong quan trang chu streak quest',
+    icon: LayoutDashboard,
+  },
+  {
+    id: 'nav-my-reader',
+    title: 'Phòng Đọc Văn Bản Tự Nhập (My Reader)',
+    subtitle: 'Dán bài báo, lời nhạc, tải .txt / .srt · Quét CEFR & Ngữ pháp',
+    href: '/my-reader',
+    badge: 'Mới · Đọc hiểu',
+    keywords: 'my reader doc van ban tu nhap srt txt cefr scanner phu de phim',
+    icon: FileText,
+  },
+  {
+    id: 'nav-study-room',
+    title: 'Phòng Tự Học Đa Âm Thanh (Focus Study Room)',
+    subtitle: 'Mixer 6 kênh mưa/lửa/sóng/Lo-Fi · Pomodoro & Ghim Flashcard',
+    href: '/study-room',
+    badge: 'Mới · Tập trung',
+    keywords: 'study room phong tu hoc da am thanh pomodoro mua lua song lofi brown noise',
+    icon: Headphones,
+  },
+  {
+    id: 'nav-mindmap',
+    title: 'Cây Tri Thức Từ Vựng (Mindmap)',
+    subtitle: 'Sơ đồ 8 nhánh lớn · 28 nhánh phụ · 114 chủ đề chuẩn',
+    href: '/mindmap',
+    badge: 'Từ vựng',
+    keywords: 'mindmap cay tu vung so do 8 nhanh 114 chu de',
+    icon: GitBranch,
+  },
+  {
+    id: 'nav-flashcards',
+    title: 'Kho Flashcards SRS (SM-2)',
+    subtitle: 'Học thẻ lật 3D, Nghe gõ chính tả & Nghe thụ động',
+    href: '/flashcards',
+    badge: 'SM-2',
+    keywords: 'flashcards decks bo the tu vung sm2 on tap nghe thu dong',
+    icon: Layers,
+  },
+  {
+    id: 'nav-reading',
+    title: 'Thư viện Bài Đọc Phân Cấp A1–C2',
+    subtitle: '240 bài đọc song ngữ, tra từ & Nghe điền từ Cloze',
+    href: '/reading',
+    badge: 'Đọc & Nghe',
+    keywords: 'reading bai doc phan cap a1 a2 b1 b2 c1 c2 dictation cloze',
+    icon: BookOpen,
+  },
+  {
+    id: 'nav-grammar',
+    title: 'Kho Ngữ Pháp Toàn Diện (A1–C2)',
+    subtitle: '140 chủ điểm cốt lõi & chuyên sâu kèm bài tập',
+    href: '/grammar',
+    badge: 'Ngữ pháp',
+    keywords: 'grammar ngu phap cong thuc thi cau dieu kien bi dong dao ngu gr-',
+    icon: GraduationCap,
+  },
+  {
+    id: 'nav-grammar-shorts',
+    title: 'Ngữ Pháp 60 Giây (Grammar Shorts)',
+    subtitle: 'Thẻ học nhanh dạng vuốt: 1 công thức · 1 ví dụ · 1 câu hỏi',
+    href: '/grammar/shorts',
+    badge: '60s',
+    keywords: 'grammar shorts ngu phap 60 giay vuot nhanh',
+    icon: Zap,
+  },
+  {
+    id: 'nav-games',
+    title: 'Trung tâm Mini-Game Ngôn Ngữ',
+    subtitle: 'Bắn Mục Tiêu, Ghép Câu Tốc Độ & Từ Dễ Nhầm',
+    href: '/games',
+    badge: 'Mini-Game',
+    keywords: 'games mini game tro choi drills luyen phan xa',
+    icon: Gamepad2,
+  },
+  {
+    id: 'nav-target-range',
+    title: 'Bắn Mục Tiêu Từ Vựng (Arcade Pro)',
+    subtitle: 'Chế độ 45s & Tử Thần 15s · Power-ups · Wave Boss',
+    href: '/games/target-range',
+    badge: 'Game',
+    keywords: 'target range ban muc tieu tu than sudden death wave boss',
+    icon: Crosshair,
+  },
+  {
+    id: 'nav-sentence-builder',
+    title: 'Ghép Câu Tốc Độ (Sentence Builder)',
+    subtitle: 'Kéo thả cụm từ hoàn chỉnh câu đúng ngữ pháp',
+    href: '/games/sentence-builder',
+    badge: 'Game',
+    keywords: 'sentence builder ghep cau toc do sap xep tu',
+    icon: Puzzle,
+  },
+  {
+    id: 'nav-confusable-words',
+    title: 'Đấu Trường Từ Dễ Nhầm (Confusable Words)',
+    subtitle: '35+ cặp IELTS/TOEIC kinh điển (affect/effect, borrow/lend...)',
+    href: '/games/confusable-words',
+    badge: 'Game',
+    keywords: 'confusable words tu de nham affect effect ielts toeic',
+    icon: Swords,
+  },
+  {
+    id: 'nav-speaking',
+    title: 'Phòng Luyện Phát Âm & Nhại Giọng',
+    subtitle: 'SpeechRecognition chấm điểm từ · 20 Tongue Twisters · IPA',
+    href: '/speaking',
+    badge: 'Nói & IPA',
+    keywords: 'speaking phat am nhai giong shadowing tongue twister ipa lab roleplay',
+    icon: Mic,
+  },
+  {
+    id: 'nav-journal',
+    title: 'Nhật Ký Viết Ngắn (Short Writing Journal)',
+    subtitle: 'Viết 3–5 câu mỗi ngày · Dò 3 từ SM-2 tự động',
+    href: '/journal',
+    badge: 'Viết',
+    keywords: 'journal nhat ky viet ngan writing prompt sm2',
+    icon: PenLine,
+  },
+  {
+    id: 'nav-placement',
+    title: 'Kiểm Tra Trình Độ CEFR (CAT-lite)',
+    subtitle: '18 câu thích ứng Từ vựng, Ngữ pháp & Nghe hiểu',
+    href: '/placement-test',
+    badge: 'Đầu vào',
+    keywords: 'placement test danh gia trinh do kiem tra cefr cat lite von tu',
+    icon: Compass,
+  },
+  {
+    id: 'nav-quizzes',
+    title: 'Bài Test Từ Vựng & Thi Thử',
+    subtitle: 'Tạo đề nhanh từ kho thẻ & lời giải thích tiếng Việt',
+    href: '/quizzes',
+    badge: 'Kiểm tra',
+    keywords: 'quiz quizzes bai test thi thu mock exams numbers lab',
+    icon: CheckSquare,
+  },
+  {
+    id: 'nav-mistakes',
+    title: 'Ôn Lỗi Sai & Chẩn Đoán Điểm Yếu',
+    subtitle: 'Xem lại câu sai & tự động đề xuất bài cần chữa',
+    href: '/review-mistakes',
+    badge: 'Ôn lỗi sai',
+    keywords: 'mistakes review mistakes on loi sai chan doan diem yeu',
+    icon: RotateCcw,
+  },
+  {
+    id: 'nav-profile',
+    title: 'Hồ Sơ, Heatmap 365 Ngày & Cài Đặt',
+    subtitle: 'Thống kê chuỗi ngày, biểu đồ tiến độ & Mèo đồng hành',
+    href: '/profile',
+    badge: 'Cá nhân',
+    keywords: 'profile ho so heatmap 365 ngay cai dat streak reset',
+    icon: UserIcon,
+  },
+];
+
+let cachedSearchIndex: CommandSearchIndexResponse | null = null;
+let cachedSearchIndexAt = 0;
+
+/**
+ * Strips Vietnamese diacritics and normalizes case so both "ngữ pháp" and "ngu phap" match seamlessly.
+ */
+export function normalizeSearchText(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .trim();
+}
+
+function matchesAllTokens(haystack: string, queryTokens: string[]): boolean {
+  for (let i = 0; i < queryTokens.length; i += 1) {
+    if (!haystack.includes(queryTokens[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function loadRecentItems(): StoredRecentItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(RECENT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is StoredRecentItem =>
+          Boolean(item) &&
+          typeof item.id === 'string' &&
+          typeof item.title === 'string' &&
+          typeof item.href === 'string'
+      )
+      .slice(0, MAX_RECENT_ITEMS);
+  } catch {
+    return [];
+  }
+}
+
+function persistRecentItem(item: StoredRecentItem): StoredRecentItem[] {
+  const existing = loadRecentItems().filter((entry) => entry.href !== item.href);
+  const next = [item, ...existing].slice(0, MAX_RECENT_ITEMS);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+  return next;
+}
+
+function clearRecentStorage(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(RECENT_STORAGE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function openCommandPalette(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(COMMAND_PALETTE_OPEN_EVENT));
+}
+
+interface CommandPaletteProps {
+  isAuthenticated: boolean;
+}
+
+const SECTION_META: Record<
+  PaletteItemKind,
+  { label: string; icon: typeof Search; accentClass: string }
+> = {
+  nav: {
+    label: 'Điều hướng nhanh',
+    icon: Compass,
+    accentClass: 'text-emerald-600 dark:text-emerald-300',
+  },
+  deck: {
+    label: 'Bộ thẻ Flashcard',
+    icon: Layers,
+    accentClass: 'text-sky-600 dark:text-sky-300',
+  },
+  grammar: {
+    label: 'Chủ điểm Ngữ pháp',
+    icon: GraduationCap,
+    accentClass: 'text-purple-600 dark:text-purple-300',
+  },
+  reading: {
+    label: 'Bài Đọc Phân Cấp',
+    icon: BookOpen,
+    accentClass: 'text-indigo-600 dark:text-indigo-300',
+  },
+  card: {
+    label: 'Từ vựng trong kho thẻ',
+    icon: Sparkles,
+    accentClass: 'text-amber-600 dark:text-amber-300',
+  },
+};
+
+export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
+  const router = useRouter();
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [isLoadingIndex, setIsLoadingIndex] = useState(false);
+  const [isSearchingCards, setIsSearchingCards] = useState(false);
+  const [indexData, setIndexData] = useState<CommandSearchIndexResponse | null>(
+    () => cachedSearchIndex
+  );
+  const [liveCardMatches, setLiveCardMatches] = useState<SearchCardIndexItem[]>(
+    []
+  );
+  const [recentItems, setRecentItems] = useState<StoredRecentItem[]>([]);
+
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
+  const hasFetchedRef = useRef(false);
+
+  // Lazy load compact search index ONLY on first open (never during initial page load)
+  const ensureIndexLoaded = useCallback(async () => {
+    if (!isAuthenticated) return;
+    const now = Date.now();
+    if (cachedSearchIndex && now - cachedSearchIndexAt < CACHE_TTL_MS) {
+      setIndexData(cachedSearchIndex);
+      return;
+    }
+    if (hasFetchedRef.current && isLoadingIndex) return;
+
+    hasFetchedRef.current = true;
+    setIsLoadingIndex(true);
+    try {
+      const response = await fetch('/api/search/index', {
+        method: 'GET',
+        credentials: 'same-origin',
+      });
+      if (response.ok) {
+        const data = (await response.json()) as CommandSearchIndexResponse;
+        cachedSearchIndex = data;
+        cachedSearchIndexAt = Date.now();
+        setIndexData(data);
+      }
+    } catch {
+      // Offline / transient network error — keep Quick Nav working cleanly
+    } finally {
+      setIsLoadingIndex(false);
+    }
+  }, [isAuthenticated, isLoadingIndex]);
+
+  const openModal = useCallback(() => {
+    setRecentItems(loadRecentItems());
+    setIsOpen(true);
+    setSelectedIndex(0);
+    void ensureIndexLoaded();
+  }, [ensureIndexLoaded]);
+
+  const closeModal = useCallback(() => {
+    setIsOpen(false);
+    setQuery('');
+    setLiveCardMatches([]);
+    setSelectedIndex(0);
+  }, []);
+
+  // Global Ctrl+K / Cmd+K hotkey + custom open event from SiteHeader button
+  useEffect(() => {
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        event.stopPropagation();
+        setIsOpen((prev) => {
+          if (prev) {
+            setQuery('');
+            setLiveCardMatches([]);
+            return false;
+          }
+          setRecentItems(loadRecentItems());
+          setSelectedIndex(0);
+          void ensureIndexLoaded();
+          return true;
+        });
+      }
+    };
+
+    const handleCustomOpen = () => {
+      openModal();
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown, true);
+    window.addEventListener(COMMAND_PALETTE_OPEN_EVENT, handleCustomOpen);
+    return () => {
+      window.removeEventListener('keydown', handleGlobalKeyDown, true);
+      window.removeEventListener(COMMAND_PALETTE_OPEN_EVENT, handleCustomOpen);
+    };
+  }, [ensureIndexLoaded, openModal]);
+
+  // Focus search input and expose open flag + swallow bubbling keydowns on document
+  // so game/flashcard window keydown shortcuts NEVER fire while CommandPalette is open
+  useEffect(() => {
+    if (!isOpen) {
+      delete document.documentElement.dataset.commandPaletteOpen;
+      return;
+    }
+
+    document.documentElement.dataset.commandPaletteOpen = 'true';
+    const focusTimer = window.setTimeout(() => {
+      inputRef.current?.focus();
+    }, 15);
+
+    const blockBubbleToWindow = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeModal();
+        return;
+      }
+      // Allow Ctrl/Cmd+K capture listener to toggle closed; stop all other keys from reaching window game hotkeys
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') {
+        event.stopPropagation();
+      }
+    };
+
+    document.addEventListener('keydown', blockBubbleToWindow);
+    return () => {
+      window.clearTimeout(focusTimer);
+      delete document.documentElement.dataset.commandPaletteOpen;
+      document.removeEventListener('keydown', blockBubbleToWindow);
+    };
+  }, [isOpen, closeModal]);
+
+  // Debounced live card search across entire public.cards table when typing >= 2 chars
+  useEffect(() => {
+    if (!isOpen || !isAuthenticated) return;
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setLiveCardMatches([]);
+      setIsSearchingCards(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setIsSearchingCards(true);
+      try {
+        const res = await fetch(
+          `/api/search/index?cardsQ=${encodeURIComponent(trimmed)}`,
+          {
+            method: 'GET',
+            credentials: 'same-origin',
+            signal: controller.signal,
+          }
+        );
+        if (res.ok) {
+          const payload = (await res.json()) as {
+            cards?: SearchCardIndexItem[];
+          };
+          setLiveCardMatches(payload.cards ?? []);
+        }
+      } catch {
+        // Ignore abort / network errors
+      } finally {
+        setIsSearchingCards(false);
+      }
+    }, 180);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isOpen, isAuthenticated, query]);
+
+  // Pre-build normalized Quick Nav items
+  const quickNavPaletteItems = useMemo<PaletteItem[]>(() => {
+    return QUICK_NAV_ITEMS.map((item) => ({
+      id: item.id,
+      kind: 'nav',
+      title: item.title,
+      subtitle: item.subtitle,
+      href: item.href,
+      badge: item.badge,
+      searchHaystack: normalizeSearchText(
+        `${item.title} ${item.subtitle} ${item.href} ${item.keywords}`
+      ),
+    }));
+  }, []);
+
+  // Build filtered sections & flattened navigable result list
+  const { sections, flatItems } = useMemo(() => {
+    const normalizedQuery = normalizeSearchText(query);
+    const tokens = normalizedQuery ? normalizedQuery.split(/\s+/).filter(Boolean) : [];
+
+    // Empty query -> show Recent (up to 5) + Quick Navigation
+    if (tokens.length === 0) {
+      const grouped: Array<{
+        key: string;
+        label: string;
+        items: PaletteItem[];
+      }> = [];
+
+      if (recentItems.length > 0) {
+        grouped.push({
+          key: 'recent',
+          label: 'Mở gần đây',
+          items: recentItems.map((r) => ({
+            ...r,
+            searchHaystack: '',
+          })),
+        });
+      }
+
+      grouped.push({
+        key: 'nav',
+        label: 'Điều hướng nhanh',
+        items: quickNavPaletteItems.slice(0, 10),
+      });
+
+      if (indexData && indexData.decks.length > 0) {
+        grouped.push({
+          key: 'deck-featured',
+          label: 'Bộ thẻ nổi bật',
+          items: indexData.decks.slice(0, 4).map((deck) => ({
+            id: `deck-${deck.id}`,
+            kind: 'deck' as const,
+            title: deck.title,
+            subtitle: `${deck.topic} · ${deck.cardsCount} thẻ`,
+            href: `/flashcards/${deck.id}`,
+            badge: deck.cefrLevel,
+            searchHaystack: '',
+          })),
+        });
+      }
+
+      const flattened = grouped.flatMap((g) => g.items);
+      return { sections: grouped, flatItems: flattened };
+    }
+
+    // Active search across all 5 sources
+    const matchedNav = quickNavPaletteItems
+      .filter((item) => matchesAllTokens(item.searchHaystack, tokens))
+      .slice(0, 6);
+
+    const matchedDecks: PaletteItem[] = (indexData?.decks ?? [])
+      .filter((deck) =>
+        matchesAllTokens(
+          normalizeSearchText(
+            `${deck.title} ${deck.topic} ${deck.slug} ${deck.cefrLevel}`
+          ),
+          tokens
+        )
+      )
+      .slice(0, 7)
+      .map((deck) => ({
+        id: `deck-${deck.id}`,
+        kind: 'deck',
+        title: deck.title,
+        subtitle: `${deck.topic} · ${deck.cardsCount} thẻ`,
+        href: `/flashcards/${deck.id}`,
+        badge: deck.cefrLevel,
+        searchHaystack: '',
+      }));
+
+    const matchedGrammar: PaletteItem[] = (indexData?.grammarTopics ?? [])
+      .filter((topic) =>
+        matchesAllTokens(
+          normalizeSearchText(
+            `${topic.code} ${topic.titleVi} ${topic.titleEn} ${topic.formula} ${topic.category} ${topic.cefrLevel}`
+          ),
+          tokens
+        )
+      )
+      .slice(0, 8)
+      .map((topic) => ({
+        id: `grammar-${topic.slug}`,
+        kind: 'grammar',
+        title: `${topic.code} · ${topic.titleVi}`,
+        subtitle: `${topic.titleEn} · ${topic.formula}`,
+        href: `/grammar/${topic.slug}`,
+        badge: topic.cefrLevel,
+        searchHaystack: '',
+      }));
+
+    const matchedReading: PaletteItem[] = (indexData?.readingPassages ?? [])
+      .filter((passage) =>
+        matchesAllTokens(
+          normalizeSearchText(
+            `${passage.title} ${passage.titleVi} ${passage.cefrLevel} ${passage.category}`
+          ),
+          tokens
+        )
+      )
+      .slice(0, 7)
+      .map((passage) => ({
+        id: `reading-${passage.slug}`,
+        kind: 'reading',
+        title: passage.title,
+        subtitle: passage.titleVi,
+        href: `/reading/${passage.slug}`,
+        badge: passage.cefrLevel,
+        searchHaystack: '',
+      }));
+
+    // Combine cached cards + live DB matches (deduplicated by card id)
+    const cardMap = new Map<string, SearchCardIndexItem>();
+    for (const card of liveCardMatches) {
+      cardMap.set(card.id, card);
+    }
+    for (const card of indexData?.cards ?? []) {
+      if (!cardMap.has(card.id)) {
+        const hay = normalizeSearchText(
+          `${card.frontText} ${card.backText} ${card.partOfSpeech ?? ''}`
+        );
+        if (matchesAllTokens(hay, tokens)) {
+          cardMap.set(card.id, card);
+        }
+      }
+    }
+
+    const matchedCards: PaletteItem[] = Array.from(cardMap.values())
+      .slice(0, 8)
+      .map((card) => ({
+        id: `card-${card.id}`,
+        kind: 'card',
+        title: `${card.frontText}${card.ipa ? ` ${card.ipa}` : ''}`,
+        subtitle: card.backText,
+        href: `/flashcards/${card.deckId}`,
+        badge: card.partOfSpeech ?? 'Từ vựng',
+        searchHaystack: '',
+      }));
+
+    const grouped: Array<{
+      key: string;
+      label: string;
+      items: PaletteItem[];
+    }> = [];
+
+    if (matchedNav.length > 0) {
+      grouped.push({ key: 'nav', label: 'Điều hướng nhanh', items: matchedNav });
+    }
+    if (matchedCards.length > 0) {
+      grouped.push({
+        key: 'card',
+        label: 'Từ vựng (Flashcards)',
+        items: matchedCards,
+      });
+    }
+    if (matchedDecks.length > 0) {
+      grouped.push({
+        key: 'deck',
+        label: 'Bộ thẻ (Decks)',
+        items: matchedDecks,
+      });
+    }
+    if (matchedGrammar.length > 0) {
+      grouped.push({
+        key: 'grammar',
+        label: 'Chủ điểm Ngữ pháp',
+        items: matchedGrammar,
+      });
+    }
+    if (matchedReading.length > 0) {
+      grouped.push({
+        key: 'reading',
+        label: 'Bài Đọc Phân Cấp',
+        items: matchedReading,
+      });
+    }
+
+    const flattened = grouped.flatMap((g) => g.items);
+    return { sections: grouped, flatItems: flattened };
+  }, [query, recentItems, quickNavPaletteItems, indexData, liveCardMatches]);
+
+  // Clamp selectedIndex whenever result list changes
+  useEffect(() => {
+    setSelectedIndex((prev) => {
+      if (flatItems.length === 0) return 0;
+      return Math.min(prev, flatItems.length - 1);
+    });
+  }, [flatItems.length]);
+
+  const handleSelectItem = useCallback(
+    (item: PaletteItem) => {
+      const updated = persistRecentItem({
+        id: item.id,
+        kind: item.kind,
+        title: item.title,
+        subtitle: item.subtitle,
+        href: item.href,
+        badge: item.badge,
+      });
+      setRecentItems(updated);
+
+      const destination = isAuthenticated
+        ? item.href
+        : buildAuthHref('/login', item.href);
+
+      closeModal();
+      router.push(destination);
+    },
+    [isAuthenticated, closeModal, router]
+  );
+
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (flatItems.length > 0) {
+        setSelectedIndex((prev) => (prev + 1) % flatItems.length);
+      }
+      return;
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (flatItems.length > 0) {
+        setSelectedIndex(
+          (prev) => (prev - 1 + flatItems.length) % flatItems.length
+        );
+      }
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const chosen = flatItems[selectedIndex];
+      if (chosen) {
+        handleSelectItem(chosen);
+      }
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeModal();
+    }
+  };
+
+  // Keep active item scrolled into view
+  useEffect(() => {
+    if (!isOpen || !listContainerRef.current) return;
+    const activeEl = listContainerRef.current.querySelector<HTMLElement>(
+      `[data-palette-index="${selectedIndex}"]`
+    );
+    activeEl?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex, isOpen]);
+
+  if (!isOpen) {
+    return null;
+  }
+
+  let runningIndex = -1;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[9vh] sm:px-6 sm:pt-[12vh]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tìm kiếm siêu tốc toàn ứng dụng"
+    >
+      {/* Dimmed frosted backdrop */}
+      <div
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
+        onClick={closeModal}
+      />
+
+      {/* Command Palette Container (Dark Aurora 3-tier Glass) */}
+      <div className="relative z-10 flex max-h-[76vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/90">
+        {/* Top Search Input */}
+        <div className="flex items-center gap-3 border-b border-slate-200/80 px-4 py-3.5 dark:border-white/10">
+          <Search className="h-5 w-5 shrink-0 text-emerald-500 dark:text-emerald-400" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(0);
+            }}
+            onKeyDown={handleInputKeyDown}
+            placeholder="Tìm từ vựng, bộ thẻ, ngữ pháp (GR-...), bài đọc hoặc trang..."
+            aria-label="Nhập từ khóa tìm kiếm"
+            className="w-full bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400"
+          />
+
+          {(isLoadingIndex || isSearchingCards) && (
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-500" />
+          )}
+
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setSelectedIndex(0);
+                inputRef.current?.focus();
+              }}
+              aria-label="Xóa từ khóa"
+              className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={closeModal}
+            className="hidden shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-500 transition hover:bg-slate-100 sm:inline-flex dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            Esc
+          </button>
+        </div>
+
+        {/* Results Scroll Region */}
+        <div
+          ref={listContainerRef}
+          className="flex-1 space-y-4 overflow-y-auto px-3 py-3"
+        >
+          {!isAuthenticated && (
+            <div className="mx-1 rounded-2xl border border-amber-200/80 bg-amber-50/90 px-3.5 py-2 text-xs text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200">
+              Bạn chưa đăng nhập — kết quả tìm kiếm hiện ưu tiên điều hướng nhanh. Đăng nhập để tra cứu toàn bộ 3.400+ từ vựng, bài đọc và ngữ pháp.
+            </div>
+          )}
+
+          {sections.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200/90 bg-slate-50/70 px-6 py-10 text-center dark:border-white/10 dark:bg-slate-800/50">
+              <Search className="h-8 w-8 text-slate-400 dark:text-slate-500" />
+              <p className="mt-2 text-sm font-bold text-slate-800 dark:text-slate-200">
+                Không tìm thấy kết quả cho &ldquo;{query}&rdquo;
+              </p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Thử tìm bằng tiếng Việt không dấu (vd: &ldquo;ngu phap&rdquo;, &ldquo;tu hoc&rdquo;, &ldquo;my reader&rdquo;) hoặc mã ngữ pháp như &ldquo;GR-B2&rdquo;.
+              </p>
+            </div>
+          ) : (
+            sections.map((section) => (
+              <div key={section.key} className="space-y-1">
+                <div className="flex items-center justify-between px-2.5 py-1">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-400">
+                    {section.key === 'recent' && <Clock className="h-3.5 w-3.5" />}
+                    {section.label}
+                  </span>
+
+                  {section.key === 'recent' && recentItems.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearRecentStorage();
+                        setRecentItems([]);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 transition hover:text-rose-500 dark:hover:text-rose-300"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Xóa lịch sử
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  {section.items.map((item) => {
+                    runningIndex += 1;
+                    const itemIndex = runningIndex;
+                    const isActive = itemIndex === selectedIndex;
+                    const meta = SECTION_META[item.kind];
+                    const navMatch =
+                      item.kind === 'nav'
+                        ? QUICK_NAV_ITEMS.find((n) => n.id === item.id)
+                        : null;
+                    const Icon = navMatch?.icon ?? meta.icon;
+
+                    return (
+                      <button
+                        key={`${section.key}-${item.id}`}
+                        type="button"
+                        data-palette-index={itemIndex}
+                        onMouseEnter={() => setSelectedIndex(itemIndex)}
+                        onClick={() => handleSelectItem(item)}
+                        className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3 py-2.5 text-left transition ${
+                          isActive
+                            ? 'border-emerald-300/90 bg-emerald-50/90 text-emerald-950 shadow-xs dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-100'
+                            : 'border-transparent bg-transparent text-slate-700 hover:bg-slate-100/80 dark:text-slate-200 dark:hover:bg-slate-800/75'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                              isActive
+                                ? 'border-emerald-300 bg-emerald-100/90 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/25 dark:text-emerald-200'
+                                : 'border-slate-200/80 bg-slate-50 dark:border-white/10 dark:bg-slate-800/80'
+                            }`}
+                          >
+                            <Icon
+                              className={`h-4 w-4 ${
+                                isActive ? '' : meta.accentClass
+                              }`}
+                            />
+                          </span>
+
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold leading-snug">
+                              {item.title}
+                            </p>
+                            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                              {item.subtitle}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          {item.badge && (
+                            <span className="hidden rounded-full border border-slate-200/80 bg-slate-100/90 px-2 py-0.5 text-[10px] font-bold text-slate-600 sm:inline-flex dark:border-white/10 dark:bg-slate-800/90 dark:text-slate-300">
+                              {item.badge}
+                            </span>
+                          )}
+                          <ArrowRight
+                            className={`h-4 w-4 transition ${
+                              isActive
+                                ? 'translate-x-0.5 text-emerald-600 dark:text-emerald-300'
+                                : 'text-slate-300 dark:text-slate-600'
+                            }`}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Footer keyboard hints */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-slate-50/80 px-4 py-2.5 text-[11px] text-slate-500 dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-400">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200">
+                ↑↓
+              </kbd>
+              Di chuyển
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200">
+                Enter
+              </kbd>
+              Mở ngay
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200">
+                Esc
+              </kbd>
+              Đóng
+            </span>
+          </div>
+
+          <span className="font-semibold text-emerald-600 dark:text-emerald-300">
+            Ctrl + K / ⌘K · Hỗ trợ tiếng Việt không dấu
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

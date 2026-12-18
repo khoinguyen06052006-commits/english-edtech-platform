@@ -6,8 +6,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function ReadingDetailPage({
   params,
+  searchParams,
 }: {
   params: { slug: string };
+  searchParams?: { mode?: string };
 }) {
   const detail = await fetchReadingPassageBySlug(params.slug);
 
@@ -17,6 +19,9 @@ export default async function ReadingDetailPage({
     );
   }
 
+  const initialMode =
+    searchParams?.mode === 'dictation' ? 'dictation' : 'read';
+
   return (
     <InteractiveReader
       initialPassage={detail.passage}
@@ -24,6 +29,7 @@ export default async function ReadingDetailPage({
       initialProgress={detail.progress}
       initialSavedFrontTexts={detail.savedFrontTexts}
       relatedPassages={detail.relatedPassages}
+      initialMode={initialMode}
     />
   );
 }

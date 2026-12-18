@@ -13,13 +13,18 @@ import {
   Compass,
   Crosshair,
   Flame,
+  Gamepad2,
   GitBranch,
   GraduationCap,
   HelpCircle,
   Layers,
   LogIn,
   MessageCircle,
+  Mic,
+  PenLine,
+  Puzzle,
   Sparkles,
+  Swords,
   Target,
   UserPlus,
   Zap,
@@ -33,7 +38,13 @@ import {
   SavedMistakeCard,
 } from '@/shared/data/demo-learning-data';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
+import { StudyCatCompanion } from '@/presentation/components/features/companion/StudyCatCompanion';
+import { WordOfTheDayCard } from '@/presentation/components/features/dashboard/WordOfTheDayCard';
+import { WeaknessDiagnosticsPanel } from '@/presentation/components/features/diagnostics/WeaknessDiagnosticsPanel';
+import { DailyQuestsPanel } from '@/presentation/components/features/gamification/DailyQuestsPanel';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
+import { extractCompanionAccessories } from '@/domain/gamification/daily-quests';
+import type { DashboardPackageCData } from '@/infrastructure/queries/dashboard-extras.queries';
 import {
   getDailyMemes,
   getStreakMilestoneMeme,
@@ -186,16 +197,23 @@ export function DashboardOverview({
   stats,
   availableDecks = [],
   pillarProgress,
+  userId = null,
+  packageCData,
 }: {
   stats: DashboardStatsProps;
   availableDecks?: FeaturedDeckSummary[];
   pillarProgress?: DashboardPillarProgress;
+  userId?: string | null;
+  packageCData?: DashboardPackageCData;
 }) {
   const [savedMistakes, setSavedMistakes] = useState<SavedMistakeCard[]>([]);
   const { activeTheme } = useExperiencePreferences();
   const dailyMemePool = useMemo(() => getDailyMemes(), []);
   const [memeIndex, setMemeIndex] = useState(0);
   const [showSrsHelp, setShowSrsHelp] = useState(false);
+  const [unlockedQuestRewards, setUnlockedQuestRewards] = useState<string[]>(
+    packageCData?.questState?.unlockedRewards ?? []
+  );
   const livePillarProgress = useMemo(
     () => pillarProgress ?? createEmptyPillarProgress(),
     [pillarProgress]
@@ -977,33 +995,215 @@ export function DashboardOverview({
       </section>
 
       {/* Vocab Target Range Mini-game Quick Access */}
-      <section className="aurora-keep-banner rounded-3xl border border-orange-200/90 bg-gradient-to-br from-orange-50/80 via-white to-amber-50/70 p-5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/55">
+      {/* Evolving Study Cat Companion + Daily Quests & Lucky Chest */}
+      {isAuth && userId && packageCData && (
+        <div className="space-y-4">
+          <StudyCatCompanion
+            totalWords={totalLearned}
+            reviewedToday={stats.dailyCardsDone}
+            dailyWordGoal={stats.dailyCardsGoal}
+            unlockedAccessories={extractCompanionAccessories(
+              unlockedQuestRewards
+            )}
+            compact
+          />
+          <DailyQuestsPanel
+            userId={userId}
+            snapshot={packageCData.dailySnapshot}
+            initialServerQuestState={packageCData.questState}
+            onUnlockedRewardsChange={setUnlockedQuestRewards}
+          />
+        </div>
+      )}
+
+      {/* Word of the Day + Personal Weakness Diagnostics */}
+      {packageCData && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <WordOfTheDayCard
+            word={packageCData.wordOfTheDay}
+            isAuthenticated={isAuth}
+          />
+          <WeaknessDiagnosticsPanel
+            report={packageCData.weaknessReport}
+            compact
+          />
+        </div>
+      )}
+
+      {/* 4-Skills & Personalized Roadmap Strip (Placement Test, Speaking, Journal) */}
+      <section className="rounded-3xl border border-indigo-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">
+              <Sparkles className="h-3 w-3" />
+              Hoàn thiện 4 Kỹ năng &amp; Cá nhân hóa Lộ trình
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              🧭 Đánh giá trình độ, Luyện Nói &amp; Nhật Ký Viết
+            </h2>
+          </div>
+          <Link
+            href={featureHref('/placement-test')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-extrabold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
+          >
+            <Compass className="h-4 w-4" />
+            Kiểm tra trình độ ngay
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href={featureHref('/placement-test')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-indigo-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white shadow-sm">
+                <Compass className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🧭 Đánh giá CEFR (CAT-lite)
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  18 câu thích ứng · Đo vốn từ
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/speaking')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-rose-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-rose-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-rose-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-sm">
+                <Mic className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🎙️ Phòng Luyện Phát Âm
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Nhại giọng · 20 Tongue Twisters
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-rose-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/journal')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-emerald-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm">
+                <PenLine className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  ✍️ Nhật Ký Viết Ngắn
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  3–5 câu mỗi ngày · Dò 3 từ SM-2
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
+
+      <section className="aurora-keep-banner rounded-3xl border border-orange-200/90 bg-gradient-to-br from-orange-50/85 via-white to-indigo-50/70 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-sm">
-              <Crosshair className="h-5 w-5" />
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 via-orange-500 to-indigo-600 text-white shadow-sm">
+              <Gamepad2 className="h-5 w-5" />
             </span>
             <div className="space-y-1">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
                 <Target className="h-3 w-3" />
-                Mini-game Luyện Phản Xạ Từ Vựng
+                Trung tâm Mini-Game Ngôn Ngữ · Mới nâng cấp
               </span>
-              <h2 className="text-base font-extrabold text-slate-900">
-                🎯 Bắn Mục Tiêu Từ Vựng (Vocab Target Range)
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+                🎮 Luyện phản xạ tiếng Anh qua 3 Mini-Game
               </h2>
-              <p className="text-xs text-slate-600">
-                Ngắm bắn chuẩn xác trong 45 giây/câu · Thưởng chuỗi +75% điểm · Rương Kho Báu 2X điểm câu cuối!
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Bắn Mục Tiêu Arcade Pro (45s &amp; Tử Thần 15s), Ghép Câu Tốc Độ kéo-thả &amp; Đấu Trường Từ Dễ Nhầm!
               </p>
             </div>
           </div>
 
           <Link
-            href={featureHref('/games/target-range')}
-            className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-orange-700 bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:translate-y-0.5"
+            href={featureHref('/games')}
+            className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-indigo-700 bg-gradient-to-r from-indigo-600 via-violet-600 to-rose-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:translate-y-0.5"
           >
-            <Crosshair className="h-4 w-4" />
-            Chơi Bắn Mục Tiêu ngay
+            <Gamepad2 className="h-4 w-4" />
+            Vào Trung tâm Games
             <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href={featureHref('/games/target-range')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-orange-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-orange-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-orange-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 text-white">
+                <Crosshair className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🎯 Bắn Mục Tiêu
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  45s / Tử Thần 15s · Wave Boss
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-orange-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/games/sentence-builder')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-emerald-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-white">
+                <Puzzle className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🧩 Ghép Câu Tốc Độ
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Sắp xếp cụm từ · Drag &amp; Drop
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/games/confusable-words')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-indigo-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-sky-500 text-white">
+                <Swords className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  ⚔️ Từ Dễ Nhầm
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  35+ cặp IELTS/TOEIC kinh điển
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
       </section>
