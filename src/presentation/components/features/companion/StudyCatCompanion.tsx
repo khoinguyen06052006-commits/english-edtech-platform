@@ -141,6 +141,8 @@ export interface StudyCatCompanionProps {
   compact?: boolean;
   /** Always render even if user toggled off on Dashboard (e.g., preview inside Profile) */
   forceVisible?: boolean;
+  /** Optional Focus Study Room state: studying while timer runs, resting/sleeping during break */
+  studyMood?: 'studying' | 'resting';
 }
 
 export function StudyCatCompanion({
@@ -150,6 +152,7 @@ export function StudyCatCompanion({
   unlockedAccessories = [],
   compact = false,
   forceVisible = false,
+  studyMood,
 }: StudyCatCompanionProps) {
   const { activeTheme } = useExperiencePreferences();
   const [visible, setVisible] = useState(true);
@@ -259,10 +262,10 @@ export function StudyCatCompanion({
             <ellipse cx="49" cy="76" rx="5.5" ry="3.2" fill="#fda4af" opacity="0.7" />
             <ellipse cx="91" cy="76" rx="5.5" ry="3.2" fill="#fda4af" opacity="0.7" />
 
-            {/* Eyes based on Evolution Level */}
-            {stage.level === 1 ? (
+            {/* Eyes based on Evolution Level or Focus Study Room Mood */}
+            {studyMood === 'resting' || (stage.level === 1 && studyMood !== 'studying') ? (
               <>
-                {/* Lv.1 Sleepy closed curved eyes + Zzz */}
+                {/* Sleepy closed curved eyes + Zzz */}
                 <path
                   d="M52 67 Q57 72 62 67"
                   fill="none"
@@ -294,6 +297,24 @@ export function StudyCatCompanion({
                 <circle cx="83" cy="66" r="5" fill="#0f172a" />
                 <circle cx="81.5" cy="64.5" r="1.8" fill="#ffffff" />
               </>
+            )}
+
+            {/* Open miniature book when actively studying in Focus Study Room */}
+            {studyMood === 'studying' && (
+              <g>
+                <path
+                  d="M44 114 Q57 109 70 115 L70 131 Q57 125 44 130 Z"
+                  fill="#f8fafc"
+                  stroke="#6366f1"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M96 114 Q83 109 70 115 L70 131 Q83 125 96 130 Z"
+                  fill="#f1f5f9"
+                  stroke="#6366f1"
+                  strokeWidth="2"
+                />
+              </g>
             )}
 
             {/* Nose & Smile */}
@@ -435,7 +456,11 @@ export function StudyCatCompanion({
           </div>
 
           <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            {stage.subtitle}
+            {studyMood === 'studying'
+              ? '📖 Đang tập trung học bài cùng bạn — giữ vững nhịp Pomodoro nhé!'
+              : studyMood === 'resting'
+                ? '💤 Đang cuộn tròn chợp mắt nghỉ giải lao... Nhớ đứng dậy uống nước!'
+                : stage.subtitle}
           </p>
 
           {/* EXP Progress Bar */}

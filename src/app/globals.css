@@ -211,3 +211,52 @@ html.linguacore-aurora {
 .linguacore-laser-flash {
   animation: linguacore-laser-flash 0.35s ease-out forwards;
 }
+
+/* ─────────────────────────────────────────────────────────────────────────── */
+/* Clean A4 Paper Print Mode (forces crisp white paper + black ink even in Dark Mode) */
+/* ─────────────────────────────────────────────────────────────────────────── */
+.print-only-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm;
+  }
+
+  html,
+  html.dark,
+  body {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  header,
+  nav,
+  .no-print,
+  .linguacore-snowflake,
+  [aria-hidden='true'] {
+    display: none !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

@@ -12,23 +12,31 @@ import {
   CheckCircle2,
   Compass,
   Crosshair,
+  Ear,
+  FileCheck2,
+  FileText,
   Flame,
   Gamepad2,
   GitBranch,
   GraduationCap,
+  Hash,
+  Headphones,
   HelpCircle,
   Layers,
   LogIn,
   MessageCircle,
+  MessageSquare,
   Mic,
   PenLine,
   Puzzle,
+  Search,
   Sparkles,
   Swords,
   Target,
   UserPlus,
   Zap,
 } from 'lucide-react';
+import { openCommandPalette } from '@/components/navigation/CommandPalette';
 import {
   DashboardStats,
   GoalQuickTarget,
@@ -43,6 +51,7 @@ import { WordOfTheDayCard } from '@/presentation/components/features/dashboard/W
 import { WeaknessDiagnosticsPanel } from '@/presentation/components/features/diagnostics/WeaknessDiagnosticsPanel';
 import { DailyQuestsPanel } from '@/presentation/components/features/gamification/DailyQuestsPanel';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
+import { WeeklyWrappedCard } from '@/presentation/components/features/profile/WeeklyWrappedCard';
 import { extractCompanionAccessories } from '@/domain/gamification/daily-quests';
 import type { DashboardPackageCData } from '@/infrastructure/queries/dashboard-extras.queries';
 import {
@@ -995,7 +1004,7 @@ export function DashboardOverview({
       </section>
 
       {/* Vocab Target Range Mini-game Quick Access */}
-      {/* Evolving Study Cat Companion + Daily Quests & Lucky Chest */}
+      {/* Evolving Study Cat Companion + Weekly Wrapped PNG + Daily Quests & Lucky Chest */}
       {isAuth && userId && packageCData && (
         <div className="space-y-4">
           <StudyCatCompanion
@@ -1006,6 +1015,23 @@ export function DashboardOverview({
               unlockedQuestRewards
             )}
             compact
+          />
+          <WeeklyWrappedCard
+            variant="banner"
+            data={{
+              userName: friendlyName,
+              currentStreak: stats.streakDays,
+              longestStreak: stats.bestStreakDays,
+              weeklyCardsReviewed: Math.max(
+                stats.dailyCardsDone,
+                completedDaysCount * Math.max(10, Math.round(stats.dailyCardsGoal / 2))
+              ),
+              weeklyQuizzesCompleted: packageCData.dailySnapshot.quizzesOrGamesToday,
+              totalLearnedWords: totalLearned,
+              activeDaysThisWeek: completedDaysCount,
+              bestDayLabel: 'Tuần này',
+              bestDayCards: stats.dailyCardsDone,
+            }}
           />
           <DailyQuestsPanel
             userId={userId}
@@ -1029,6 +1055,248 @@ export function DashboardOverview({
           />
         </div>
       )}
+
+      {/* Package F Quick Access Strip: Speed Drills & Split-Screen Mock Exams */}
+      <section className="rounded-3xl border border-amber-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+              <Zap className="h-3 w-3" />
+              Phản Xạ Tốc Độ &amp; Phòng Thi Thử Chuẩn Máy Tính
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              ⚡ Sân Tập Phản Xạ &amp; Phòng Thi Thử Chia Đôi 15 Phút
+            </h2>
+          </div>
+
+          <Link
+            href={featureHref('/mock-exams')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-extrabold text-amber-800 transition hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200"
+          >
+            <FileCheck2 className="h-3.5 w-3.5" />
+            Vào thi thử ngay
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Link
+            href={featureHref('/drills')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-emerald-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+                <Zap className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  ⚡ Sân Tập Phản Xạ (4 Chuyên Đề)
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Sprint V1-V2-V3 60s · Email · Họ từ · UK↔US
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/mock-exams')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-indigo-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-sm">
+                <FileCheck2 className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  📝 Phòng Thi Thử Chia Đôi (15 Phút)
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  KET · PET · FCE · IELTS · TOEIC · VSTEP
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
+
+      {/* Package E Quick Access Strip: Roleplay, IPA 44 Sound Lab & Numbers Listening Lab */}
+      <section className="rounded-3xl border border-purple-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-bold text-purple-800 dark:bg-purple-500/20 dark:text-purple-200">
+              <Sparkles className="h-3 w-3" />
+              Giao tiếp Thực Chiến &amp; Phòng Lab Nghe – Phát Âm
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              🎭 Hội Thoại Phân Nhánh, 44 Âm IPA &amp; Nghe Con Số / Ngày Tháng
+            </h2>
+          </div>
+
+          <Link
+            href={featureHref('/roleplay')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3.5 py-2 text-xs font-extrabold text-purple-700 transition hover:bg-purple-100 dark:border-purple-400/40 dark:bg-purple-500/20 dark:text-purple-200"
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            Vào Roleplay ngay
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href={featureHref('/roleplay')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-indigo-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-sm">
+                <MessageSquare className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🎭 Hội Thoại Phân Nhánh
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  6 tình huống Visual Novel · UK/US
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/ipa-lab')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-purple-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-purple-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white shadow-sm">
+                <Ear className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🔤 Phòng IPA 44 Âm
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Minimal Pairs · Chữ câm · a/an
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-purple-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/numbers-lab')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-sky-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-sky-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 text-white shadow-sm">
+                <Hash className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🔢 Nghe Số &amp; Ngày Tháng
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  -teen/-ty · Tiền tệ · UK/US
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-sky-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
+
+      {/* Package D Quick Access Strip: My Reader, Focus Study Room & Ctrl+K Search */}
+      <section className="rounded-3xl border border-teal-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-bold text-teal-800 dark:bg-teal-500/20 dark:text-teal-200">
+              <Sparkles className="h-3 w-3" />
+              Công cụ Tự Học Thông Minh · Không cần API Key
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              🎧 Phòng Tự Học, Đọc Văn Bản Cá Nhân &amp; Tìm Kiếm Siêu Tốc
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-400/50 dark:hover:bg-emerald-500/20 dark:hover:text-emerald-200"
+          >
+            <Search className="h-3.5 w-3.5" />
+            Mở tìm kiếm nhanh
+            <kbd className="ml-1 rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] dark:border-white/15 dark:bg-slate-900/80">
+              Ctrl+K
+            </kbd>
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href={featureHref('/my-reader')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-indigo-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 text-white shadow-sm">
+                <FileText className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  📄 Đọc Văn Bản Tự Nhập
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Dán bài báo, .txt / .srt · Quét CEFR
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/study-room')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-emerald-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm">
+                <Headphones className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🎧 Phòng Tự Học Đa Âm Thanh
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Mixer 6 kênh mưa/lửa/Lo-Fi · Pomodoro
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-sky-200/80 bg-white/85 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-sky-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-cyan-500 text-white shadow-sm">
+                <Search className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🔍 Tìm Kiếm Siêu Tốc (Ctrl+K)
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Tra từ, bộ thẻ, ngữ pháp GR- &amp; bài đọc
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-sky-500 transition-transform group-hover:translate-x-0.5" />
+          </button>
+        </div>
+      </section>
 
       {/* 4-Skills & Personalized Roadmap Strip (Placement Test, Speaking, Journal) */}
       <section className="rounded-3xl border border-indigo-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">

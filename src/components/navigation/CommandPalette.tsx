@@ -15,14 +15,18 @@ import {
   Clock,
   Compass,
   Crosshair,
+  Ear,
+  FileCheck2,
   FileText,
   Gamepad2,
   GitBranch,
   GraduationCap,
+  Hash,
   Headphones,
   Layers,
   LayoutDashboard,
   Loader2,
+  MessageSquare,
   Mic,
   PenLine,
   Puzzle,
@@ -39,6 +43,7 @@ import type {
   CommandSearchIndexResponse,
   SearchCardIndexItem,
 } from '@/app/api/search/index/route';
+import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
 import { buildAuthHref } from '@/shared/utils/auth-redirect';
 
 export const COMMAND_PALETTE_OPEN_EVENT = 'linguacore:open-command-palette';
@@ -91,6 +96,51 @@ const QUICK_NAV_ITEMS: QuickNavConfig[] = [
     badge: 'Trang chính',
     keywords: 'home dashboard tong quan trang chu streak quest',
     icon: LayoutDashboard,
+  },
+  {
+    id: 'nav-drills',
+    title: 'Sân Tập Phản Xạ Chuyên Sâu (Drills)',
+    subtitle: 'Sprint V1-V2-V3 60s · Casual→Formal · Họ từ · Đấu cặp UK↔US',
+    href: '/drills',
+    badge: 'Mới · Phản xạ',
+    keywords: 'drills san tap phan xa v1 v2 v3 irregular verbs formal email word family uk us',
+    icon: Zap,
+  },
+  {
+    id: 'nav-mock-exams',
+    title: 'Phòng Thi Thử Chia Đôi Màn Hình (Mock Exams)',
+    subtitle: 'Mini-Mock 15 phút: KET, PET, FCE, IELTS, TOEIC, VSTEP',
+    href: '/mock-exams',
+    badge: 'Mới · Thi thử',
+    keywords: 'mock exams phong thi thu chia doi 15 phut ket pet fce ielts toeic vstep',
+    icon: FileCheck2,
+  },
+  {
+    id: 'nav-roleplay',
+    title: 'Hội Thoại Phân Nhánh Thực Chiến (Roleplay)',
+    subtitle: '6 kịch bản Visual Novel: Quán cà phê, Sân bay, Phỏng vấn, Tranh luận',
+    href: '/roleplay',
+    badge: 'Mới · Giao tiếp',
+    keywords: 'roleplay hoi thoai phan nhanh visual novel london cafe san bay phong van deadline',
+    icon: MessageSquare,
+  },
+  {
+    id: 'nav-ipa-lab',
+    title: 'Phòng Thí Nghiệm 44 Âm IPA (IPA Sound Lab)',
+    subtitle: '44 âm IPA, 28 Minimal Pairs, Chữ câm & Phản xạ a/an',
+    href: '/ipa-lab',
+    badge: 'Mới · Phát âm',
+    keywords: 'ipa lab 44 am phat am minimal pairs chu cam silent letters a an',
+    icon: Ear,
+  },
+  {
+    id: 'nav-numbers-lab',
+    title: 'Trạm Luyện Nghe Con Số & Ngày Tháng (Numbers Lab)',
+    subtitle: '6 chế độ: -teen/-ty, Tiền tệ, Phân số, SĐT, Ngày UK/US',
+    href: '/numbers-lab',
+    badge: 'Mới · Nghe số',
+    keywords: 'numbers lab nghe so ngay thang teen ty tien te phan so dien thoai uk us',
+    icon: Hash,
   },
   {
     id: 'nav-my-reader',
@@ -194,10 +244,10 @@ const QUICK_NAV_ITEMS: QuickNavConfig[] = [
   {
     id: 'nav-speaking',
     title: 'Phòng Luyện Phát Âm & Nhại Giọng',
-    subtitle: 'SpeechRecognition chấm điểm từ · 20 Tongue Twisters · IPA',
+    subtitle: 'SpeechRecognition chấm điểm từ · 20 Tongue Twisters',
     href: '/speaking',
-    badge: 'Nói & IPA',
-    keywords: 'speaking phat am nhai giong shadowing tongue twister ipa lab roleplay',
+    badge: 'Nói',
+    keywords: 'speaking phat am nhai giong shadowing tongue twister',
     icon: Mic,
   },
   {
@@ -357,6 +407,7 @@ const SECTION_META: Record<
 
 export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
   const router = useRouter();
+  const { accent, toggleAccent } = useAccentPreference();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -1005,9 +1056,18 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
             </span>
           </div>
 
-          <span className="font-semibold text-emerald-600 dark:text-emerald-300">
-            Ctrl + K / ⌘K · Hỗ trợ tiếng Việt không dấu
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleAccent}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-extrabold text-slate-700 transition hover:border-indigo-300 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
+            >
+              Giọng: {accent === 'en-GB' ? '🇬🇧 UK (en-GB)' : '🇺🇸 US (en-US)'}
+            </button>
+            <span className="hidden font-semibold text-emerald-600 sm:inline dark:text-emerald-300">
+              Ctrl+K · Không dấu
+            </span>
+          </div>
         </div>
       </div>
     </div>

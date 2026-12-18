@@ -49,6 +49,7 @@ import {
   LOCAL_QUIZ_ATTEMPTS_STORAGE_KEY,
   SAVED_MISTAKES_STORAGE_KEY,
 } from '@/shared/data/demo-learning-data';
+import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
 import {
   StudyCatCompanion,
@@ -56,6 +57,10 @@ import {
   saveStudyCatVisible,
 } from '@/presentation/components/features/companion/StudyCatCompanion';
 import { StudyHeatmap365 } from '@/presentation/components/features/profile/StudyHeatmap365';
+import {
+  WeeklyWrappedCard,
+  WeeklyWrappedInput,
+} from '@/presentation/components/features/profile/WeeklyWrappedCard';
 import {
   extractCompanionAccessories,
   loadLocalQuestState,
@@ -126,6 +131,7 @@ export function ProfileAnalyticsClient({
   const [mounted, setMounted] = useState(false);
 
   // Reset learning progress modal state
+  const { accent, setAccent } = useAccentPreference();
   const { memesEnabled, setMemesEnabled, isAuroraDark } =
     useExperiencePreferences();
   const [companionVisible, setCompanionVisible] = useState(true);
@@ -241,6 +247,48 @@ export function ProfileAnalyticsClient({
     });
   };
 
+  const weeklyWrappedData = useMemo<WeeklyWrappedInput>(() => {
+    const last7 = buildContinuousTimeline(logs, todayDateStr, 7);
+    let weeklyCardsReviewed = 0;
+    let weeklyQuizzesCompleted = 0;
+    let activeDaysThisWeek = 0;
+    let bestDayLabel = last7[last7.length - 1]?.label ?? 'Hôm nay';
+    let bestDayCards = 0;
+
+    for (const day of last7) {
+      weeklyCardsReviewed += day.cardsReviewed;
+      weeklyQuizzesCompleted += day.quizzesCompleted;
+      if (day.cardsReviewed > 0 || day.quizzesCompleted > 0) {
+        activeDaysThisWeek += 1;
+      }
+      if (day.cardsReviewed > bestDayCards) {
+        bestDayCards = day.cardsReviewed;
+        bestDayLabel = day.label;
+      }
+    }
+
+    return {
+      userName: fullName || profile.email || 'Học viên LinguaCore',
+      currentStreak: profile.currentStreak,
+      longestStreak: profile.longestStreak,
+      weeklyCardsReviewed,
+      weeklyQuizzesCompleted,
+      totalLearnedWords: mastery.masteredCount + mastery.reviewCount,
+      activeDaysThisWeek,
+      bestDayLabel,
+      bestDayCards,
+    };
+  }, [
+    logs,
+    todayDateStr,
+    fullName,
+    profile.email,
+    profile.currentStreak,
+    profile.longestStreak,
+    mastery.masteredCount,
+    mastery.reviewCount,
+  ]);
+
   return (
     <div className="space-y-7">
       {/* Header */}
@@ -264,12 +312,15 @@ export function ProfileAnalyticsClient({
           </div>
         </div>
 
-        <form action={signOutAction}>
-          <Button type="submit" variant="outline" size="sm">
-            <LogOut className="h-4 w-4" />
-            Đăng xuất
-          </Button>
-        </form>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <WeeklyWrappedCard data={weeklyWrappedData} />
+          <form action={signOutAction}>
+            <Button type="submit" variant="outline" size="sm">
+              <LogOut className="h-4 w-4" />
+              Đăng xuất
+            </Button>
+          </form>
+        </div>
       </div>
 
       {/* 1. Streak & Daily Goal Row */}
@@ -653,8 +704,43 @@ export function ProfileAnalyticsClient({
 
       <StudyHeatmap365 logs={logs} todayDateStr={todayDateStr} />
 
-      {/* 3.5 Meme & Companion Preference Toggles */}
+      {/* 3.5 Global Accent, Meme & Companion Preference Toggles */}
       <Card className="space-y-5 p-6">
+        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center dark:border-white/10">
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+              Giọng đọc tiếng Anh mặc định (UK ↔ US)
+            </h2>
+            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Áp dụng toàn cục cho Flashcards, Phòng IPA, Nghe Số, Sân Tập Phản Xạ và Bài Đọc.
+            </p>
+          </div>
+          <div className="inline-flex shrink-0 rounded-2xl border border-slate-200/90 bg-slate-100/85 p-1 text-xs font-extrabold dark:border-white/10 dark:bg-slate-800/80">
+            <button
+              type="button"
+              onClick={() => setAccent('en-US')}
+              className={`rounded-xl px-3.5 py-1.5 transition ${
+                accent === 'en-US'
+                  ? 'bg-white text-indigo-700 shadow-xs dark:border dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              🇺🇸 Anh–Mỹ (US)
+            </button>
+            <button
+              type="button"
+              onClick={() => setAccent('en-GB')}
+              className={`rounded-xl px-3.5 py-1.5 transition ${
+                accent === 'en-GB'
+                  ? 'bg-white text-indigo-700 shadow-xs dark:border dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              🇬🇧 Anh–Anh (UK)
+            </button>
+          </div>
+        </div>
+
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">

@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import { createSupabaseServerClient } from '@/infrastructure/supabase/server';
+import { CommandPalette } from '@/components/navigation/CommandPalette';
 import { SiteHeader } from '@/presentation/components/layout/SiteHeader';
+import { AccentPreferenceProvider } from '@/presentation/components/providers/AccentPreferenceProvider';
 import { ExperiencePreferencesProvider } from '@/presentation/components/providers/ExperiencePreferencesProvider';
 import { PwaRegister } from '@/presentation/components/shared/PwaRegister';
 import { SeasonalBackground } from '@/presentation/components/shared/SeasonalBackground';
@@ -74,6 +76,7 @@ export default async function RootLayout({
     >
       <body className="min-h-screen font-sans">
         <ExperiencePreferencesProvider>
+          <AccentPreferenceProvider>
           <PwaRegister />
           <SeasonalBackground />
           <SnowfallEffect />
@@ -81,7 +84,9 @@ export default async function RootLayout({
             isAuthenticated={isAuthenticated}
             currentStreak={currentStreak}
           />
+          <CommandPalette isAuthenticated={isAuthenticated} />
           <main className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6">{children}</main>
+          </AccentPreferenceProvider>
         </ExperiencePreferencesProvider>
       </body>
     </html>

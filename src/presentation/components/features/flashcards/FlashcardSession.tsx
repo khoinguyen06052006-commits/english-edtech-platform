@@ -32,6 +32,7 @@ import { Card } from '@/presentation/components/ui/card';
 import { Input } from '@/presentation/components/ui/input';
 import { Progress } from '@/presentation/components/ui/progress';
 import { Tabs, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
+import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
 import { DeckQuickQuizTrigger } from '@/presentation/components/features/quizzes/DeckQuickQuizTrigger';
 import {
@@ -199,8 +200,8 @@ export function FlashcardSession({
     [currentIndex >= queue.length, sessionAccuracy >= 80]
   );
 
+  const { accent, toggleAccent } = useAccentPreference();
   const { isSupported: speechSupported, isSpeaking, speak, stop } = useSpeech({
-    lang: 'en-US',
     rate: 0.92,
   });
 
@@ -667,9 +668,19 @@ export function FlashcardSession({
             </p>
           </div>
 
-          <Badge variant="outline" className="bg-indigo-50 text-indigo-700 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200">
-            {progressPercent}%
-          </Badge>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleAccent}
+              title="Chuyển nhanh giọng đọc Anh–Mỹ (US) / Anh–Anh (UK)"
+              className="rounded-full border border-slate-200 bg-white/90 px-2.5 py-1 text-[11px] font-extrabold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200"
+            >
+              {accent === 'en-GB' ? '🇬🇧 UK' : '🇺🇸 US'}
+            </button>
+            <Badge variant="outline" className="bg-indigo-50 text-indigo-700 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200">
+              {progressPercent}%
+            </Badge>
+          </div>
         </div>
 
         <Progress value={progressPercent} className="h-2.5" />

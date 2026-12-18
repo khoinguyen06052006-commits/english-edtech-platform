@@ -21,6 +21,11 @@ const PROTECTED_PREFIXES = [
   '/journal',
   '/my-reader',
   '/study-room',
+  '/roleplay',
+  '/ipa-lab',
+  '/numbers-lab',
+  '/drills',
+  '/mock-exams',
 ];
 
 const AUTH_PAGES = ['/login', '/register'];

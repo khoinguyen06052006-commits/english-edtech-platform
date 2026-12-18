@@ -1,19 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   BookOpen,
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
   Globe,
   Headphones,
   Lock,
+  Network,
+  Printer,
   Search,
   Trash2,
   Volume2,
   Zap,
 } from 'lucide-react';
+import { WordWebSvg } from '@/components/vocabulary/WordWebSvg';
 import {
   Card as FlashcardEntity,
   Deck,
@@ -30,7 +36,9 @@ import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
 import { Input } from '@/presentation/components/ui/input';
+import { Modal } from '@/presentation/components/ui/modal';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
+import { triggerAnkiCsvDownload } from '@/shared/utils/deck-export';
 
 interface DeckDetailClientProps {
   deck: Deck;
@@ -48,12 +56,38 @@ export function DeckDetailClient({
   studyHref,
 }: DeckDetailClientProps) {
   const router = useRouter();
-  const { speak } = useSpeech({ lang: 'en-US', rate: 0.92 });
+  const { speak } = useSpeech({ rate: 0.92 });
   const [cards, setCards] = useState<FlashcardEntity[]>(initialCards);
   const [searchTerm, setSearchTerm] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [bulkSuccessMsg, setBulkSuccessMsg] = useState<string | null>(null);
   const [audioCommuteOpen, setAudioCommuteOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [printMode, setPrintMode] = useState<'study' | 'quiz'>('study');
+  const [wordWebCard, setWordWebCard] = useState<FlashcardEntity | null>(null);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const onDown = (event: MouseEvent) => {
+      if (
+        exportMenuRef.current &&
+        !exportMenuRef.current.contains(event.target as Node)
+      ) {
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [exportMenuOpen]);
+
+  const handleTriggerPrint = (mode: 'study' | 'quiz') => {
+    setPrintMode(mode);
+    setExportMenuOpen(false);
+    window.setTimeout(() => {
+      window.print();
+    }, 80);
+  };
 
   const resolvedStudyHref = studyHref ?? `/flashcards/${deck.id}/study`;
 
@@ -106,7 +140,7 @@ export function DeckDetailClient({
   return (
     <div className="space-y-7">
       {/* Deck Header */}
-      <Card className="p-6 sm:p-7">
+      <Card className="no-print p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2.5">
             <Link
@@ -185,6 +219,76 @@ export function DeckDetailClient({
               <Headphones className="h-4 w-4" />
               🎧 Nghe Thụ Động
             </Button>
+
+            {/* Export Deck Dropdown (Anki UTF-8 BOM CSV & A4 Print) */}
+            <div ref={exportMenuRef} className="relative">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={cards.length === 0}
+                onClick={() => setExportMenuOpen((v) => !v)}
+                className="border-slate-200 bg-white/90 font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200"
+              >
+                <Download className="h-4 w-4" />
+                Xuất bộ thẻ
+                <ChevronDown className="h-3.5 w-3.5" />
+              </Button>
+
+              {exportMenuOpen && (
+                <div className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/95">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerAnkiCsvDownload(deck.slug || deck.title, cards);
+                      setExportMenuOpen(false);
+                    }}
+                    className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition hover:bg-emerald-50 dark:hover:bg-emerald-500/15"
+                  >
+                    <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
+                    <div>
+                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                        Tải file .csv chuẩn Anki / Excel
+                      </p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Có UTF-8 BOM chống lỗi font tiếng Việt
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleTriggerPrint('study')}
+                    className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition hover:bg-indigo-50 dark:hover:bg-indigo-500/15"
+                  >
+                    <Printer className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
+                    <div>
+                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                        In danh sách học A4
+                      </p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Nền trắng chữ đen sắc nét để học giấy
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleTriggerPrint('quiz')}
+                    className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition hover:bg-purple-50 dark:hover:bg-purple-500/15"
+                  >
+                    <Printer className="mt-0.5 h-4 w-4 shrink-0 text-purple-600 dark:text-purple-300" />
+                    <div>
+                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                        In phiếu tự kiểm tra A4
+                      </p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Ẩn nghĩa tiếng Việt để tự điền kiểm tra
+                      </p>
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
             <Button
               size="lg"
               className="border-b-4 border-emerald-700 bg-emerald-500 font-extrabold text-white hover:bg-emerald-600"
@@ -206,6 +310,7 @@ export function DeckDetailClient({
         </div>
       )}
 
+      <div className="no-print">
       {canEdit ? (
         <AddCardForm
           deckId={deck.id}
@@ -226,9 +331,10 @@ export function DeckDetailClient({
           <CreateDeckModal />
         </Card>
       )}
+      </div>
 
       {/* Existing Cards List */}
-      <section className="space-y-4">
+      <section className="no-print space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <BookOpen className="h-5 w-5 text-slate-700" />
@@ -320,6 +426,18 @@ export function DeckDetailClient({
                   <Button
                     type="button"
                     variant="outline"
+                    size="sm"
+                    onClick={() => setWordWebCard(card)}
+                    title="Mở Sơ Đồ Mạng Nhện Từ Vựng"
+                    className="gap-1 border-purple-200 bg-purple-50/80 text-xs font-bold text-purple-700 hover:bg-purple-100 dark:border-purple-400/40 dark:bg-purple-500/15 dark:text-purple-200 dark:hover:bg-purple-500/25"
+                  >
+                    <Network className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Sơ Đồ Từ</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
                     size="icon"
                     onClick={() => speak(card.frontText)}
                     title="Nghe phát âm"
@@ -356,6 +474,102 @@ export function DeckDetailClient({
           cards,
         }}
       />
+
+      {/* Interactive Vocabulary Spider Web Modal */}
+      <Modal
+        open={Boolean(wordWebCard)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setWordWebCard(null);
+        }}
+        title={
+          wordWebCard
+            ? `🕸️ Sơ Đồ Mạng Nhện Từ Vựng — ${wordWebCard.frontText}`
+            : 'Sơ Đồ Từ'
+        }
+        description="Khám phá từ đồng nghĩa, họ từ, trái nghĩa và cụm đi kèm (Collocations) — chạm nút bất kỳ để nghe phát âm."
+        className="max-w-3xl"
+      >
+        {wordWebCard && <WordWebSvg card={wordWebCard} deckCards={cards} />}
+      </Modal>
+
+      {/* Printable A4 Paper Sheet (Strictly hidden on screen, pure white + black ink in @media print) */}
+      <section className="print-only-sheet">
+        <div className="mb-4 border-b-2 border-slate-900 pb-3">
+          <div className="flex items-baseline justify-between">
+            <h1 className="text-xl font-black text-slate-900">
+              LinguaCore · {deck.title}
+            </h1>
+            <span className="text-xs font-bold text-slate-700">
+              {deck.cefrLevel} · {cards.length} từ ·{' '}
+              {printMode === 'quiz'
+                ? 'Phiếu Tự Kiểm Tra A4'
+                : 'Danh Sách Học A4'}
+            </span>
+          </div>
+          {printMode === 'quiz' && (
+            <p className="mt-1 text-xs text-slate-700">
+              Họ tên: ____________________________ &nbsp;&nbsp; Ngày: ____/____/______ &nbsp;&nbsp; Điểm: ____ / {cards.length}
+            </p>
+          )}
+        </div>
+
+        <table className="w-full border-collapse text-left text-xs">
+          <thead>
+            <tr className="border-b-2 border-slate-900 bg-slate-100">
+              <th className="w-8 border border-slate-400 px-2 py-1.5 font-bold">#</th>
+              <th className="w-40 border border-slate-400 px-2 py-1.5 font-bold">
+                Từ vựng &amp; IPA
+              </th>
+              <th className="w-20 border border-slate-400 px-2 py-1.5 font-bold">
+                Loại từ
+              </th>
+              <th className="border border-slate-400 px-2 py-1.5 font-bold">
+                {printMode === 'quiz'
+                  ? 'Tự điền nghĩa tiếng Việt'
+                  : 'Nghĩa tiếng Việt & Câu ví dụ'}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {cards.map((card, i) => (
+              <tr key={`print-${card.id}`} className="print-break-inside-avoid">
+                <td className="border border-slate-300 px-2 py-2 font-mono">
+                  {i + 1}
+                </td>
+                <td className="border border-slate-300 px-2 py-2">
+                  <div className="font-bold text-slate-900">{card.frontText}</div>
+                  {card.ipa && (
+                    <div className="font-mono text-[10px] text-slate-600">
+                      {card.ipa}
+                    </div>
+                  )}
+                </td>
+                <td className="border border-slate-300 px-2 py-2 text-[11px] text-slate-700">
+                  {card.partOfSpeech
+                    ? formatPartOfSpeechLabel(card.partOfSpeech)
+                    : '—'}
+                </td>
+                <td className="border border-slate-300 px-2 py-2">
+                  {printMode === 'quiz' ? (
+                    <div className="h-6 border-b border-dotted border-slate-400" />
+                  ) : (
+                    <div>
+                      <div className="font-semibold text-slate-900">
+                        {card.backText}
+                      </div>
+                      {card.exampleSentence && (
+                        <div className="mt-0.5 italic text-[11px] text-slate-700">
+                          &ldquo;{card.exampleSentence}&rdquo;
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

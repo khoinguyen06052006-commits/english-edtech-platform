@@ -8,22 +8,31 @@ import {
   CheckSquare,
   ChevronDown,
   Compass,
+  Ear,
+  FileCheck2,
+  FileText,
   Flame,
   Gamepad2,
   GitBranch,
   GraduationCap,
+  Hash,
+  Headphones,
   Layers,
   LayoutDashboard,
   LogIn,
   Menu,
+  MessageSquare,
   Mic,
   PenLine,
   RotateCcw,
+  Search,
   Sparkles,
   User as UserIcon,
   UserPlus,
   X,
+  Zap,
 } from 'lucide-react';
+import { openCommandPalette } from '@/components/navigation/CommandPalette';
 import { MonthlyThemeSelector } from '@/presentation/components/layout/MonthlyThemeSelector';
 import { SnowfallToggle } from '@/presentation/components/layout/SnowfallToggle';
 import { SurfaceModeToggle } from '@/presentation/components/layout/SurfaceModeToggle';
@@ -39,6 +48,48 @@ const PRIMARY_NAV_ITEMS = [
 ];
 
 const PRACTICE_DROPDOWN_ITEMS = [
+  {
+    href: '/drills',
+    label: 'Sân Tập Phản Xạ',
+    desc: 'V1-V2-V3 60s · Email · Họ từ · UK/US',
+    icon: Zap,
+  },
+  {
+    href: '/mock-exams',
+    label: 'Phòng Thi Thử Chia Đôi',
+    desc: '15p KET/PET/FCE/IELTS/TOEIC/VSTEP',
+    icon: FileCheck2,
+  },
+  {
+    href: '/roleplay',
+    label: 'Hội Thoại Phân Nhánh',
+    desc: '6 kịch bản thực chiến · UK/US',
+    icon: MessageSquare,
+  },
+  {
+    href: '/ipa-lab',
+    label: 'Phòng IPA 44 Âm',
+    desc: 'Minimal Pairs · Chữ câm · a/an',
+    icon: Ear,
+  },
+  {
+    href: '/numbers-lab',
+    label: 'Nghe Số & Ngày Tháng',
+    desc: '-teen/-ty · Tiền tệ · UK/US',
+    icon: Hash,
+  },
+  {
+    href: '/my-reader',
+    label: 'Đọc Văn Bản Tự Nhập',
+    desc: 'Dán bài báo, .txt / .srt · Quét CEFR',
+    icon: FileText,
+  },
+  {
+    href: '/study-room',
+    label: 'Phòng Tự Học Đa Âm Thanh',
+    desc: 'Mixer 6 kênh mưa/lửa/Lo-Fi · Pomodoro',
+    icon: Headphones,
+  },
   {
     href: '/placement-test',
     label: 'Đánh giá trình độ CEFR',
@@ -220,7 +271,7 @@ export function SiteHeader({
               {practiceMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/95"
+                  className="absolute right-0 top-full z-50 mt-2 max-h-[76vh] w-72 overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/95"
                 >
                   <p className="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     4 Kỹ năng, Mini-Games &amp; Kiểm tra
@@ -262,8 +313,17 @@ export function SiteHeader({
             </div>
           </nav>
 
-          {/* Right: Controls + Authenticated Streak/Profile OR Guest Login/Register */}
+          {/* Right: Compact Search Trigger + Controls + Streak/Profile OR Guest Login/Register */}
           <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              title="Tìm kiếm siêu tốc (Ctrl+K / ⌘K)"
+              aria-label="Tìm kiếm siêu tốc (Ctrl+K)"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white/85 text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-400/50 dark:hover:bg-emerald-500/20 dark:hover:text-emerald-200"
+            >
+              <Search className="h-3.5 w-3.5" />
+            </button>
             <SnowfallToggle />
             <SurfaceModeToggle />
             <MonthlyThemeSelector />

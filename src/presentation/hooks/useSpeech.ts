@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
 
 export interface SpeakOptions {
   rate?: number;
@@ -124,8 +125,9 @@ export function selectBestVoiceForLang(
   return bestVoice;
 }
 export function useSpeech(defaultOptions: SpeakOptions = {}) {
+  const { accent: globalAccent } = useAccentPreference();
   const {
-    lang = 'en-US',
+    lang = globalAccent,
     rate = 0.94,
     pitch = 1.0,
   } = defaultOptions;
