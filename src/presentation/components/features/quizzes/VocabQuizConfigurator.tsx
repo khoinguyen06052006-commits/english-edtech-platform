@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
+  Brain,
   Check,
   Clock,
   Layers,
@@ -23,6 +24,13 @@ import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
 import { Input } from '@/presentation/components/ui/input';
 import { loadSavedMistakeCards } from '@/shared/data/demo-learning-data';
+import { LOCAL_AI_MINILM_MODEL_ID } from '@/lib/local-ai/local-ai-client';
+import { getAllCachedCardVectors } from '@/lib/local-ai/vector-cache';
+import {
+  selectSmartSemanticDistractors,
+  VectorCandidate,
+} from '@/lib/local-ai/vector-math';
+import { useLocalAi } from '@/presentation/components/providers/LocalAiProvider';
 
 interface VocabQuizConfiguratorProps {
   decks: Deck[];
@@ -51,6 +59,8 @@ export function VocabQuizConfigurator({
   const [questionCount, setQuestionCount] = useState<10 | 15 | 20 | 30>(10);
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { cachedVectorCount } = useLocalAi();
+  const [useSemanticDistractors, setUseSemanticDistractors] = useState(true);
 
   const filteredDecks = useMemo(() => {
     const q = deckSearch.trim().toLowerCase();
@@ -85,6 +95,60 @@ export function VocabQuizConfigurator({
     setErrorMessage(null);
 
     try {
+      let semanticDistractorMap:
+        | Record<string, { en: string[]; vi: string[] }>
+        | undefined;
+
+      // If MiniLM vector cache exists in IndexedDB, compute same-POS Cosine [0.45..0.82] distractors
+      if (useSemanticDistractors && cachedVectorCount >= 12) {
+        try {
+          const cached = await getAllCachedCardVectors(LOCAL_AI_MINILM_MODEL_ID);
+          if (cached.length >= 12) {
+            const candidates: VectorCandidate[] = cached.map((v) => ({
+              id: v.cardId,
+              frontText: v.frontText,
+              backText: v.backText,
+              partOfSpeech: v.partOfSpeech ?? null,
+              vector: v.vector,
+            }));
+
+            const deckIdSet = new Set(selectedDeckIds);
+            const focusList =
+              sourceMode === 'decks' && deckIdSet.size > 0
+                ? candidates.filter((_, idx) =>
+                    cached[idx]?.deckId
+                      ? deckIdSet.has(cached[idx]!.deckId!)
+                      : false
+                  )
+                : candidates;
+
+            const targets = (focusList.length > 0 ? focusList : candidates).slice(
+              0,
+              60
+            );
+            const builtMap: Record<string, { en: string[]; vi: string[] }> = {};
+            for (const target of targets) {
+              const picked = selectSmartSemanticDistractors(target, candidates, {
+                count: 3,
+                minCosine: 0.45,
+                maxCosine: 0.82,
+              });
+              if (picked.length > 0) {
+                builtMap[target.frontText.trim().toLowerCase()] = {
+                  en: picked.map((p) => p.frontText),
+                  vi: picked.map((p) => p.backText),
+                };
+              }
+            }
+            if (Object.keys(builtMap).length > 0) {
+              semanticDistractorMap = builtMap;
+            }
+          }
+        } catch {
+          // Safe fallback to standard server distractors
+        }
+      }
+
       const response = await fetch('/api/quiz/vocab-generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -98,6 +162,7 @@ export function VocabQuizConfigurator({
             sourceMode === 'learned_and_mistakes'
               ? loadSavedMistakeCards()
               : [],
+          semanticDistractorMap,
         }),
       });
 
@@ -146,6 +211,26 @@ export function VocabQuizConfigurator({
           </span>
         </div>
       </div>
+
+      {cachedVectorCount >= 12 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200/80 bg-indigo-50/70 px-4 py-2.5 text-xs dark:border-indigo-400/35 dark:bg-indigo-500/15">
+          <span className="inline-flex items-center gap-2 font-bold text-indigo-900 dark:text-indigo-200">
+            <Brain className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
+            MiniLM cục bộ ({cachedVectorCount} vector): Tự chọn đáp án nhiễu cùng từ loại ở vùng khó vừa (Cosine 0.45–0.82)
+          </span>
+          <button
+            type="button"
+            onClick={() => setUseSemanticDistractors((v) => !v)}
+            className={`rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
+              useSemanticDistractors
+                ? 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                : 'border-slate-300 bg-slate-100 text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            {useSemanticDistractors ? 'Đang bật' : 'Tắt (ngẫu nhiên)'}
+          </button>
+        </div>
+      )}
 
       {/* 1. Source Mode Selector */}
       <div className="space-y-4">

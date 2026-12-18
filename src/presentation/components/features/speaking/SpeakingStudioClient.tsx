@@ -1,19 +1,22 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
   BookOpen,
+  Brain,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Flame,
   Info,
   Layers,
   Loader2,
   Mic,
   MicOff,
+  Radio,
   Shuffle,
   Sparkles,
   Volume2,
@@ -25,7 +28,10 @@ import {
   evaluateSpokenSentence,
 } from '@/domain/speaking/word-diff';
 import { SpeakingPracticeSentence } from '@/infrastructure/queries/speaking.queries';
+import { FinalConsonantRadar } from '@/components/speaking/FinalConsonantRadar';
 import { IntonationContourVisualizer } from '@/components/speaking/IntonationContourVisualizer';
+import { decodeAndResampleTo16kMono } from '@/lib/local-ai/audio-resampler';
+import { useLocalAi } from '@/presentation/components/providers/LocalAiProvider';
 import { recordTargetRangeSessionAction } from '@/presentation/actions/game.actions';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { Button } from '@/presentation/components/ui/button';
@@ -98,6 +104,38 @@ export function SpeakingStudioClient({
   const [isSyncingStreak, setIsSyncingStreak] = useState(false);
   const [streakMsg, setStreakMsg] = useState<string | null>(null);
   const [selfPracticeMarked, setSelfPracticeMarked] = useState(false);
+  const [fftRadarOpen, setFftRadarOpen] = useState(false);
+
+  // Local Whisper Offline Speech Recognition Mode (works on Firefox & Offline!)
+  const { whisper, loadWhisper, transcribeAudio16k } = useLocalAi();
+  const [useLocalWhisperMode, setUseLocalWhisperMode] = useState(false);
+  const [isWhisperRecording, setIsWhisperRecording] = useState(false);
+  const [isWhisperScoring, setIsWhisperScoring] = useState(false);
+  const [whisperRecError, setWhisperRecError] = useState<string | null>(null);
+  const whisperRecorderRef = useRef<MediaRecorder | null>(null);
+  const whisperStreamRef = useRef<MediaStream | null>(null);
+  const whisperChunksRef = useRef<Blob[]>([]);
+
+  const releaseWhisperMic = useCallback(() => {
+    if (whisperRecorderRef.current && whisperRecorderRef.current.state !== 'inactive') {
+      try {
+        whisperRecorderRef.current.stop();
+      } catch {
+        // Ignore stop errors
+      }
+    }
+    whisperRecorderRef.current = null;
+    if (whisperStreamRef.current) {
+      whisperStreamRef.current.getTracks().forEach((track) => track.stop());
+      whisperStreamRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      releaseWhisperMic();
+    };
+  }, [releaseWhisperMic]);
 
   const {
     speak,
@@ -203,6 +241,108 @@ export function SpeakingStudioClient({
     },
     [currentItem, syncPracticeToStreak]
   );
+
+  const handleToggleWhisperRecording = useCallback(async () => {
+    setWhisperRecError(null);
+
+    if (isWhisperRecording) {
+      const rec = whisperRecorderRef.current;
+      if (rec && rec.state !== 'inactive') {
+        rec.stop();
+      }
+      setIsWhisperRecording(false);
+      return;
+    }
+
+    if (whisper.status !== 'ready') {
+      const ok = await loadWhisper();
+      if (!ok) return;
+    }
+
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      setWhisperRecError(
+        'Trình duyệt không hỗ trợ ghi âm MediaRecorder cho Whisper cục bộ.'
+      );
+      return;
+    }
+
+    try {
+      stopSpeech();
+      setEvaluation(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      whisperStreamRef.current = stream;
+      whisperChunksRef.current = [];
+
+      const recorder = new MediaRecorder(stream);
+      whisperRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          whisperChunksRef.current.push(e.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        // Always release mic tracks immediately
+        stream.getTracks().forEach((track) => track.stop());
+        if (whisperStreamRef.current === stream) {
+          whisperStreamRef.current = null;
+        }
+        whisperRecorderRef.current = null;
+
+        const blob = new Blob(whisperChunksRef.current, {
+          type: recorder.mimeType || 'audio/webm',
+        });
+        whisperChunksRef.current = [];
+
+        if (blob.size < 200) {
+          setWhisperRecError('Bản ghi âm quá ngắn. Hãy nói trọn câu rồi bấm dừng nhé.');
+          return;
+        }
+
+        setIsWhisperScoring(true);
+        try {
+          const pcm16k = await decodeAndResampleTo16kMono(blob);
+          const out = await transcribeAudio16k(pcm16k, false);
+          if (out.text.trim()) {
+            handleFinalSpeechResult(out.text.trim());
+          } else {
+            setWhisperRecError(
+              'Whisper chưa nghe rõ tiếng Anh trong bản ghi. Hãy thử nói to và rõ hơn gần micro.'
+            );
+          }
+        } catch (err) {
+          setWhisperRecError(
+            err instanceof Error
+              ? err.message
+              : 'Lỗi khi chấm âm bằng Whisper cục bộ.'
+          );
+        } finally {
+          setIsWhisperScoring(false);
+        }
+      };
+
+      recorder.start();
+      setIsWhisperRecording(true);
+    } catch {
+      releaseWhisperMic();
+      setWhisperRecError(
+        'Không thể mở micro (vui lòng cấp quyền Micro trên thanh địa chỉ trình duyệt).'
+      );
+    }
+  }, [
+    handleFinalSpeechResult,
+    isWhisperRecording,
+    loadWhisper,
+    releaseWhisperMic,
+    stopSpeech,
+    transcribeAudio16k,
+    whisper.status,
+  ]);
 
   const {
     isSupported: recognitionSupported,
@@ -366,24 +506,53 @@ export function SpeakingStudioClient({
             })}
           </div>
 
-          {/* Accent Toggle */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-1 dark:border-white/10 dark:bg-slate-900/80">
-            {(['en-US', 'en-GB'] as const).map((acc) => (
-              <button
-                key={acc}
-                type="button"
-                onClick={() => setAccent(acc)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                  accent === acc
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                }`}
-              >
-                {acc === 'en-US' ? '🇺🇸 Anh-Mỹ' : '🇬🇧 Anh-Anh'}
-              </button>
-            ))}
+          {/* Accent Toggle + Quick FFT Radar & Connected Speech Morph */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFftRadarOpen((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${
+                fftRadarOpen
+                  ? 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-400/60 dark:bg-emerald-500/20 dark:text-emerald-200'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-200'
+              }`}
+            >
+              <Radio className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-300" />
+              {fftRadarOpen ? 'Ẩn Radar âm cuối' : 'Radar âm cuối FFT'}
+            </button>
+
+            <Link
+              href="/connected-speech"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-extrabold text-purple-800 transition hover:bg-purple-100 dark:border-purple-400/40 dark:bg-purple-500/20 dark:text-purple-200"
+            >
+              <Waves className="h-3.5 w-3.5" />
+              Nối âm Morph
+            </Link>
+
+            <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-1 dark:border-white/10 dark:bg-slate-900/80">
+              {(['en-US', 'en-GB'] as const).map((acc) => (
+                <button
+                  key={acc}
+                  type="button"
+                  onClick={() => setAccent(acc)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                    accent === acc
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  {acc === 'en-US' ? '🇺🇸 Anh-Mỹ' : '🇬🇧 Anh-Anh'}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
+
+        {fftRadarOpen && (
+          <div className="border-t border-slate-200/80 pt-4 dark:border-white/10">
+            <FinalConsonantRadar compact />
+          </div>
+        )}
 
         {/* Sub-filters */}
         {sourceTab === 'tongue_twister' ? (
@@ -520,7 +689,96 @@ export function SpeakingStudioClient({
               </Button>
             </div>
 
-            {recognitionSupported ? (
+            {/* Recognition Engine Selector: Browser SpeechRecognition vs Local Offline Whisper */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-1.5 text-xs dark:border-white/10 dark:bg-slate-800/75">
+              <button
+                type="button"
+                onClick={() => {
+                  releaseWhisperMic();
+                  setIsWhisperRecording(false);
+                  setUseLocalWhisperMode(false);
+                }}
+                className={`rounded-xl px-3 py-1.5 font-bold transition ${
+                  !useLocalWhisperMode
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-700'
+                }`}
+              >
+                Mic Trình duyệt (Mặc định)
+              </button>
+              <button
+                type="button"
+                onClick={() => setUseLocalWhisperMode(true)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-extrabold transition ${
+                  useLocalWhisperMode
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'text-purple-700 hover:bg-purple-100/70 dark:text-purple-300 dark:hover:bg-purple-500/20'
+                }`}
+              >
+                <Brain className="h-3.5 w-3.5" />
+                Chấm chính xác bằng Whisper cục bộ
+                {whisper.status === 'ready' && ' ✓'}
+              </button>
+            </div>
+
+            {useLocalWhisperMode ? (
+              <div className="flex flex-col items-center gap-2.5">
+                {whisper.status !== 'ready' ? (
+                  <button
+                    type="button"
+                    disabled={whisper.status === 'loading'}
+                    onClick={() => void loadWhisper()}
+                    className="inline-flex items-center gap-2 rounded-2xl bg-purple-600 px-6 py-3 text-sm font-black text-white shadow-lg transition hover:bg-purple-700 disabled:opacity-50"
+                  >
+                    {whisper.status === 'loading' ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Đang tải Whisper cục bộ ({whisper.progressPercent}%)...
+                      </>
+                    ) : (
+                      <>
+                        <Download className="h-4 w-4" />
+                        Tải mô hình Whisper cục bộ (~50 MB · Chạy được Firefox &amp; Offline)
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isWhisperScoring}
+                    onClick={() => void handleToggleWhisperRecording()}
+                    className={`inline-flex h-16 items-center gap-3 rounded-full px-8 text-base font-black text-white shadow-xl transition-all disabled:opacity-60 ${
+                      isWhisperRecording
+                        ? 'animate-pulse bg-rose-600 ring-4 ring-rose-400/50 hover:bg-rose-700'
+                        : 'bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-600 hover:scale-[1.03]'
+                    }`}
+                  >
+                    {isWhisperScoring ? (
+                      <>
+                        <Loader2 className="h-6 w-6 animate-spin" />
+                        Whisper đang giải mã 16kHz &amp; chấm từng từ...
+                      </>
+                    ) : isWhisperRecording ? (
+                      <>
+                        <MicOff className="h-6 w-6" />
+                        Đang thu âm... Bấm để dừng &amp; chấm bằng Whisper
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="h-6 w-6" />
+                        Bấm thu âm chấm bằng Whisper cục bộ
+                      </>
+                    )}
+                  </button>
+                )}
+
+                {whisperRecError && (
+                  <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                    {whisperRecError}
+                  </p>
+                )}
+              </div>
+            ) : recognitionSupported ? (
               <div className="flex flex-col items-center gap-2">
                 <button
                   type="button"

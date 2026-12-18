@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "LinguaCore X-Ray",
+  "version": "1.0.0",
+  "description": "Tra từ tức thì qua Shadow DOM trên mọi trang web, tô nổi từ chưa thuộc trên phụ đề YouTube (tua nhanh R -4s) và đồng bộ về bộ thẻ X-Ray Web Vocab trên LinguaCore.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "https://api.dictionaryapi.dev/*",
+    "https://*.supabase.co/*",
+    "https://www.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LinguaCore X-Ray"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["youtube.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

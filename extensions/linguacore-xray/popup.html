@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LinguaCore X-Ray</title>
+    <style>
+      * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+      body {
+        margin: 0;
+        width: 340px;
+        background: #0b1120;
+        color: #f8fafc;
+        padding: 14px;
+      }
+      .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+      .title { font-size: 15px; font-weight: 900; margin: 0; color: #ffffff; }
+      .badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+      .panel { background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 11px; margin-bottom: 10px; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+      .row:last-child { margin-bottom: 0; }
+      select, input[type="text"], input[type="email"], input[type="password"] {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(15,23,42,0.85);
+        color: #f8fafc;
+        padding: 7px 9px;
+        font-size: 12px;
+        margin-top: 4px;
+        margin-bottom: 8px;
+      }
+      label.field-label { display: block; font-size: 11px; font-weight: 700; color: #94a3b8; }
+      .btn {
+        width: 100%;
+        border: none;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        color: #ffffff;
+        background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+      }
+      .btn-emerald { background: linear-gradient(135deg, #10b981, #0d9488); }
+      .btn-outline { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; }
+      .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+      .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+      .tab { border: 1px solid rgba(255,255,255,0.12); background: rgba(15,23,42,0.7); color: #94a3b8; border-radius: 8px; padding: 6px; font-size: 11px; font-weight: 800; cursor: pointer; }
+      .tab.active { background: rgba(99,102,241,0.28); border-color: rgba(129,140,248,0.6); color: #e0e7ff; }
+      .status { font-size: 11px; line-height: 1.4; margin-top: 8px; color: #6ee7b7; font-weight: 700; }
+      .status.err { color: #fda4af; }
+      .small-note { font-size: 10.5px; color: #94a3b8; line-height: 1.4; margin: 4px 0 0; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1 class="title">⚡ LinguaCore X-Ray</h1>
+      <span class="badge">Manifest V3</span>
+    </div>
+
+    <!-- Quick Toggles -->
+    <div class="panel">
+      <div class="row">
+        <span>Bật tra từ mọi trang web &amp; YouTube</span>
+        <input type="checkbox" id="toggle-enabled" />
+      </div>
+      <div class="row">
+        <span>Giữ phím Alt khi chọn từ</span>
+        <input type="checkbox" id="toggle-alt" />
+      </div>
+      <div class="row">
+        <span>Giọng đọc Web Speech</span>
+        <select id="select-accent" style="width: 120px; margin: 0;">
+          <option value="en-US">🇺🇸 en-US</option>
+          <option value="en-GB">🇬🇧 en-GB</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Sync Queue & Known Words -->
+    <div class="panel">
+      <div class="row">
+        <span>Hàng đợi lưu từ:</span>
+        <strong id="pending-count" style="color: #fbbf24;">0 từ</strong>
+      </div>
+      <div class="row">
+        <span>Từ đã thuộc (YouTube highlight):</span>
+        <strong id="known-count" style="color: #6ee7b7;">0 từ</strong>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-emerald" id="btn-sync-queue">Đồng bộ ngay</button>
+        <button type="button" class="btn btn-outline" id="btn-sync-known">Tải từ đã thuộc</button>
+      </div>
+    </div>
+
+    <!-- Supabase RLS Connection -->
+    <div class="panel">
+      <div class="row">
+        <span>Kết nối Supabase (RLS)</span>
+        <span id="auth-pill" style="font-size: 11px; color: #94a3b8;">Chưa đăng nhập</span>
+      </div>
+
+      <label class="field-label">Supabase Project URL</label>
+      <input type="text" id="input-url" placeholder="https://xxxx.supabase.co" />
+
+      <label class="field-label">Supabase Anon Key (Public)</label>
+      <input type="text" id="input-anon" placeholder="eyJhbGciOi..." />
+
+      <div id="signed-in-box" class="hidden">
+        <p class="small-note" id="signed-in-email"></p>
+        <button type="button" class="btn btn-outline" id="btn-signout" style="margin-top: 8px;">
+          Đăng xuất
+        </button>
+      </div>
+
+      <div id="auth-forms">
+        <div class="tabs">
+          <button type="button" class="tab active" id="tab-email">Email / Mật khẩu</button>
+          <button type="button" class="tab" id="tab-jwt">Dán JWT phiên</button>
+        </div>
+
+        <div id="panel-email">
+          <label class="field-label">Email LinguaCore</label>
+          <input type="email" id="input-email" placeholder="you@example.com" />
+          <label class="field-label">Mật khẩu</label>
+          <input type="password" id="input-password" placeholder="••••••••" />
+          <button type="button" class="btn" id="btn-login">Đăng nhập &amp; Lưu cấu hình</button>
+        </div>
+
+        <div id="panel-jwt" class="hidden">
+          <label class="field-label">Access Token JWT (từ phiên đăng nhập)</label>
+          <input type="text" id="input-jwt" placeholder="eyJhbGciOi..." />
+          <button type="button" class="btn" id="btn-save-jwt">Lưu JWT &amp; Kết nối</button>
+        </div>
+      </div>
+
+      <p class="small-note">
+        🔒 Tuyệt đối không dùng Service Role Key. Mọi thao tác tuân thủ chặt Row Level Security (RLS) của tài khoản bạn.
+      </p>
+      <div id="status-msg" class="status"></div>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

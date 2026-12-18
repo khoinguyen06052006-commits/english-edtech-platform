@@ -19,6 +19,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { VietlishJournalInlinePanel } from '@/components/linter/VietlishLinterStudio';
+import { ParaphraseChallengeCard } from '@/components/journal/ParaphraseChallengeCard';
 import { CEFRLevel } from '@/core/entities/flashcard.entity';
 import {
   countJournalWordsAndSentences,
@@ -532,6 +533,9 @@ export function WritingJournalClient({
           </div>
         )}
       </div>
+
+      {/* Paraphrase Challenge Mini-Card (Local MiniLM Cosine + Anti-Verbatim) */}
+      <ParaphraseChallengeCard />
 
       {/* Writing Journey History */}
       <section className="space-y-4 rounded-3xl border border-slate-200/80 bg-white/90 p-5 shadow-md backdrop-blur-md dark:border-white/10 dark:bg-slate-900/55 sm:p-6">

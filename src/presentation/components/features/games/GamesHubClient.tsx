@@ -13,7 +13,9 @@ import {
   Sparkles,
   Swords,
   Trophy,
+  Users,
   Volume2,
+  Wifi,
   Zap,
 } from 'lucide-react';
 import { CONFUSABLE_WORD_SETS } from '@/shared/constants/confusable-words';
@@ -109,6 +111,53 @@ export function GamesHubClient({
 
       {/* 3 Arcade Game Cards */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {/* Featured Game: 1v1 P2P WebRTC Duel Arena */}
+        <Link
+          href="/duel"
+          className="group flex flex-col justify-between rounded-3xl border border-rose-300/80 bg-white/90 p-6 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-rose-400 hover:shadow-xl dark:border-rose-400/40 dark:bg-slate-900/55 dark:hover:border-rose-400/70"
+        >
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 via-pink-500 to-indigo-600 text-white shadow-md">
+                <Swords className="h-6 w-6" />
+              </div>
+              <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-extrabold text-rose-700 dark:border-rose-400/50 dark:bg-rose-500/20 dark:text-rose-200">
+                Mới · 1v1 WebRTC P2P
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                ⚔️ Đối Kháng 1v1 (Mã Phòng 4 Ký Tự)
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Đấu trực tiếp trình duyệt–trình duyệt qua WebRTC: Word Bomb kéo co tung bom tốc độ khi Combo x3, hoặc đua Target Range 10 câu (có sẵn Bot cục bộ).
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-200">
+                <Wifi className="h-3 w-3" />
+                P2P DataChannel
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
+                <Users className="h-3 w-3" />
+                Word Bomb &amp; 10-Câu
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-white/10">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              P2P 4 ký tự · Bot AI
+            </span>
+            <span className="inline-flex items-center gap-1 text-sm font-extrabold text-rose-600 transition-transform group-hover:translate-x-0.5 dark:text-rose-300">
+              Vào đấu trường
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+
         {/* Game 1: Vocab Target Range Arcade Pro */}
         <Link
           href="/games/target-range"

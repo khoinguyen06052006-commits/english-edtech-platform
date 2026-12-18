@@ -59,6 +59,7 @@ import {
 import { StudyHeatmap365 } from '@/presentation/components/features/profile/StudyHeatmap365';
 import { ForgettingCurvePanel } from '@/presentation/components/features/profile/ForgettingCurvePanel';
 import { OfflineVaultPanel } from '@/presentation/components/features/offline/OfflineVaultPanel';
+import { TurboOfflineBrainPanel } from '@/presentation/components/features/local-ai/TurboOfflineBrainPanel';
 import type { FsrsMemoryInput } from '@/domain/srs/fsrs-engine';
 import {
   WeeklyWrappedCard,
@@ -716,6 +717,8 @@ export function ProfileAnalyticsClient({
       />
 
       <OfflineVaultPanel />
+
+      <TurboOfflineBrainPanel />
 
       {/* 3.5 Global Accent, Meme & Companion Preference Toggles */}
       <Card className="space-y-5 p-6">

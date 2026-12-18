@@ -25,6 +25,7 @@ import {
   Hash,
   Headphones,
   HelpCircle,
+  Landmark,
   Layers,
   LogIn,
   MessageCircle,
@@ -33,12 +34,15 @@ import {
   Music,
   PenLine,
   Puzzle,
+  Radio,
   ScanLine,
   Search,
   Sparkles,
   Swords,
   Target,
+  Timer,
   UserPlus,
+  Waves,
   Zap,
 } from 'lucide-react';
 import { openCommandPalette } from '@/components/navigation/CommandPalette';
@@ -1070,6 +1074,184 @@ export function DashboardOverview({
           />
         </div>
       )}
+
+      {/* Package L Quick Access: Timebox 5 / 12 / 25 Min Selector + 1v1 WebRTC Duel */}
+      <section className="grid gap-4 lg:grid-cols-12">
+        <div className="rounded-3xl border border-emerald-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md lg:col-span-7 dark:border-white/10 dark:bg-slate-900/55">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+                <Timer className="h-3 w-3" />
+                Timebox · Học Đúng Số Phút Bạn Đang Rảnh
+              </span>
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+                ⏱️ Hôm nay bạn rảnh bao nhiêu phút?
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Chọn nhanh quỹ thời gian — hệ thống tự ghép FSRS, bài đọc &amp; lỗi sai kèm thanh dẫn chặng Session Rail:
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-3 gap-2.5">
+            {(
+              [
+                {
+                  mins: 5,
+                  emoji: '⚡',
+                  title: '5 phút',
+                  sub: 'Khởi động nhanh',
+                  cls: 'border-emerald-200/90 hover:border-emerald-400 dark:hover:border-emerald-400/60',
+                  badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200',
+                },
+                {
+                  mins: 12,
+                  emoji: '🎯',
+                  title: '12 phút',
+                  sub: 'Phiên tiêu chuẩn',
+                  cls: 'border-indigo-200/90 hover:border-indigo-400 dark:hover:border-indigo-400/60',
+                  badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200',
+                },
+                {
+                  mins: 25,
+                  emoji: '🔥',
+                  title: '25 phút',
+                  sub: 'Học sâu 4 kỹ năng',
+                  cls: 'border-amber-200/90 hover:border-amber-400 dark:hover:border-amber-400/60',
+                  badge: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
+                },
+              ] as const
+            ).map((opt) => (
+              <Link
+                key={opt.mins}
+                href={featureHref(`/timebox?minutes=${opt.mins}`)}
+                className={`group flex flex-col items-center justify-center rounded-2xl border bg-white/85 px-3 py-3 text-center transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 ${opt.cls}`}
+              >
+                <span className="text-lg">{opt.emoji}</span>
+                <span className="mt-1 text-sm font-black text-slate-900 dark:text-white">
+                  {opt.title}
+                </span>
+                <span className={`mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${opt.badge}`}>
+                  {opt.sub}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <Link
+          href={featureHref('/duel')}
+          className="group flex flex-col justify-between rounded-3xl border border-rose-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-rose-400 hover:shadow-md lg:col-span-5 dark:border-white/10 dark:bg-slate-900/55 dark:hover:border-rose-400/60"
+        >
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800 dark:bg-rose-500/20 dark:text-rose-200">
+              <Swords className="h-3 w-3" />
+              Đối Kháng 1v1 WebRTC P2P · Mã 4 Ký Tự
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              ⚔️ Word Bomb Kéo Co &amp; Đua 10 Câu
+            </h2>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              Mở mã phòng 4 ký tự đấu trực tiếp với bạn bè ngang hàng P2P (Combo x3 thả bom tốc độ!) hoặc đấu ngay với Bot cục bộ 3 cấp độ.
+            </p>
+          </div>
+          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-white/10">
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              P2P trực tiếp · 0 rác DB
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-rose-600 transition-transform group-hover:translate-x-0.5 dark:text-rose-300">
+              Vào đấu trường 1v1
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </div>
+        </Link>
+      </section>
+
+      {/* Package K Quick Access Strip: 3D Memory Palace, Connected Speech Morph & FFT Burst Radar */}
+      <section className="rounded-3xl border border-indigo-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">
+              <Landmark className="h-3 w-3" />
+              Không Gian 3D WebGL &amp; Phòng Thí Nghiệm Âm Học Bản Xứ
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              🏛️ Lâu Đài Trí Nhớ 3D, 🎛️ Biến Hình Nối Âm &amp; 📡 Radar Bật Âm Cuối FFT
+            </h2>
+          </div>
+
+          <Link
+            href={featureHref('/palace')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-extrabold text-indigo-800 transition hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
+          >
+            <Landmark className="h-3.5 w-3.5" />
+            Bước vào Lâu Đài 3D
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href={featureHref('/palace')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-indigo-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-600 text-white shadow-sm">
+                <Landmark className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🏛️ Lâu Đài Trí Nhớ 3D
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  8 phòng Method of Loci · Thắp sáng FSRS
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/connected-speech')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-purple-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-purple-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white shadow-sm">
+                <Waves className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🎛️ Biến Hình Nối Âm
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  33 câu US/UK · Trượt 0–100% nối âm ‿
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-purple-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/ipa-lab?tab=radar')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-emerald-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+                <Radio className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  📡 Radar Bật Âm Cuối FFT
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Phổ 0–10 kHz · Âm xì /s,ʃ/ &amp; bật /t,k,p/
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
 
       {/* Package I Quick Access Strip: Syntax X-Ray, Vietlish Linter, Grammar Mystery & 2 New Games */}
       <section className="rounded-3xl border border-cyan-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">

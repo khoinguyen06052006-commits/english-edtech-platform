@@ -48,6 +48,8 @@ export interface GenerateVocabQuizInput {
     usageNote?: string | null;
     topic?: string;
   }>;
+  /** Optional MiniLM client-computed near-meaning same-POS distractors (Cosine 0.45–0.82) */
+  semanticDistractorMap?: Record<string, { en: string[]; vi: string[] }>;
 }
 
 export interface GeneratedVocabQuizOutput {
@@ -411,13 +413,25 @@ function pickDistinctDistractors(
   pool: string[],
   excluded: string[],
   fallbacks: string[],
-  count = 3
+  count = 3,
+  preferredFirst?: string[]
 ): string[] {
   const excludedSet = new Set(
     excluded.map((item) => item.trim().toLowerCase()).filter(Boolean)
   );
   const picked: string[] = [];
   const pickedSet = new Set<string>();
+
+  if (preferredFirst && preferredFirst.length > 0) {
+    for (const candidate of preferredFirst) {
+      const clean = candidate.trim();
+      const norm = clean.toLowerCase();
+      if (!clean || excludedSet.has(norm) || pickedSet.has(norm)) continue;
+      pickedSet.add(norm);
+      picked.push(clean);
+      if (picked.length >= count) return picked;
+    }
+  }
 
   for (const candidate of shuffleArray(pool)) {
     const clean = candidate.trim();
@@ -586,6 +600,9 @@ export class GenerateVocabQuizUseCase {
           synonymQuestionCount++;
         }
 
+        const semanticEntry =
+          input.semanticDistractorMap?.[card.frontText.trim().toLowerCase()];
+
         const built = this.buildQuestionForCard({
           quizId,
           card,
@@ -595,6 +612,8 @@ export class GenerateVocabQuizUseCase {
           viDistractorPool,
           enDistractorPool,
           validatedSynonymData,
+          preferredViDistractors: semanticEntry?.vi,
+          preferredEnDistractors: semanticEntry?.en,
         });
 
         questions.push(built);
@@ -902,6 +921,8 @@ export class GenerateVocabQuizUseCase {
     viDistractorPool: string[];
     enDistractorPool: string[];
     validatedSynonymData?: ValidatedSynonymQuestionData | null;
+    preferredViDistractors?: string[];
+    preferredEnDistractors?: string[];
   }): Question {
     const { card, format, questionMode, orderIndex, quizId } = params;
     const id = crypto.randomUUID();
@@ -967,7 +988,8 @@ export class GenerateVocabQuizUseCase {
         params.enDistractorPool,
         [card.frontText],
         FALLBACK_EN_DISTRACTORS,
-        3
+        3,
+        params.preferredEnDistractors
       );
       const { options, correctOptionId } = buildFourMcOptions(
         card.frontText.trim(),
@@ -1004,7 +1026,8 @@ export class GenerateVocabQuizUseCase {
         params.enDistractorPool,
         [card.frontText],
         FALLBACK_EN_DISTRACTORS,
-        3
+        3,
+        params.preferredEnDistractors
       );
       const { options, correctOptionId } = buildFourMcOptions(
         card.frontText.trim(),
@@ -1064,7 +1087,8 @@ export class GenerateVocabQuizUseCase {
       params.viDistractorPool,
       [card.backText],
       FALLBACK_VI_DISTRACTORS,
-      3
+      3,
+      params.preferredViDistractors
     );
     const { options, correctOptionId } = buildFourMcOptions(
       card.backText.trim(),

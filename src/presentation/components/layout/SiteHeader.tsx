@@ -21,6 +21,7 @@ import {
   Hash,
   Headphones,
   Layers,
+  Landmark,
   LayoutDashboard,
   LogIn,
   Menu,
@@ -28,12 +29,16 @@ import {
   Mic,
   Music,
   PenLine,
+  Radio,
   RotateCcw,
   ScanLine,
   Search,
   Sparkles,
+  Swords,
+  Timer,
   User as UserIcon,
   UserPlus,
+  Waves,
   X,
   Zap,
 } from 'lucide-react';
@@ -53,6 +58,36 @@ const PRIMARY_NAV_ITEMS = [
 ];
 
 const PRACTICE_DROPDOWN_ITEMS = [
+  {
+    href: '/duel',
+    label: 'Đối Kháng 1v1 (WebRTC)',
+    desc: 'Mã phòng 4 ký tự P2P · Word Bomb & 10-Câu · Bot',
+    icon: Swords,
+  },
+  {
+    href: '/timebox',
+    label: 'Học Theo Quỹ 5 / 12 / 25p',
+    desc: 'Playlist cá nhân hóa · Session Rail giữ Streak',
+    icon: Timer,
+  },
+  {
+    href: '/palace',
+    label: 'Lâu Đài Trí Nhớ 3D',
+    desc: '8 căn phòng Three.js · Method of Loci · FSRS',
+    icon: Landmark,
+  },
+  {
+    href: '/connected-speech',
+    label: 'Biến Hình Nối Âm (Morph)',
+    desc: '33 câu US/UK · Trượt 0→100% nối & nuốt âm',
+    icon: Waves,
+  },
+  {
+    href: '/ipa-lab?tab=radar',
+    label: 'Radar Bật Âm Cuối FFT',
+    desc: 'Phổ tần 0–10 kHz dò âm xì /s,ʃ/ & âm bật /t,k,p/',
+    icon: Radio,
+  },
   {
     href: '/syntax-lab',
     label: 'Máy X-Quang Câu',

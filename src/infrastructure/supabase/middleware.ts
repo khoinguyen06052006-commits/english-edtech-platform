@@ -34,6 +34,10 @@ const PROTECTED_PREFIXES = [
   '/mystery',
   '/games/word-rain',
   '/games/crossword',
+  '/palace',
+  '/connected-speech',
+  '/duel',
+  '/timebox',
 ];
 
 const AUTH_PAGES = ['/login', '/register'];

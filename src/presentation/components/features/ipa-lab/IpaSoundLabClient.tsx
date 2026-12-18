@@ -11,9 +11,11 @@ import {
   RotateCcw,
   Sparkles,
   Volume2,
+  Waves,
   XCircle,
   Zap,
 } from 'lucide-react';
+import { FinalConsonantRadar } from '@/components/speaking/FinalConsonantRadar';
 import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
 import {
@@ -26,7 +28,7 @@ import {
   SILENT_LETTER_ITEMS,
 } from '@/shared/constants/ipa-phonemes';
 
-type LabTab = 'chart' | 'minimal-pairs' | 'traps';
+type LabTab = 'chart' | 'minimal-pairs' | 'traps' | 'radar';
 type TrapSubMode = 'silent' | 'a-an';
 type ChartFilter = 'all' | IpaPhonemeGroup | 'traps';
 
@@ -115,6 +117,17 @@ export function IpaSoundLabClient({
   useEffect(() => {
     setPairMistakes(loadPairMistakes());
     setMpRound(pickRandomMinimalPairRound());
+    if (typeof window !== 'undefined') {
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (
+        tabParam === 'radar' ||
+        tabParam === 'minimal-pairs' ||
+        tabParam === 'traps' ||
+        tabParam === 'chart'
+      ) {
+        setActiveTab(tabParam);
+      }
+    }
     return () => {
       stop();
     };
@@ -302,6 +315,14 @@ export function IpaSoundLabClient({
             </div>
 
             <Link
+              href="/connected-speech"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-bold text-purple-800 transition hover:bg-purple-100 dark:border-purple-400/40 dark:bg-purple-500/20 dark:text-purple-200"
+            >
+              <Waves className="h-3.5 w-3.5" />
+              Nối âm Morph
+            </Link>
+
+            <Link
               href="/speaking"
               className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200"
             >
@@ -311,13 +332,14 @@ export function IpaSoundLabClient({
           </div>
         </div>
 
-        {/* 3 Main Tabs */}
+        {/* 4 Main Tabs */}
         <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-200/80 pt-4 dark:border-white/10">
           {(
             [
               { id: 'chart', label: '🔤 Bảng 44 Âm IPA', sub: 'Nguyên âm & Phụ âm' },
               { id: 'minimal-pairs', label: '🎧 Luyện Tai Minimal Pairs', sub: `${MINIMAL_PAIRS_BANK.length} cặp dễ nhầm` },
               { id: 'traps', label: '⚡ Bẫy Chữ Câm & a / an', sub: `${SILENT_LETTER_ITEMS.length + A_AN_SOUND_ITEMS.length} bài tập` },
+              { id: 'radar', label: '📡 Radar Âm Cuối FFT', sub: 'Phổ 0–10 kHz · 28 từ' },
             ] as const
           ).map((tab) => {
             const active = activeTab === tab.id;
@@ -956,6 +978,11 @@ export function IpaSoundLabClient({
           )}
         </section>
       )}
+
+      {/* ───────────────────────────────────────────────────────────────────── */}
+      {/* TAB 4: FFT BURST RADAR (ENDING CONSONANTS DSP)                       */}
+      {/* ───────────────────────────────────────────────────────────────────── */}
+      {activeTab === 'radar' && <FinalConsonantRadar />}
     </div>
   );
 }

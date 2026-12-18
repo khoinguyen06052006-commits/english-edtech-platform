@@ -3,9 +3,11 @@ import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import { createSupabaseServerClient } from '@/infrastructure/supabase/server';
 import { CommandPalette } from '@/components/navigation/CommandPalette';
+import { TimeboxSessionRail } from '@/components/timebox/TimeboxSessionRail';
 import { SiteHeader } from '@/presentation/components/layout/SiteHeader';
 import { AccentPreferenceProvider } from '@/presentation/components/providers/AccentPreferenceProvider';
 import { ExperiencePreferencesProvider } from '@/presentation/components/providers/ExperiencePreferencesProvider';
+import { LocalAiProvider } from '@/presentation/components/providers/LocalAiProvider';
 import { PwaRegister } from '@/presentation/components/shared/PwaRegister';
 import { OfflineSyncDaemon } from '@/presentation/components/shared/OfflineSyncDaemon';
 import { SeasonalBackground } from '@/presentation/components/shared/SeasonalBackground';
@@ -78,6 +80,7 @@ export default async function RootLayout({
       <body className="min-h-screen font-sans">
         <ExperiencePreferencesProvider>
           <AccentPreferenceProvider>
+          <LocalAiProvider>
           <PwaRegister />
           <OfflineSyncDaemon />
           <SeasonalBackground />
@@ -88,6 +91,8 @@ export default async function RootLayout({
           />
           <CommandPalette isAuthenticated={isAuthenticated} />
           <main className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6">{children}</main>
+          <TimeboxSessionRail />
+          </LocalAiProvider>
           </AccentPreferenceProvider>
         </ExperiencePreferencesProvider>
       </body>

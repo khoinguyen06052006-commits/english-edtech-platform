@@ -3,7 +3,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookmarkPlus,
+  Brain,
   CheckCircle2,
+  Download,
   Eye,
   EyeOff,
   FileAudio,
@@ -11,6 +13,7 @@ import {
   Film,
   Keyboard,
   Loader2,
+  Mic,
   Pause,
   Play,
   Repeat,
@@ -35,6 +38,11 @@ import {
 } from '@/domain/media/subtitle-parser';
 import { saveReaderWordToPersonalDeckAction } from '@/presentation/actions/my-reader.actions';
 import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
+import { useLocalAi } from '@/presentation/components/providers/LocalAiProvider';
+import {
+  decodeAndResampleTo16kMono,
+  whisperChunksToSrt,
+} from '@/lib/local-ai/audio-resampler';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
 
 export interface PersonalDeckOption {
@@ -93,14 +101,23 @@ export function ShadowCinemaPlayer({
   personalDecks: PersonalDeckOption[];
 }) {
   const { accent, toggleAccent } = useAccentPreference();
+  const { whisper, loadWhisper, transcribeAudio16k } = useLocalAi();
   const { speak, stop: stopSpeech } = useSpeech({ rate: 0.95 });
 
   // Local media file state (STRICTLY client-side Object URL, never uploaded)
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaFileName, setMediaFileName] = useState<string | null>(null);
   const [mediaKind, setMediaKind] = useState<'video' | 'audio'>('video');
+  const mediaFileRef = useRef<File | null>(null);
   const mediaObjectUrlRef = useRef<string | null>(null);
   const mediaElRef = useRef<HTMLVideoElement | HTMLAudioElement | null>(null);
+
+  // Local Whisper Auto-SRT state
+  const [isTranscribingWhisper, setIsTranscribingWhisper] = useState(false);
+  const [whisperStepLabel, setWhisperStepLabel] = useState<string | null>(null);
+  const [generatedSrtContent, setGeneratedSrtContent] = useState<string | null>(
+    null
+  );
 
   // Subtitles state
   const [subtitleFileName, setSubtitleFileName] = useState<string | null>(null);
@@ -175,6 +192,8 @@ export function ShadowCinemaPlayer({
       }
       const nextUrl = URL.createObjectURL(file);
       mediaObjectUrlRef.current = nextUrl;
+      mediaFileRef.current = file;
+      setGeneratedSrtContent(null);
 
       const lower = file.name.toLowerCase();
       const isAudio =
@@ -200,6 +219,8 @@ export function ShadowCinemaPlayer({
     }
     setMediaUrl(null);
     setMediaFileName(null);
+    mediaFileRef.current = null;
+    setGeneratedSrtContent(null);
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
@@ -239,6 +260,94 @@ export function ShadowCinemaPlayer({
     setLoopRangeEndIdx(null);
     setManualPreviewCueIdx(0);
   }, []);
+
+  // Local Whisper Automatic SRT Generator (resamples to 16,000 Hz mono in browser!)
+  const handleAutoTranscribeWithWhisper = useCallback(async () => {
+    const localFile = mediaFileRef.current;
+    if (!localFile || isTranscribingWhisper) return;
+
+    setSubtitleError(null);
+    setIsTranscribingWhisper(true);
+
+    try {
+      if (whisper.status !== 'ready') {
+        setWhisperStepLabel('Đang tải mô hình Whisper cục bộ vào trình duyệt...');
+        const loaded = await loadWhisper();
+        if (!loaded) {
+          setSubtitleError(
+            'Không thể tải mô hình Whisper lúc này. Bạn vẫn có thể nạp file .srt/.vtt thủ công bình thường.'
+          );
+          return;
+        }
+      }
+
+      setWhisperStepLabel('Đang giải mã & resample âm thanh về 16,000 Hz mono...');
+      const pcm16k = await decodeAndResampleTo16kMono(localFile);
+
+      setWhisperStepLabel(
+        'Whisper cục bộ đang tách lời thoại & mốc thời gian (chạy trên Web Worker)...'
+      );
+      const result = await transcribeAudio16k(pcm16k, true);
+
+      const fallbackChunks =
+        result.chunks.length > 0
+          ? result.chunks
+          : result.text
+            ? [
+                {
+                  timestamp: [0, duration > 0 ? duration : 10] as [
+                    number,
+                    number | null,
+                  ],
+                  text: result.text,
+                },
+              ]
+            : [];
+
+      const converted = whisperChunksToSrt(fallbackChunks, duration || undefined);
+      if (converted.cues.length === 0) {
+        setSubtitleError(
+          'Whisper không nhận diện được lời thoại tiếng Anh rõ ràng từ tệp này.'
+        );
+        return;
+      }
+
+      setCues(converted.cues);
+      setSubtitleFormat('srt');
+      setSubtitleFileName(
+        `${localFile.name.replace(/\.[^.]+$/, '')}.whisper.srt (Tạo cục bộ)`
+      );
+      setGeneratedSrtContent(converted.srtContent);
+      setLoopRangeStartIdx(null);
+      setLoopRangeEndIdx(null);
+      setManualPreviewCueIdx(0);
+      lastAutoPausedCueIdRef.current = null;
+    } catch (err) {
+      setSubtitleError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể tách phụ đề tự động từ tệp media này.'
+      );
+    } finally {
+      setIsTranscribingWhisper(false);
+      setWhisperStepLabel(null);
+    }
+  }, [duration, isTranscribingWhisper, loadWhisper, transcribeAudio16k, whisper.status]);
+
+  const handleDownloadGeneratedSrt = useCallback(() => {
+    if (!generatedSrtContent) return;
+    const blob = new Blob([generatedSrtContent], {
+      type: 'text/plain;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(mediaFileName ?? 'shadow-cinema').replace(/\.[^.]+$/, '')}.srt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, [generatedSrtContent, mediaFileName]);
 
   // Sync playbackRate onto media element
   useEffect(() => {
@@ -765,6 +874,57 @@ export function ShadowCinemaPlayer({
           <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
             {subtitleError}
           </p>
+        )}
+
+        {/* Local Whisper Auto-Subtitle Toolbar when local media is loaded */}
+        {mediaUrl && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-purple-200/80 bg-purple-50/60 px-4 py-3 dark:border-purple-400/35 dark:bg-purple-500/10">
+            <div className="flex items-center gap-2 text-xs">
+              <Brain className="h-4 w-4 shrink-0 text-purple-600 dark:text-purple-300" />
+              <div>
+                <p className="font-extrabold text-slate-900 dark:text-white">
+                  Chưa có file .srt? Dùng Whisper cục bộ tự tách phụ đề 16kHz (0 API Key)
+                </p>
+                {whisperStepLabel && (
+                  <p className="mt-0.5 text-[11px] font-semibold text-purple-700 dark:text-purple-200">
+                    {whisperStepLabel}
+                    {whisper.status === 'loading'
+                      ? ` (${whisper.progressPercent}%)`
+                      : ''}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isTranscribingWhisper}
+                onClick={() => void handleAutoTranscribeWithWhisper()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-purple-700 disabled:opacity-50"
+              >
+                {isTranscribingWhisper ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Mic className="h-3.5 w-3.5" />
+                )}
+                {isTranscribingWhisper
+                  ? 'Đang tách phụ đề...'
+                  : '🎙 Tự tách phụ đề bằng Whisper cục bộ'}
+              </button>
+
+              {generatedSrtContent && (
+                <button
+                  type="button"
+                  onClick={handleDownloadGeneratedSrt}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-extrabold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Tải file .srt về máy
+                </button>
+              )}
+            </div>
+          </div>
         )}
       </section>
 

@@ -33,6 +33,15 @@ export const GenerateVocabQuizRequestSchema = z.object({
     .union([z.number().int().min(1).max(100), z.literal('all')])
     .default(10),
   localMistakes: z.array(VocabQuizLocalMistakeSchema).optional().default([]),
+  semanticDistractorMap: z
+    .record(
+      z.string(),
+      z.object({
+        en: z.array(z.string().min(1)).max(6).default([]),
+        vi: z.array(z.string().min(1)).max(6).default([]),
+      })
+    )
+    .optional(),
 });
 
 export type VocabQuizSourceMode = z.infer<typeof VocabQuizSourceModeSchema>;

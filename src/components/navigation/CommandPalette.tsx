@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   BookOpen,
+  Brain,
   CheckSquare,
   Clock,
   Compass,
@@ -27,6 +28,7 @@ import {
   Hash,
   Headphones,
   Layers,
+  Landmark,
   LayoutDashboard,
   Loader2,
   MessageSquare,
@@ -34,13 +36,16 @@ import {
   Music,
   PenLine,
   Puzzle,
+  Radio,
   RotateCcw,
   ScanLine,
   Search,
   Sparkles,
   Swords,
+  Timer,
   Trash2,
   User as UserIcon,
+  Waves,
   X,
   Zap,
 } from 'lucide-react';
@@ -49,6 +54,13 @@ import type {
   SearchCardIndexItem,
 } from '@/app/api/search/index/route';
 import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
+import { useLocalAi } from '@/presentation/components/providers/LocalAiProvider';
+import { LOCAL_AI_MINILM_MODEL_ID } from '@/lib/local-ai/local-ai-client';
+import {
+  getAllCachedCardVectors,
+  HydratedCardVector,
+} from '@/lib/local-ai/vector-cache';
+import { rankByCosineSimilarity } from '@/lib/local-ai/vector-math';
 import { OfflineVaultStatusPill } from '@/presentation/components/features/offline/OfflineVaultPanel';
 import { buildAuthHref } from '@/shared/utils/auth-redirect';
 
@@ -102,6 +114,51 @@ const QUICK_NAV_ITEMS: QuickNavConfig[] = [
     badge: 'Trang chính',
     keywords: 'home dashboard tong quan trang chu streak quest',
     icon: LayoutDashboard,
+  },
+  {
+    id: 'nav-duel',
+    title: 'Đấu Trường Đối Kháng 1v1 (WebRTC P2P)',
+    subtitle: 'Mã phòng 4 ký tự · Word Bomb Tug-of-War · Target Range 10 câu · Bot cục bộ',
+    href: '/duel',
+    badge: 'Mới · 1v1 P2P',
+    keywords: 'duel doi khang 1v1 webrtc p2p ma phong 4 ky tu word bomb tug of war keo co target range bot',
+    icon: Swords,
+  },
+  {
+    id: 'nav-timebox',
+    title: 'Chế Độ Học Timebox 5 / 12 / 25 Phút',
+    subtitle: 'Tự lắp playlist từ FSRS, lỗi sai & bài đọc chưa học · Session Rail dẫn chặng',
+    href: '/timebox',
+    badge: 'Mới · Timebox',
+    keywords: 'timebox 5 phut 12 phut 25 phut quy thoi gian session rail pomodoro nhe nhang tap trung phan xa',
+    icon: Timer,
+  },
+  {
+    id: 'nav-palace',
+    title: 'Lâu Đài Trí Nhớ 3D (Memory Palace)',
+    subtitle: '8 căn phòng Three.js theo Method of Loci · Tầng 1–3 · Mini-map · Thắp sáng FSRS',
+    href: '/palace',
+    badge: 'Mới · 3D Palace',
+    keywords: 'palace lau dai tri nho 3d threejs method of loci rotunda 8 phong tang fsrs',
+    icon: Landmark,
+  },
+  {
+    id: 'nav-connected-speech',
+    title: 'Thanh Trượt Biến Hình Nối Âm (Connected Speech Morph)',
+    subtitle: '33 câu bản xứ US/UK · Trượt 0–100% Linking ‿, Elision, Assimilation, Weak Forms, Flap T',
+    href: '/connected-speech',
+    badge: 'Mới · Nối âm',
+    keywords: 'connected speech morph noi am nuot am bien am linking elision assimilation weak forms flap t wanna gonna',
+    icon: Waves,
+  },
+  {
+    id: 'nav-fft-radar',
+    title: 'Cảm Biến Bật Âm Cuối FFT (Ending Sounds Radar)',
+    subtitle: 'Phổ tần Web Audio 0–10 kHz · 28 từ âm xì /s,z,ʃ/ & âm tắc -ed /t,d,k,p/ · Hiệu chỉnh độ ồn',
+    href: '/ipa-lab?tab=radar',
+    badge: 'Mới · FFT Radar',
+    keywords: 'fft burst radar am cuoi ending sounds sibilant stop ed micro pho tan 4khz 8khz',
+    icon: Radio,
   },
   {
     id: 'nav-galaxy',
@@ -486,7 +543,22 @@ const SECTION_META: Record<
 export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
   const router = useRouter();
   const { accent, toggleAccent } = useAccentPreference();
+  const {
+    minilm,
+    loadMiniLm,
+    embedTexts,
+    ensureCardsIndexed,
+    cachedVectorCount,
+  } = useLocalAi();
   const [isOpen, setIsOpen] = useState(false);
+  const [searchMode, setSearchMode] = useState<'keyword' | 'semantic'>('keyword');
+  const [semanticIndexingLabel, setSemanticIndexingLabel] = useState<string | null>(
+    null
+  );
+  const [isSemanticSearching, setIsSemanticSearching] = useState(false);
+  const [semanticHits, setSemanticHits] = useState<
+    Array<{ item: HydratedCardVector; score: number }>
+  >([]);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isLoadingIndex, setIsLoadingIndex] = useState(false);
@@ -850,9 +922,145 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
       });
     }
 
+    if (searchMode === 'semantic' && minilm.status === 'ready') {
+      const semanticItems: PaletteItem[] = semanticHits.map((hit) => ({
+        id: `sem-${hit.item.cardId}`,
+        kind: 'card',
+        title: hit.item.frontText,
+        subtitle: hit.item.backText,
+        href: hit.item.deckId ? `/flashcards/${hit.item.deckId}` : '/flashcards',
+        badge: `${Math.round(hit.score * 100)}% khớp`,
+        searchHaystack: '',
+      }));
+
+      const semanticGrouped =
+        semanticItems.length > 0
+          ? [
+              {
+                key: 'card',
+                label: `✨ Kết quả theo ý nghĩa (Top ${semanticItems.length} · MiniLM)`,
+                items: semanticItems,
+              },
+            ]
+          : [];
+      return { sections: semanticGrouped, flatItems: semanticItems };
+    }
+
     const flattened = grouped.flatMap((g) => g.items);
     return { sections: grouped, flatItems: flattened };
-  }, [query, recentItems, quickNavPaletteItems, indexData, liveCardMatches]);
+  }, [
+    query,
+    recentItems,
+    quickNavPaletteItems,
+    indexData,
+    liveCardMatches,
+    searchMode,
+    minilm.status,
+    semanticHits,
+  ]);
+
+  // Ensure MiniLM vector index is populated when learner switches into Semantic Search
+  useEffect(() => {
+    if (!isOpen || searchMode !== 'semantic' || minilm.status !== 'ready') return;
+    let cancelled = false;
+
+    const runSemanticLookup = async () => {
+      try {
+        let vectors = await getAllCachedCardVectors(LOCAL_AI_MINILM_MODEL_ID);
+        if (vectors.length === 0) {
+          let seedCards = indexData?.cards ?? [];
+          if (seedCards.length < 40 && isAuthenticated) {
+            setSemanticIndexingLabel('Đang nạp kho thẻ để lập chỉ mục vector...');
+            const vaultRes = await fetch(
+              '/api/offline/vault?resource=cards&offset=0&limit=350',
+              { credentials: 'same-origin' }
+            );
+            if (vaultRes.ok) {
+              const json = (await vaultRes.json()) as {
+                items?: Array<{
+                  id: string;
+                  deckId: string;
+                  frontText: string;
+                  backText: string;
+                  exampleSentence?: string | null;
+                  partOfSpeech?: string | null;
+                  ipa?: string | null;
+                }>;
+              };
+              if (json.items && json.items.length > 0) {
+                seedCards = json.items.map((c) => ({
+                  id: c.id,
+                  deckId: c.deckId,
+                  frontText: c.frontText,
+                  backText: c.backText,
+                  partOfSpeech: c.partOfSpeech ?? null,
+                  ipa: c.ipa ?? null,
+                }));
+              }
+            }
+          }
+
+          if (seedCards.length > 0 && !cancelled) {
+            vectors = await ensureCardsIndexed(
+              seedCards.map((c) => ({
+                id: c.id,
+                deckId: c.deckId,
+                frontText: c.frontText,
+                backText: c.backText,
+                partOfSpeech: c.partOfSpeech ?? null,
+              })),
+              (done, total) => {
+                if (!cancelled) {
+                  setSemanticIndexingLabel(
+                    `Đang tạo vector ngữ nghĩa ${done}/${total} thẻ (lưu cache IndexedDB)...`
+                  );
+                }
+              }
+            );
+          }
+          if (!cancelled) setSemanticIndexingLabel(null);
+        }
+
+        const trimmed = query.trim();
+        if (trimmed.length < 2 || vectors.length === 0) {
+          if (!cancelled) setSemanticHits([]);
+          return;
+        }
+
+        if (!cancelled) setIsSemanticSearching(true);
+        const [queryVec] = await embedTexts([trimmed]);
+        if (!cancelled && queryVec && queryVec.length > 0) {
+          const ranked = rankByCosineSimilarity(queryVec, vectors, 10, 0.2);
+          setSemanticHits(ranked);
+        }
+      } catch {
+        if (!cancelled) setSemanticHits([]);
+      } finally {
+        if (!cancelled) {
+          setIsSemanticSearching(false);
+          setSemanticIndexingLabel(null);
+        }
+      }
+    };
+
+    const timer = window.setTimeout(() => {
+      void runSemanticLookup();
+    }, 240);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    embedTexts,
+    ensureCardsIndexed,
+    indexData?.cards,
+    isAuthenticated,
+    isOpen,
+    minilm.status,
+    query,
+    searchMode,
+  ]);
 
   // Clamp selectedIndex whenever result list changes
   useEffect(() => {
@@ -960,12 +1168,16 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
               setSelectedIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Tìm từ vựng, bộ thẻ, ngữ pháp (GR-...), bài đọc hoặc trang..."
+            placeholder={
+              searchMode === 'semantic'
+                ? 'Nhập mô tả ý định (VD: "từ chỉ nỗi buồn trang trọng", "work together")...'
+                : 'Tìm từ vựng, bộ thẻ, ngữ pháp (GR-...), bài đọc hoặc trang...'
+            }
             aria-label="Nhập từ khóa tìm kiếm"
             className="w-full bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400"
           />
 
-          {(isLoadingIndex || isSearchingCards) && (
+          {(isLoadingIndex || isSearchingCards || isSemanticSearching) && (
             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-500" />
           )}
 
@@ -991,6 +1203,51 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
           >
             Esc
           </button>
+        </div>
+
+        {/* Keyword vs Local MiniLM Semantic Search Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 bg-slate-50/75 px-4 py-2 text-[11px] dark:border-white/10 dark:bg-slate-900/75">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSearchMode('keyword')}
+              className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                searchMode === 'keyword'
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
+              }`}
+            >
+              Tìm chữ thường
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchMode('semantic');
+                if (minilm.status === 'idle' || minilm.status === 'error') {
+                  void loadMiniLm();
+                }
+              }}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-extrabold transition ${
+                searchMode === 'semantic'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-indigo-700 hover:bg-indigo-100/70 dark:text-indigo-300 dark:hover:bg-indigo-500/20'
+              }`}
+            >
+              <Brain className="h-3.5 w-3.5" />
+              ✨ Tìm theo ý nghĩa
+              {minilm.status === 'loading' && ` (${minilm.progressPercent}%)`}
+            </button>
+          </div>
+
+          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+            {semanticIndexingLabel
+              ? semanticIndexingLabel
+              : minilm.status === 'ready'
+                ? `MiniLM sẵn sàng · ${cachedVectorCount} vector`
+                : minilm.status === 'loading'
+                  ? `Đang tải MiniLM ${minilm.progressPercent}%...`
+                  : 'Opt-in cục bộ · 0 API Key'}
+          </span>
         </div>
 
         {/* Results Scroll Region */}
