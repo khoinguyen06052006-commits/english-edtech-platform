@@ -25,6 +25,7 @@ import {
   evaluateSpokenSentence,
 } from '@/domain/speaking/word-diff';
 import { SpeakingPracticeSentence } from '@/infrastructure/queries/speaking.queries';
+import { IntonationContourVisualizer } from '@/components/speaking/IntonationContourVisualizer';
 import { recordTargetRangeSessionAction } from '@/presentation/actions/game.actions';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { Button } from '@/presentation/components/ui/button';
@@ -489,6 +490,9 @@ export function SpeakingStudioClient({
               </div>
             )}
           </div>
+
+          {/* Intonation Contour & Stress Rhythm Visualizer */}
+          <IntonationContourVisualizer sentence={currentItem.text} />
 
           {/* Listen Controls + Mic Recording Action */}
           <div className="flex flex-col items-center gap-4">

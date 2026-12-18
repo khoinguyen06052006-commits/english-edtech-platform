@@ -17,10 +17,13 @@ import {
   Crosshair,
   Ear,
   FileCheck2,
+  FileSearch,
   FileText,
+  Film,
   Gamepad2,
   GitBranch,
   GraduationCap,
+  Grid3X3,
   Hash,
   Headphones,
   Layers,
@@ -28,9 +31,11 @@ import {
   Loader2,
   MessageSquare,
   Mic,
+  Music,
   PenLine,
   Puzzle,
   RotateCcw,
+  ScanLine,
   Search,
   Sparkles,
   Swords,
@@ -44,6 +49,7 @@ import type {
   SearchCardIndexItem,
 } from '@/app/api/search/index/route';
 import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
+import { OfflineVaultStatusPill } from '@/presentation/components/features/offline/OfflineVaultPanel';
 import { buildAuthHref } from '@/shared/utils/auth-redirect';
 
 export const COMMAND_PALETTE_OPEN_EVENT = 'linguacore:open-command-palette';
@@ -96,6 +102,78 @@ const QUICK_NAV_ITEMS: QuickNavConfig[] = [
     badge: 'Trang chính',
     keywords: 'home dashboard tong quan trang chu streak quest',
     icon: LayoutDashboard,
+  },
+  {
+    id: 'nav-galaxy',
+    title: 'Vũ Trụ Từ Vựng 2D Canvas (Galaxy)',
+    subtitle: '8 chòm sao chủ đề 3.404+ từ · Zoom/Pan · Ôn thẻ FSRS ngay trên bầu trời sao',
+    href: '/galaxy',
+    badge: 'Mới · Vũ trụ',
+    keywords: 'galaxy vu tru tu vung chom sao canvas fsrs sao troi parallax offline vault',
+    icon: Sparkles,
+  },
+  {
+    id: 'nav-shadow-cinema',
+    title: 'Rạp Phim Shadowing Cục Bộ (Shadow Cinema)',
+    subtitle: 'Phát video/audio cục bộ + .srt/.vtt · Lặp A–B · Tự dừng nhại · Cloze & lưu thẻ',
+    href: '/shadow-cinema',
+    badge: 'Mới · Shadowing',
+    keywords: 'shadow cinema rap phim shadowing srt vtt mp4 mp3 phu de lap a b cloze local video',
+    icon: Film,
+  },
+  {
+    id: 'nav-beat-lab',
+    title: 'Phòng Rap Từ Vựng Theo Nhịp Beat (Beat Lab)',
+    subtitle: 'Boom-Bap, Chill Lo-Fi, Upbeat Bounce (80–110 BPM) · Flashcard · V1–V2–V3 · Phrasal Verbs',
+    href: '/beat-lab',
+    badge: 'Mới · Beat Lab',
+    keywords: 'beat lab rap tu vung nhac beat boom bap lofi bpm v1 v2 v3 phrasal verbs karaoke trong am',
+    icon: Music,
+  },
+  {
+    id: 'nav-syntax-lab',
+    title: 'Máy X-Quang Biến Hình Câu (Syntax Lab)',
+    subtitle: '24 bộ biến đổi Active⇄Passive, Do-support, Câu chẻ & Đảo ngữ trượt FLIP',
+    href: '/syntax-lab',
+    badge: 'Mới · X-Quang',
+    keywords: 'syntax lab may x quang bien hinh cau bi dong passive cleft dao ngu inversion flip',
+    icon: ScanLine,
+  },
+  {
+    id: 'nav-linter',
+    title: 'Kính Lúp Bắt Lỗi Vietlish (Vietlish Linter)',
+    subtitle: '130 quy tắc cục bộ soi dịch sát chữ, giới từ, thừa từ, mạo từ & sửa 1 chạm',
+    href: '/linter',
+    badge: 'Mới · Vietlish',
+    keywords: 'linter kinh lup vietlish sua loi viet i very like although but depend of grammar checker',
+    icon: Search,
+  },
+  {
+    id: 'nav-mystery',
+    title: 'Phòng Trinh Thám Ngữ Pháp (Grammar Mystery)',
+    subtitle: '3 vụ án Visual Novel soi mâu thuẫn thì, điều kiện & Modal Deduction',
+    href: '/mystery',
+    badge: 'Mới · Trinh thám',
+    keywords: 'mystery trinh tham ngu phap vu an visual novel tham tu detective cat past perfect modal',
+    icon: FileSearch,
+  },
+  {
+    id: 'nav-word-rain',
+    title: 'Mưa Từ Vũ Trụ (Word Rain Laser)',
+    subtitle: 'Gõ nhanh bắn tia laser phá cầu từ vựng · 3 mạng · Wave & Ôn từ trượt',
+    href: '/games/word-rain',
+    badge: 'Mới · Game',
+    keywords: 'word rain mua tu vu tru laser go nhanh typing game wave combo',
+    icon: Zap,
+  },
+  {
+    id: 'nav-crossword',
+    title: 'Trình Sinh Ô Chữ Tự Động (Crossword + A4)',
+    subtitle: 'Tự xếp ô chữ Across/Down từ bộ thẻ bất kỳ & in phiếu giấy A4 kèm đáp án',
+    href: '/games/crossword',
+    badge: 'Mới · Game',
+    keywords: 'crossword o chu tu dong across down in phieu a4 print worksheet',
+    icon: Grid3X3,
   },
   {
     id: 'nav-drills',
@@ -1056,7 +1134,8 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <OfflineVaultStatusPill />
             <button
               type="button"
               onClick={toggleAccent}

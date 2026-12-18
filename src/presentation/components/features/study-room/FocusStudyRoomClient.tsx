@@ -36,6 +36,8 @@ import {
 } from '@/lib/audio/ambient-mixer';
 import { fetchTargetRangeCardsAction } from '@/presentation/actions/game.actions';
 import { recordPomodoroFocusSessionAction } from '@/presentation/actions/study-room.actions';
+import { enqueueOfflineStudyLog } from '@/lib/offline/offline-vault';
+import { OfflineVaultStatusPill } from '@/presentation/components/features/offline/OfflineVaultPanel';
 import { StudyCatCompanion } from '@/presentation/components/features/companion/StudyCatCompanion';
 import {
   ComboboxDeckItem,
@@ -194,17 +196,35 @@ export function FocusStudyRoomClient({
           `🎉 Tuyệt vời! Đã hoàn thành phiên tập trung ${activeFocusMinutes} phút — chuyển sang nghỉ giải lao ${activeBreakMinutes} phút.`
         );
 
-        void recordPomodoroFocusSessionAction({
-          focusMinutes: activeFocusMinutes,
-        }).then((res) => {
-          if (res.ok) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          void enqueueOfflineStudyLog(activeFocusMinutes).then(() => {
             setSyncNotice(
-              `🎉 Đã cộng ${res.recordedMinutes} phút tập trung vào nhật ký học hôm nay${
-                res.currentStreak ? ` (Streak: ${res.currentStreak} ngày)` : ''
-              }!`
+              `✈️ Đang ngoại tuyến: đã lưu ${activeFocusMinutes} phút tập trung vào Két sắt IndexedDB và sẽ tự đồng bộ khi có mạng.`
             );
-          }
-        });
+          });
+        } else {
+          void recordPomodoroFocusSessionAction({
+            focusMinutes: activeFocusMinutes,
+          })
+            .then((res) => {
+              if (res.ok) {
+                setSyncNotice(
+                  `🎉 Đã cộng ${res.recordedMinutes} phút tập trung vào nhật ký học hôm nay${
+                    res.currentStreak ? ` (Streak: ${res.currentStreak} ngày)` : ''
+                  }!`
+                );
+              } else {
+                void enqueueOfflineStudyLog(activeFocusMinutes);
+              }
+            })
+            .catch(() => {
+              void enqueueOfflineStudyLog(activeFocusMinutes).then(() => {
+                setSyncNotice(
+                  `✈️ Mất mạng tạm thời: đã lưu ${activeFocusMinutes} phút tập trung vào Két sắt ngoại tuyến.`
+                );
+              });
+            });
+        }
 
         setPhase('break');
         setSecondsLeft(activeBreakMinutes * 60);
@@ -385,6 +405,7 @@ export function FocusStudyRoomClient({
               <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-[11px] font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">
                 Zero MP3 · Không giật lag · Tiết kiệm băng thông
               </span>
+              <OfflineVaultStatusPill />
             </div>
             <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
               Phòng Tự Học Đa Âm Thanh của {initialData.userDisplayName}

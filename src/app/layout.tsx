@@ -7,6 +7,7 @@ import { SiteHeader } from '@/presentation/components/layout/SiteHeader';
 import { AccentPreferenceProvider } from '@/presentation/components/providers/AccentPreferenceProvider';
 import { ExperiencePreferencesProvider } from '@/presentation/components/providers/ExperiencePreferencesProvider';
 import { PwaRegister } from '@/presentation/components/shared/PwaRegister';
+import { OfflineSyncDaemon } from '@/presentation/components/shared/OfflineSyncDaemon';
 import { SeasonalBackground } from '@/presentation/components/shared/SeasonalBackground';
 import { SnowfallEffect } from '@/presentation/components/shared/SnowfallEffect';
 import './globals.css';
@@ -78,6 +79,7 @@ export default async function RootLayout({
         <ExperiencePreferencesProvider>
           <AccentPreferenceProvider>
           <PwaRegister />
+          <OfflineSyncDaemon />
           <SeasonalBackground />
           <SnowfallEffect />
           <SiteHeader

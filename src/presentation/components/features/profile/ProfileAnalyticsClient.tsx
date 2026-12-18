@@ -57,6 +57,9 @@ import {
   saveStudyCatVisible,
 } from '@/presentation/components/features/companion/StudyCatCompanion';
 import { StudyHeatmap365 } from '@/presentation/components/features/profile/StudyHeatmap365';
+import { ForgettingCurvePanel } from '@/presentation/components/features/profile/ForgettingCurvePanel';
+import { OfflineVaultPanel } from '@/presentation/components/features/offline/OfflineVaultPanel';
+import type { FsrsMemoryInput } from '@/domain/srs/fsrs-engine';
 import {
   WeeklyWrappedCard,
   WeeklyWrappedInput,
@@ -71,6 +74,7 @@ interface ProfileAnalyticsClientProps {
   logs: DailyStudyLog[];
   mastery: MasteryBreakdown;
   todayDateStr: string;
+  studiedCards?: FsrsMemoryInput[];
 }
 
 const GOALS: ProfileTargetGoal[] = ['IELTS', 'TOEIC', 'Giao tiếp'];
@@ -125,6 +129,7 @@ export function ProfileAnalyticsClient({
   logs,
   mastery,
   todayDateStr,
+  studiedCards = [],
 }: ProfileAnalyticsClientProps) {
   const router = useRouter();
   const [chartRange, setChartRange] = useState<'7' | '30'>('7');
@@ -703,6 +708,14 @@ export function ProfileAnalyticsClient({
       />
 
       <StudyHeatmap365 logs={logs} todayDateStr={todayDateStr} />
+
+      {/* 3.45 FSRS Spaced Repetition Core & Personal Forgetting Curve + True Offline Vault */}
+      <ForgettingCurvePanel
+        studiedCards={studiedCards}
+        isAuroraDark={isAuroraDark}
+      />
+
+      <OfflineVaultPanel />
 
       {/* 3.5 Global Accent, Meme & Companion Preference Toggles */}
       <Card className="space-y-5 p-6">

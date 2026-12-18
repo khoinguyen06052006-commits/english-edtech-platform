@@ -26,6 +26,14 @@ const PROTECTED_PREFIXES = [
   '/numbers-lab',
   '/drills',
   '/mock-exams',
+  '/galaxy',
+  '/shadow-cinema',
+  '/beat-lab',
+  '/syntax-lab',
+  '/linter',
+  '/mystery',
+  '/games/word-rain',
+  '/games/crossword',
 ];
 
 const AUTH_PAGES = ['/login', '/register'];

@@ -6,12 +6,15 @@ import {
   ArrowRight,
   Crosshair,
   Gamepad2,
+  Grid3X3,
+  Printer,
   Puzzle,
   Skull,
   Sparkles,
   Swords,
   Trophy,
   Volume2,
+  Zap,
 } from 'lucide-react';
 import { CONFUSABLE_WORD_SETS } from '@/shared/constants/confusable-words';
 
@@ -26,6 +29,7 @@ interface HubHighScores {
   targetRangeSuddenDeath: number;
   sentenceBuilder: number;
   confusableWords: number;
+  wordRain: number;
 }
 
 export function GamesHubClient({
@@ -38,6 +42,7 @@ export function GamesHubClient({
     targetRangeSuddenDeath: 0,
     sentenceBuilder: 0,
     confusableWords: 0,
+    wordRain: 0,
   });
 
   useEffect(() => {
@@ -54,6 +59,7 @@ export function GamesHubClient({
         ),
         sentenceBuilder: readInt(`linguacore_sentence_builder_best_${userId}`),
         confusableWords: readInt(`linguacore_confusable_best_${userId}`),
+        wordRain: readInt(`linguacore_word_rain_best_${userId}`),
       });
     } catch {
       // Ignore storage read errors safely
@@ -91,7 +97,8 @@ export function GamesHubClient({
                   scores.targetRangeStandard,
                   scores.targetRangeSuddenDeath,
                   scores.sentenceBuilder,
-                  scores.confusableWords
+                  scores.confusableWords,
+                  scores.wordRain
                 ).toLocaleString('vi-VN')}{' '}
                 đ
               </span>
@@ -252,6 +259,100 @@ export function GamesHubClient({
             </div>
             <span className="inline-flex items-center gap-1 text-sm font-extrabold text-indigo-600 group-hover:translate-x-0.5 transition-transform dark:text-indigo-300">
               Đấu ngay
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+
+        {/* Game 4: Word Rain Space Laser */}
+        <Link
+          href="/games/word-rain"
+          className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-cyan-300 hover:shadow-xl dark:border-white/10 dark:bg-slate-900/55 dark:hover:border-cyan-400/50"
+        >
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-fuchsia-600 text-white shadow-md">
+                <Zap className="h-6 w-6" />
+              </div>
+              <span className="rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-extrabold text-cyan-700 dark:border-cyan-500/40 dark:bg-cyan-500/20 dark:text-cyan-200">
+                Mới · Gõ tốc độ
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                ☄️ Mưa Từ Vũ Trụ (Word Rain)
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Gõ nhanh từ tiếng Anh để bắn tia laser phá các quả cầu rơi từ bộ thẻ hoặc kho lỗi sai qua các đợt sóng tăng tốc!
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-cyan-50 px-2 py-1 text-[11px] font-bold text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-200">
+                3 Mạng · Wave &amp; Combo
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-fuchsia-50 px-2 py-1 text-[11px] font-bold text-fuchsia-700 dark:bg-fuchsia-500/20 dark:text-fuchsia-200">
+                Ôn lại từ trượt
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-white/10">
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Kỷ lục:{' '}
+              <span className="font-black text-cyan-600 dark:text-cyan-300">
+                {scores.wordRain.toLocaleString('vi-VN')}đ
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 text-sm font-extrabold text-cyan-600 transition-transform group-hover:translate-x-0.5 dark:text-cyan-300">
+              Bắn laser
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+
+        {/* Game 5: Automatic Crossword Generator */}
+        <Link
+          href="/games/crossword"
+          className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-teal-300 hover:shadow-xl dark:border-white/10 dark:bg-slate-900/55 dark:hover:border-teal-400/50"
+        >
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-md">
+                <Grid3X3 className="h-6 w-6" />
+              </div>
+              <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-extrabold text-teal-700 dark:border-teal-500/40 dark:bg-teal-500/20 dark:text-teal-200">
+                Mới · In phiếu A4
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                🧩 Trình Sinh Ô Chữ Tự Động
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Tự động tìm chữ cái giao nhau dựng bảng ô chữ Across/Down từ bộ thẻ bất kỳ, giải ngay trên web hoặc in giấy A4 kèm đáp án!
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2 py-1 text-[11px] font-bold text-teal-700 dark:bg-teal-500/20 dark:text-teal-200">
+                8–14 từ giao nhau
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200">
+                <Printer className="h-3 w-3" />
+                In phiếu A4
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-white/10">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Across &amp; Down
+            </span>
+            <span className="inline-flex items-center gap-1 text-sm font-extrabold text-teal-600 transition-transform group-hover:translate-x-0.5 dark:text-teal-300">
+              Giải ô chữ
               <ArrowRight className="h-4 w-4" />
             </span>
           </div>

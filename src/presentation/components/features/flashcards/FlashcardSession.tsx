@@ -23,9 +23,21 @@ import {
   StudyRating,
 } from '@/core/entities/flashcard.entity';
 import { calculateSM2 } from '@/core/services/sm2-algorithm.service';
+import {
+  SchedulerMode,
+  SRS_PREFS_EVENT,
+  SrsPreferences,
+  loadLocalFsrsShadowMap,
+  loadSrsPreferences,
+  previewFsrsRatings,
+  saveLocalFsrsShadowRecord,
+  saveSrsPreferences,
+  scheduleFsrsReview,
+} from '@/domain/srs/fsrs-engine';
+import { enqueueOfflineCardReview } from '@/lib/offline/offline-vault';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { getMemeForFlashcardResult } from '@/shared/constants/english-memes';
-import { submitCardReviewAction } from '@/presentation/actions/flashcard.actions';
+import { submitCardReviewWithFsrsAction } from '@/presentation/actions/flashcard.actions';
 import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
@@ -191,6 +203,28 @@ export function FlashcardSession({
   const [reviewedCount, setReviewedCount] = useState(0);
   const [recalledCount, setRecalledCount] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [offlineInfo, setOfflineInfo] = useState<string | null>(null);
+  const [srsPrefs, setSrsPrefs] = useState<SrsPreferences>({
+    schedulerMode: 'sm2',
+    requestRetention: 0.9,
+  });
+
+  useEffect(() => {
+    const syncPrefs = () => setSrsPrefs(loadSrsPreferences());
+    syncPrefs();
+    window.addEventListener(SRS_PREFS_EVENT, syncPrefs);
+    return () => window.removeEventListener(SRS_PREFS_EVENT, syncPrefs);
+  }, []);
+
+  const handleToggleSchedulerMode = () => {
+    const nextMode: SchedulerMode =
+      srsPrefs.schedulerMode === 'fsrs' ? 'sm2' : 'fsrs';
+    const nextPrefs = saveSrsPreferences({
+      ...srsPrefs,
+      schedulerMode: nextMode,
+    });
+    setSrsPrefs(nextPrefs);
+  };
 
   const sessionAccuracy =
     reviewedCount > 0 ? Math.round((recalledCount / reviewedCount) * 100) : 100;
@@ -273,7 +307,7 @@ export function FlashcardSession({
     return () => clearTimeout(timer);
   }, [currentIndex, currentItem, handlePronounce, studyMode]);
 
-  // Calculate SM-2 next-review previews dynamically for the 4 buttons
+  // Calculate SM-2 or FSRS next-review previews dynamically for the 4 buttons
   const sm2Previews = useMemo(() => {
     if (!currentItem) {
       return {
@@ -288,13 +322,43 @@ export function FlashcardSession({
     const prevInterval = currentItem.progress?.intervalDays ?? 0;
     const prevEF = currentItem.progress?.easeFactor ?? 2.5;
 
+    if (srsPrefs.schedulerMode === 'fsrs') {
+      const shadow = loadLocalFsrsShadowMap()[currentItem.card.id];
+      const fsrsPreview = previewFsrsRatings(
+        {
+          repetitions: reps,
+          easeFactor: prevEF,
+          intervalDays: prevInterval,
+          totalReviews: currentItem.progress?.totalReviews ?? 0,
+          lapseCount: currentItem.progress?.lapseCount ?? 0,
+          status: currentItem.progress?.status ?? 'new',
+          nextReviewAt: currentItem.progress?.nextReviewAt ?? null,
+          lastReviewedAt: currentItem.progress?.lastReviewedAt ?? null,
+          fsrsStability: shadow?.stability ?? null,
+          fsrsDifficulty: shadow?.difficulty ?? null,
+          fsrsElapsedDays: shadow?.elapsedDays ?? null,
+          fsrsScheduledDays: shadow?.scheduledDays ?? null,
+          fsrsLapses: shadow?.lapses ?? null,
+          fsrsState: shadow?.state ?? null,
+          fsrsLastReview: shadow?.lastReviewIso ?? null,
+        },
+        srsPrefs.requestRetention
+      );
+      return {
+        again: fsrsPreview.again.intervalLabel,
+        hard: fsrsPreview.hard.intervalLabel,
+        good: fsrsPreview.good.intervalLabel,
+        easy: fsrsPreview.easy.intervalLabel,
+      };
+    }
+
     return {
       again: calculateSM2(1, reps, prevInterval, prevEF).intervalLabel,
       hard: calculateSM2(3, reps, prevInterval, prevEF).intervalLabel,
       good: calculateSM2(4, reps, prevInterval, prevEF).intervalLabel,
       easy: calculateSM2(5, reps, prevInterval, prevEF).intervalLabel,
     };
-  }, [currentItem]);
+  }, [currentItem, srsPrefs.requestRetention, srsPrefs.schedulerMode]);
 
   // Build deterministic 4 options for Quick Recall Quiz mode
   const quizOptions = useMemo(() => {
@@ -348,8 +412,9 @@ export function FlashcardSession({
       stop();
       setIsSubmitting(true);
       setNotice(null);
+      setOfflineInfo(null);
 
-      // Compute SM-2 scheduling immediately for feedback & local state consistency
+      // Compute SM-2 & FSRS scheduling immediately for feedback & local state consistency
       const qualityMap: Record<StudyRating, SM2Quality> = {
         again: 1,
         hard: 3,
@@ -359,24 +424,115 @@ export function FlashcardSession({
       const reps = currentItem.progress?.repetitions ?? 0;
       const prevInterval = currentItem.progress?.intervalDays ?? 0;
       const prevEF = currentItem.progress?.easeFactor ?? 2.5;
+      const now = new Date();
+      const clientUpdatedAt = now.toISOString();
       const nextSM2 = calculateSM2(
         qualityMap[rating],
         reps,
         prevInterval,
-        prevEF
+        prevEF,
+        now
       );
 
-      const result = await submitCardReviewAction({
-        cardId: currentItem.card.id,
-        deckId,
-        rating,
-      });
+      const shadow = loadLocalFsrsShadowMap()[currentItem.card.id];
+      const nextFsrs =
+        srsPrefs.schedulerMode === 'fsrs'
+          ? scheduleFsrsReview(
+              {
+                repetitions: reps,
+                easeFactor: prevEF,
+                intervalDays: prevInterval,
+                totalReviews: currentItem.progress?.totalReviews ?? 0,
+                lapseCount: currentItem.progress?.lapseCount ?? 0,
+                status: currentItem.progress?.status ?? 'new',
+                nextReviewAt: currentItem.progress?.nextReviewAt ?? null,
+                lastReviewedAt: currentItem.progress?.lastReviewedAt ?? null,
+                fsrsStability: shadow?.stability ?? null,
+                fsrsDifficulty: shadow?.difficulty ?? null,
+                fsrsElapsedDays: shadow?.elapsedDays ?? null,
+                fsrsScheduledDays: shadow?.scheduledDays ?? null,
+                fsrsLapses: shadow?.lapses ?? null,
+                fsrsState: shadow?.state ?? null,
+                fsrsLastReview: shadow?.lastReviewIso ?? null,
+              },
+              rating,
+              srsPrefs.requestRetention,
+              now
+            )
+          : null;
 
-      if (!result.ok) {
-        setNotice(result.error);
-        setIsSubmitting(false);
-        return;
+      if (nextFsrs) {
+        saveLocalFsrsShadowRecord({
+          cardId: currentItem.card.id,
+          stability: nextFsrs.stability,
+          difficulty: nextFsrs.difficulty,
+          elapsedDays: nextFsrs.elapsedDays,
+          scheduledDays: nextFsrs.scheduledDays,
+          lapses: nextFsrs.lapses,
+          state: nextFsrs.state,
+          reps: nextFsrs.reps,
+          lastReviewIso: clientUpdatedAt,
+          nextReviewIso: nextFsrs.nextReviewAt.toISOString(),
+          updatedAtIso: clientUpdatedAt,
+        });
       }
+
+      const isBrowserOffline =
+        typeof navigator !== 'undefined' && navigator.onLine === false;
+
+      if (isBrowserOffline && !isDemoMode) {
+        await enqueueOfflineCardReview({
+          cardId: currentItem.card.id,
+          deckId,
+          rating,
+          schedulerMode: srsPrefs.schedulerMode,
+          requestRetention: srsPrefs.requestRetention,
+          clientUpdatedAt,
+        });
+        setOfflineInfo(
+          '✈️ Đang ngoại tuyến: đã lưu lượt ôn vào Két sắt IndexedDB, sẽ tự đồng bộ khi có mạng.'
+        );
+      } else {
+        try {
+          const result = await submitCardReviewWithFsrsAction({
+            cardId: currentItem.card.id,
+            deckId,
+            rating,
+            schedulerMode: srsPrefs.schedulerMode,
+            requestRetention: srsPrefs.requestRetention,
+            clientUpdatedAt,
+          });
+
+          if (!result.ok) {
+            setNotice(result.error);
+            setIsSubmitting(false);
+            return;
+          }
+        } catch {
+          // Network failure mid-session -> queue safely to IndexedDB Offline Vault!
+          await enqueueOfflineCardReview({
+            cardId: currentItem.card.id,
+            deckId,
+            rating,
+            schedulerMode: srsPrefs.schedulerMode,
+            requestRetention: srsPrefs.requestRetention,
+            clientUpdatedAt,
+          });
+          setOfflineInfo(
+            '✈️ Mất kết nối tạm thời: đã lưu lượt ôn vào Két sắt ngoại tuyến và sẽ tự đồng bộ lại.'
+          );
+        }
+      }
+
+      const updatedStatus = nextFsrs
+        ? nextFsrs.status
+        : nextSM2.quality < 3
+          ? 'learning'
+          : nextSM2.repetitions >= 3 && nextSM2.interval >= 21
+            ? 'mastered'
+            : nextSM2.repetitions >= 2
+              ? 'review'
+              : 'learning';
 
       const updatedItem: DueFlashcardItem = {
         ...currentItem,
@@ -385,28 +541,22 @@ export function FlashcardSession({
           userId: currentItem.progress?.userId ?? 'local-user',
           cardId: currentItem.card.id,
           deckId,
-          status:
-            nextSM2.quality < 3
-              ? 'learning'
-              : nextSM2.repetitions >= 3 && nextSM2.interval >= 21
-              ? 'mastered'
-              : nextSM2.repetitions >= 2
-              ? 'review'
-              : 'learning',
-          repetitions: nextSM2.repetitions,
+          status: updatedStatus,
+          repetitions: nextFsrs ? nextFsrs.reps : nextSM2.repetitions,
           easeFactor: nextSM2.easeFactor,
-          intervalDays: nextSM2.interval,
+          intervalDays: nextFsrs ? nextFsrs.intervalDays : nextSM2.interval,
           lastQuality: nextSM2.quality,
-          nextReviewAt: nextSM2.nextReviewAt,
-          lastReviewedAt: new Date(),
+          nextReviewAt: nextFsrs ? nextFsrs.nextReviewAt : nextSM2.nextReviewAt,
+          lastReviewedAt: now,
           totalReviews: (currentItem.progress?.totalReviews ?? 0) + 1,
-          lapseCount:
-            (currentItem.progress?.lapseCount ?? 0) +
-            (nextSM2.quality < 3 && (currentItem.progress?.repetitions ?? 0) > 0
-              ? 1
-              : 0),
-          createdAt: currentItem.progress?.createdAt ?? new Date(),
-          updatedAt: new Date(),
+          lapseCount: nextFsrs
+            ? nextFsrs.lapses
+            : (currentItem.progress?.lapseCount ?? 0) +
+              (nextSM2.quality < 3 && (currentItem.progress?.repetitions ?? 0) > 0
+                ? 1
+                : 0),
+          createdAt: currentItem.progress?.createdAt ?? now,
+          updatedAt: now,
         },
       };
 
@@ -441,6 +591,8 @@ export function FlashcardSession({
       isDemoMode,
       isSubmitting,
       resetCardInteractionState,
+      srsPrefs.requestRetention,
+      srsPrefs.schedulerMode,
       stop,
     ]
   );
@@ -669,6 +821,24 @@ export function FlashcardSession({
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleSchedulerMode}
+              title={
+                srsPrefs.schedulerMode === 'fsrs'
+                  ? `Đang dùng lõi FSRS (mục tiêu giữ trí nhớ ${Math.round(srsPrefs.requestRetention * 100)}%) — bấm để chuyển về SM-2`
+                  : 'Đang dùng SM-2 cổ điển — bấm để bật lõi FSRS thế hệ mới'
+              }
+              className={`rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition ${
+                srsPrefs.schedulerMode === 'fsrs'
+                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                  : 'border-slate-200 bg-white/90 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200'
+              }`}
+            >
+              {srsPrefs.schedulerMode === 'fsrs'
+                ? `⚡ FSRS ${Math.round(srsPrefs.requestRetention * 100)}%`
+                : 'SM-2'}
+            </button>
             <button
               type="button"
               onClick={toggleAccent}
@@ -1202,6 +1372,12 @@ export function FlashcardSession({
             </div>
           )}
         </Card>
+      )}
+
+      {offlineInfo && (
+        <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs font-semibold text-amber-800 dark:border-amber-400/40 dark:bg-amber-500/15 dark:text-amber-200">
+          {offlineInfo}
+        </p>
       )}
 
       {notice && (

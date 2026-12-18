@@ -14,11 +14,14 @@ import {
   Crosshair,
   Ear,
   FileCheck2,
+  FileSearch,
   FileText,
+  Film,
   Flame,
   Gamepad2,
   GitBranch,
   GraduationCap,
+  Grid3X3,
   Hash,
   Headphones,
   HelpCircle,
@@ -27,8 +30,10 @@ import {
   MessageCircle,
   MessageSquare,
   Mic,
+  Music,
   PenLine,
   Puzzle,
+  ScanLine,
   Search,
   Sparkles,
   Swords,
@@ -782,14 +787,24 @@ export function DashboardOverview({
               )}
             </p>
           </div>
-          <Link
-            href={featureHref('/mindmap')}
-            className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-600"
-          >
-            <GitBranch className="h-4 w-4" />
-            Mở Cây Từ Vựng
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={featureHref('/galaxy')}
+              className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-indigo-700 bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700"
+            >
+              <Sparkles className="h-4 w-4" />
+              Mở Vũ Trụ Từ Vựng
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href={featureHref('/mindmap')}
+              className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-600"
+            >
+              <GitBranch className="h-4 w-4" />
+              Mở Cây Từ Vựng
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
 
         <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -1055,6 +1070,198 @@ export function DashboardOverview({
           />
         </div>
       )}
+
+      {/* Package I Quick Access Strip: Syntax X-Ray, Vietlish Linter, Grammar Mystery & 2 New Games */}
+      <section className="rounded-3xl border border-cyan-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-100 px-2.5 py-0.5 text-[11px] font-bold text-cyan-800 dark:bg-cyan-500/20 dark:text-cyan-200">
+              <ScanLine className="h-3 w-3" />
+              Phòng Thí Nghiệm Ngữ Pháp, Soi Vietlish &amp; Game Tư Duy
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              🩻 X-Quang Câu, 🔍 Kính Lúp Vietlish, 🕵️ Trinh Thám &amp; ☄️ Word Rain / Ô Chữ
+            </h2>
+          </div>
+
+          <Link
+            href={featureHref('/syntax-lab')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50 px-3.5 py-2 text-xs font-extrabold text-cyan-800 transition hover:bg-cyan-100 dark:border-cyan-400/40 dark:bg-cyan-500/20 dark:text-cyan-200"
+          >
+            <ScanLine className="h-3.5 w-3.5" />
+            Mở X-Quang Câu
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link
+            href={featureHref('/syntax-lab')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-cyan-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-cyan-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-sm">
+                <ScanLine className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🩻 Máy X-Quang Câu
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  24 biến đổi FLIP · Đảo ngữ
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-cyan-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/linter')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-amber-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-sm">
+                <Search className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🔍 Kính Lúp Vietlish
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  130 quy tắc · Sửa 1 chạm
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/mystery')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-indigo-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-sm">
+                <FileSearch className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🕵️ Trinh Thám Ngữ Pháp
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  3 vụ án · Soi mâu thuẫn thì
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/games/crossword')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-emerald-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+                <Grid3X3 className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🧩 Ô Chữ &amp; ☄️ Word Rain
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Xếp ô chữ in A4 &amp; Bắn laser
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
+
+      {/* Package H Quick Access Strip: Shadow Cinema, Beat Lab & Intonation Visualizer */}
+      <section className="rounded-3xl border border-indigo-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">
+              <Film className="h-3 w-3" />
+              Âm Thanh Cục Bộ &amp; Phòng Thu Ngữ Điệu Web Audio
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              🎬 Rạp Phim Shadowing, Phòng Rap Từ Vựng &amp; Biểu Đồ Ngữ Điệu
+            </h2>
+          </div>
+
+          <Link
+            href={featureHref('/shadow-cinema')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-extrabold text-indigo-800 transition hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
+          >
+            <Film className="h-3.5 w-3.5" />
+            Mở Rạp Shadowing
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href={featureHref('/shadow-cinema')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-indigo-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-sky-600 text-white shadow-sm">
+                <Film className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🎬 Rạp Phim Shadowing
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  MP4/MP3 + SRT/VTT · Lặp A–B · Cloze
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/beat-lab')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-purple-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-purple-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white shadow-sm">
+                <Music className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🎧 Phòng Rap Từ Vựng
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Boom-Bap / Lo-Fi · V1–V2–V3 · Phrasal
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-purple-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/speaking')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white/85 p-4 transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-amber-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-rose-500 text-white shadow-sm">
+                <Mic className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🎙️ Biểu Đồ Ngữ Điệu ↗↘
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Vẽ cao độ Micro · Bong bóng trọng âm
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
 
       {/* Package F Quick Access Strip: Speed Drills & Split-Screen Mock Exams */}
       <section className="rounded-3xl border border-amber-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">

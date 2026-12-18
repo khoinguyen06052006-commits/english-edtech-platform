@@ -13,10 +13,12 @@ import {
   PenLine,
   RefreshCw,
   Save,
+  Search,
   Sparkles,
   Trash2,
   Volume2,
 } from 'lucide-react';
+import { VietlishJournalInlinePanel } from '@/components/linter/VietlishLinterStudio';
 import { CEFRLevel } from '@/core/entities/flashcard.entity';
 import {
   countJournalWordsAndSentences,
@@ -94,6 +96,7 @@ export function WritingJournalClient({
   const [useSm2Words, setUseSm2Words] = useState(sm2TargetPool.length >= 3);
 
   const [content, setContent] = useState('');
+  const [showVietlishLinter, setShowVietlishLinter] = useState(false);
   const [entries, setEntries] = useState<JournalEntryRecord[]>(initialEntries);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<{
@@ -479,20 +482,41 @@ export function WritingJournalClient({
               </span>
             </div>
 
-            <Button
-              type="button"
-              disabled={!content.trim() || isSaving}
-              onClick={() => void handleSaveEntry()}
-              className="h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 font-extrabold text-white shadow-md hover:brightness-105 disabled:opacity-50"
-            >
-              {isSaving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              Lưu vào Hành trình viết
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!content.trim()}
+                onClick={() => setShowVietlishLinter((v) => !v)}
+                className="h-11 rounded-xl border-amber-300 bg-amber-50/80 px-4 font-extrabold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200"
+              >
+                <Search className="h-4 w-4" />
+                🔍 Soi lỗi Vietlish
+              </Button>
+
+              <Button
+                type="button"
+                disabled={!content.trim() || isSaving}
+                onClick={() => void handleSaveEntry()}
+                className="h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 font-extrabold text-white shadow-md hover:brightness-105 disabled:opacity-50"
+              >
+                {isSaving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                Lưu vào Hành trình viết
+              </Button>
+            </div>
           </div>
+
+          {showVietlishLinter && content.trim().length > 0 && (
+            <VietlishJournalInlinePanel
+              text={content}
+              onApplyText={setContent}
+              onClose={() => setShowVietlishLinter(false)}
+            />
+          )}
         </div>
 
         {saveFeedback && (
