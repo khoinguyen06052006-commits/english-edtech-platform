@@ -46,6 +46,15 @@ const PROTECTED_PREFIXES = [
   '/roots',
   '/headlines',
   '/games/trivia',
+  '/phrasal-reactor',
+  '/modifier-oops',
+  '/preposition-compass',
+  '/pa-simulator',
+  '/realia-lab',
+  '/tense-map',
+  '/games/grammar-auction',
+  '/quest-story',
+  '/noun-lab',
 ];
 
 const AUTH_PAGES = ['/login', '/register'];

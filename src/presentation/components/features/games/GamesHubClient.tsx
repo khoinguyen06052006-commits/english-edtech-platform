@@ -5,8 +5,10 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Award,
+  Coins,
   Crosshair,
   Gamepad2,
+  Gavel,
   Grid3X3,
   Lightbulb,
   Palette,
@@ -36,6 +38,7 @@ interface HubHighScores {
   confusableWords: number;
   wordRain: number;
   trivia: number;
+  grammarAuction: number;
 }
 
 export function GamesHubClient({
@@ -50,6 +53,7 @@ export function GamesHubClient({
     confusableWords: 0,
     wordRain: 0,
     trivia: 0,
+    grammarAuction: 0,
   });
 
   useEffect(() => {
@@ -68,6 +72,7 @@ export function GamesHubClient({
         confusableWords: readInt(`linguacore_confusable_best_${userId}`),
         wordRain: readInt(`linguacore_word_rain_best_${userId}`),
         trivia: readInt(`linguacore_trivia_best_${userId}`),
+        grammarAuction: readInt(`linguacore_grammar_auction_best_${userId}`),
       });
     } catch {
       // Ignore storage read errors safely
@@ -118,6 +123,54 @@ export function GamesHubClient({
 
       {/* 3 Arcade Game Cards */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {/* Featured Game: Grammar Auction ($10,000 Virtual Bankroll) */}
+        <Link
+          href="/games/grammar-auction"
+          className="group flex flex-col justify-between rounded-3xl border border-amber-300/80 bg-white/90 p-6 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-amber-500 hover:shadow-xl dark:border-amber-400/40 dark:bg-slate-900/55 dark:hover:border-amber-400/70"
+        >
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 text-white shadow-md">
+                <Gavel className="h-6 w-6" />
+              </div>
+              <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-800 dark:border-amber-400/50 dark:bg-amber-500/20 dark:text-amber-200">
+                Mới · $10,000 Đấu Giá
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                🔨 Sàn Đấu Giá Ngữ Pháp
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Cầm $10,000 đặt cược phân biệt 58 câu Hàng Thật C1/C2 &amp; Hàng Giả dính bẫy kinh điển cùng 2 NPC hài hước và tiếng búa gỗ Web Audio!
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+                <Coins className="h-3 w-3" />
+                All-in &amp; Endless
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-200">
+                Sổ bóc phốt bẫy sai
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-white/10">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {scores.grammarAuction > 0
+                ? `Kỷ lục: $${scores.grammarAuction.toLocaleString('en-US')}`
+                : '58 câu lên sàn · 2 NPC'}
+            </span>
+            <span className="inline-flex items-center gap-1 text-sm font-extrabold text-amber-600 transition-transform group-hover:translate-x-0.5 dark:text-amber-300">
+              Lên sàn ngay
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+
         {/* Featured Game: English Trivia 40 Quirky Facts */}
         <Link
           href="/games/trivia"

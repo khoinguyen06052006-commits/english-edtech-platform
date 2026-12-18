@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Atom,
   Blocks,
   BookOpen,
   CheckSquare,
@@ -18,6 +19,7 @@ import {
   Film,
   Flame,
   Gamepad2,
+  Gavel,
   GitBranch,
   GraduationCap,
   Grid3X3,
@@ -44,15 +46,17 @@ import {
   Search,
   Sparkles,
   Swords,
+  Telescope,
   Timer,
   User as UserIcon,
   UserPlus,
   Waves,
+  Wrench,
   X,
   Zap,
 } from 'lucide-react';
 import { openCommandPalette } from '@/components/navigation/CommandPalette';
-import { MonthlyThemeSelector } from '@/presentation/components/layout/MonthlyThemeSelector';
+import { BackgroundStudioPopover } from '@/presentation/components/layout/BackgroundStudioPopover';
 import { SnowfallToggle } from '@/presentation/components/layout/SnowfallToggle';
 import { SurfaceModeToggle } from '@/presentation/components/layout/SurfaceModeToggle';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
@@ -67,6 +71,60 @@ const PRIMARY_NAV_ITEMS = [
 ];
 
 const PRACTICE_DROPDOWN_ITEMS = [
+  {
+    href: '/games/grammar-auction',
+    label: 'Sàn Đấu Giá Ngữ Pháp ($10K)',
+    desc: '58 câu Hàng Thật/Giả · 2 NPC & Đập búa gỗ',
+    icon: Gavel,
+  },
+  {
+    href: '/quest-story',
+    label: 'Phiêu Lưu Text-RPG (6 Ending)',
+    desc: 'London & Manhattan · HUD HP/Tự tin & Túi đồ SVG',
+    icon: Compass,
+  },
+  {
+    href: '/noun-lab',
+    label: 'Máy Bung Cụm Danh Từ & Trật Tự',
+    desc: 'OSASCOMP · Bẫy trạng từ · Nén ⇄ Bung Head Noun',
+    icon: Layers,
+  },
+  {
+    href: '/pa-simulator',
+    label: 'Loa Sân Bay & Nhà Ga (PA)',
+    desc: '22 bản tin UK/US · Bảng LED · Chuông & Tiếng ồn',
+    icon: Radio,
+  },
+  {
+    href: '/realia-lab',
+    label: 'Phòng Giải Mã "Đồ Thật" (Realia)',
+    desc: 'Menu · Nhãn thuốc & Giặt · Biển báo · PCM/OTE',
+    icon: FileSearch,
+  },
+  {
+    href: '/tense-map',
+    label: 'Kính Viễn Vọng Dòng Thời Gian',
+    desc: '19 trục SVG · So sánh đôi · Cỗ Máy Thời Gian',
+    icon: Telescope,
+  },
+  {
+    href: '/phrasal-reactor',
+    label: 'Lò Phản Ứng Phrasal Verbs',
+    desc: '12 gốc × 10 hạt · Nam châm đại từ & Sprint',
+    icon: Atom,
+  },
+  {
+    href: '/modifier-oops',
+    label: 'Xưởng "Hiểu Nhầm Tai Hại"',
+    desc: '18 lỗi Modifier SVG · Đèn sân khấu only',
+    icon: Wrench,
+  },
+  {
+    href: '/preposition-compass',
+    label: 'La Bàn Giới Từ & Nhiệt Kế',
+    desc: '21 không gian SVG · Thời gian & very/absolutely',
+    icon: Compass,
+  },
   {
     href: '/headlines',
     label: 'Giải Mã Tiêu Đề Báo (Headlinese)',
@@ -477,7 +535,7 @@ export function SiteHeader({
             </button>
             <SnowfallToggle />
             <SurfaceModeToggle />
-            <MonthlyThemeSelector />
+            <BackgroundStudioPopover />
 
             {isAuthenticated ? (
               <>

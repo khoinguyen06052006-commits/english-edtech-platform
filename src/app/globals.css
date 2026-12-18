@@ -22,6 +22,11 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 160 84% 39%;
     --radius: 0.85rem;
+    --lc-glass-alpha-dark: 0.78;
+    --lc-glass-alpha-light: 0.90;
+    --lc-glass-alpha: 0.90;
+    --lc-glass-blur: 12px;
+    --lc-bg-vibrance: 0.75;
   }
 
   .dark {
@@ -52,8 +57,30 @@ html.linguacore-aurora {
 }
 
 :where(html.linguacore-aurora) :where(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/75) {
-  background-color: rgba(15, 23, 42, 0.78);
-  backdrop-filter: blur(12px);
+  background-color: rgba(15, 23, 42, var(--lc-glass-alpha-dark, 0.78));
+  backdrop-filter: blur(var(--lc-glass-blur, 12px));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+:where(html:not(.linguacore-aurora)[data-lc-glass='sheer']) :where(.bg-white\/90, .bg-white\/85, .bg-white\/80) {
+  background-color: rgba(255, 255, 255, var(--lc-glass-alpha-light, 0.76));
+  backdrop-filter: blur(var(--lc-glass-blur, 15px));
+}
+
+:where(html:not(.linguacore-aurora)[data-lc-glass='solid']) :where(.bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/75) {
+  background-color: rgba(255, 255, 255, var(--lc-glass-alpha-light, 0.97));
+}
+
+:where(html.linguacore-aurora[data-lc-glass='sheer']) :where(.dark\:bg-slate-900\/80, .dark\:bg-slate-900\/75, .dark\:bg-slate-900\/70, .dark\:bg-slate-800\/75) {
+  background-color: rgba(15, 23, 42, var(--lc-glass-alpha-dark, 0.58));
+  backdrop-filter: blur(var(--lc-glass-blur, 15px));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+:where(html.linguacore-aurora[data-lc-glass='solid']) :where(.dark\:bg-slate-900\/80, .dark\:bg-slate-900\/75, .dark\:bg-slate-900\/70, .dark\:bg-slate-900\/55, .dark\:bg-slate-800\/75) {
+  background-color: rgba(15, 23, 42, var(--lc-glass-alpha-dark, 0.92));
+  backdrop-filter: blur(var(--lc-glass-blur, 8px));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 :where(html.linguacore-aurora) :where(.bg-slate-50, .bg-slate-50\/90, .bg-slate-50\/80, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-50\/50, .bg-slate-50\/40, .bg-slate-100, .bg-slate-100\/90, .bg-slate-100\/80) {
@@ -127,11 +154,88 @@ html.linguacore-aurora {
   animation-iteration-count: infinite;
 }
 
+@keyframes lc-aurora-ribbon-a {
+  0%,
+  100% {
+    transform: translate3d(-4%, -2%, 0) rotate(-6deg) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(7%, 5%, 0) rotate(3deg) scale(1.08);
+    opacity: 0.95;
+  }
+}
+
+@keyframes lc-aurora-ribbon-b {
+  0%,
+  100% {
+    transform: translate3d(5%, 3%, 0) rotate(5deg) scale(1.04);
+    opacity: 0.68;
+  }
+  50% {
+    transform: translate3d(-6%, -4%, 0) rotate(-4deg) scale(0.96);
+    opacity: 0.92;
+  }
+}
+
+@keyframes lc-aurora-ribbon-c {
+  0%,
+  100% {
+    transform: translate3d(-3%, 4%, 0) rotate(-4deg) scale(0.98);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate3d(6%, -5%, 0) rotate(6deg) scale(1.06);
+    opacity: 0.88;
+  }
+}
+
+@keyframes lc-sky-pulse-wave {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scaleY(0.82);
+  }
+  28% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0) scaleY(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scaleY(1.12);
+  }
+}
+
+.lc-aurora-ribbon {
+  will-change: transform, opacity;
+}
+
+.lc-aurora-ribbon-a {
+  animation: lc-aurora-ribbon-a 22s ease-in-out infinite;
+}
+
+.lc-aurora-ribbon-b {
+  animation: lc-aurora-ribbon-b 28s ease-in-out infinite;
+}
+
+.lc-aurora-ribbon-c {
+  animation: lc-aurora-ribbon-c 34s ease-in-out infinite;
+}
+
+.lc-sky-pulse-wave {
+  will-change: transform, opacity;
+  animation: lc-sky-pulse-wave 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .linguacore-snowflake {
     display: none !important;
     animation: none !important;
   }
+  .lc-aurora-ribbon,
+  .lc-aurora-ribbon-a,
+  .lc-aurora-ribbon-b,
+  .lc-aurora-ribbon-c,
+  .lc-sky-pulse-wave,
   .linguacore-target-bob,
   .linguacore-target-shake,
   .linguacore-score-pop {
@@ -238,6 +342,8 @@ html.linguacore-aurora {
   header,
   nav,
   .no-print,
+  .lc-background-root,
+  .lc-bg-studio-popover,
   .linguacore-snowflake,
   [aria-hidden='true'] {
     display: none !important;

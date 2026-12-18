@@ -34,6 +34,7 @@ import {
   saveSrsPreferences,
   scheduleFsrsReview,
 } from '@/domain/srs/fsrs-engine';
+import { triggerSkyPulse } from '@/lib/events/sky-pulse';
 import { enqueueOfflineCardReview } from '@/lib/offline/offline-vault';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { getMemeForFlashcardResult } from '@/shared/constants/english-memes';
@@ -45,6 +46,7 @@ import { Input } from '@/presentation/components/ui/input';
 import { Progress } from '@/presentation/components/ui/progress';
 import { Tabs, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
 import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
+import { useBackgroundStudio } from '@/presentation/components/providers/BackgroundStudioProvider';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
 import { DeckQuickQuizTrigger } from '@/presentation/components/features/quizzes/DeckQuickQuizTrigger';
 import {
@@ -235,9 +237,24 @@ export function FlashcardSession({
   );
 
   const { accent, toggleAccent } = useAccentPreference();
+  const { setFocusCalmOverride } = useBackgroundStudio();
   const { isSupported: speechSupported, isSpeaking, speak, stop } = useSpeech({
     rate: 0.92,
   });
+
+  // Auto-Calm on Focus while user is typing in Dictation mode
+  useEffect(() => {
+    setFocusCalmOverride(studyMode === 'dictation');
+    return () => setFocusCalmOverride(false);
+  }, [studyMode, setFocusCalmOverride]);
+
+  // Subtle Reactive Sky Pulse when completing a Flashcard session
+  const sessionCompleted = queue.length > 0 && currentIndex >= queue.length;
+  useEffect(() => {
+    if (sessionCompleted && reviewedCount > 0) {
+      triggerSkyPulse(sessionAccuracy >= 80 ? 'emerald' : 'violet');
+    }
+  }, [sessionCompleted, reviewedCount, sessionAccuracy]);
 
   // Load saved mistake cards when visiting personal mistake deck in demo mode
   useEffect(() => {

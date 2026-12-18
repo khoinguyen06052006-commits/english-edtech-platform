@@ -6,12 +6,12 @@ import { CommandPalette } from '@/components/navigation/CommandPalette';
 import { TimeboxSessionRail } from '@/components/timebox/TimeboxSessionRail';
 import { SiteHeader } from '@/presentation/components/layout/SiteHeader';
 import { AccentPreferenceProvider } from '@/presentation/components/providers/AccentPreferenceProvider';
+import { BackgroundStudioProvider } from '@/presentation/components/providers/BackgroundStudioProvider';
 import { ExperiencePreferencesProvider } from '@/presentation/components/providers/ExperiencePreferencesProvider';
 import { LocalAiProvider } from '@/presentation/components/providers/LocalAiProvider';
 import { PwaRegister } from '@/presentation/components/shared/PwaRegister';
 import { OfflineSyncDaemon } from '@/presentation/components/shared/OfflineSyncDaemon';
-import { SeasonalBackground } from '@/presentation/components/shared/SeasonalBackground';
-import { SnowfallEffect } from '@/presentation/components/shared/SnowfallEffect';
+import { BackgroundStudioRoot } from '@/presentation/components/shared/BackgroundStudioRoot';
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -79,12 +79,12 @@ export default async function RootLayout({
     >
       <body className="min-h-screen font-sans">
         <ExperiencePreferencesProvider>
+          <BackgroundStudioProvider>
           <AccentPreferenceProvider>
           <LocalAiProvider>
           <PwaRegister />
           <OfflineSyncDaemon />
-          <SeasonalBackground />
-          <SnowfallEffect />
+          <BackgroundStudioRoot />
           <SiteHeader
             isAuthenticated={isAuthenticated}
             currentStreak={currentStreak}
@@ -94,6 +94,7 @@ export default async function RootLayout({
           <TimeboxSessionRail />
           </LocalAiProvider>
           </AccentPreferenceProvider>
+          </BackgroundStudioProvider>
         </ExperiencePreferencesProvider>
       </body>
     </html>

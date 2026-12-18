@@ -1,0 +1,692 @@
+export interface GrammarAuctionItem {
+  id: string;
+  sentence: string;
+  isCorrect: boolean;
+  fixedSentence?: string;
+  ruleTitleVi: string;
+  explanationVi: string;
+  cefrLevel: 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+  npcSkepticLine: string;
+  npcBoldLine: string;
+}
+
+export const GRAMMAR_AUCTION_ITEMS: GrammarAuctionItem[] = [
+  // ================================================================
+  // GROUP A: 33 CLASSIC & SUBTLE FAKE (WRONG) SENTENCES
+  // ================================================================
+  {
+    id: 'ga-w01',
+    sentence: "He don't know.",
+    isCorrect: false,
+    fixedSentence: "He doesn't know.",
+    ruleTitleVi: 'Chia trợ động từ ngôi thứ 3 số ít',
+    explanationVi:
+      'Chủ ngữ số ít "He / She / It" ở thì Hiện tại đơn phải đi với "doesn’t", không dùng "don’t".',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Coi chừng! Nghe phim Mỹ nói nhanh tưởng đúng nhưng chuẩn ngữ pháp thì sao?',
+    npcBoldLine: 'Nghe quen tai quá — mình đặt $1,000 vào Hàng Thật luôn!',
+  },
+  {
+    id: 'ga-w02',
+    sentence: 'She work in a bank.',
+    isCorrect: false,
+    fixedSentence: 'She works in a bank.',
+    ruleTitleVi: 'Quên đuôi -s ở Hiện tại đơn',
+    explanationVi:
+      'Động từ thường đi với chủ ngữ "She" ở Hiện tại đơn bắt buộc chia thêm "-s" → "works".',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Thiếu một chữ cái nhỏ xíu mà mất cả ngàn đô đấy nhé!',
+    npcBoldLine: 'Câu ngắn gọn sạch sẽ, nhìn là biết hàng xịn?',
+  },
+  {
+    id: 'ga-w03',
+    sentence: 'I have seen him yesterday.',
+    isCorrect: false,
+    fixedSentence: 'I saw him yesterday.',
+    ruleTitleVi: 'Bẫy Hiện tại hoàn thành + mốc quá khứ đã đóng',
+    explanationVi:
+      'Có mốc thời gian quá khứ xác định ("yesterday") thì BẮT BUỘC dùng Quá khứ đơn ("saw"), không dùng Hiện tại hoàn thành!',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Thấy chữ "yesterday" đứng cạnh "have seen" là chuông báo động reo rồi!',
+    npcBoldLine: 'Have seen nhìn sang chảnh lắm, tôi đoán là thật!',
+  },
+  {
+    id: 'ga-w04',
+    sentence: 'I am living here since 2019.',
+    isCorrect: false,
+    fixedSentence: 'I have been living here since 2019.',
+    ruleTitleVi: 'Dùng nhầm Hiện tại tiếp diễn thay Hiện tại hoàn thành',
+    explanationVi:
+      'Có "since 2019" kéo từ quá khứ tới hiện tại phải dùng Present Perfect (Continuous): "have lived / have been living".',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Cẩn thận bẫy "since" đi với "am living" — cực nhiều người dính!',
+    npcBoldLine: 'Đang sống ở đây từ 2019 nghe hợp lý mà!',
+  },
+  {
+    id: 'ga-w05',
+    sentence: "I didn't went.",
+    isCorrect: false,
+    fixedSentence: "I didn't go.",
+    ruleTitleVi: 'Chia quá khứ 2 lần sau did/didn’t',
+    explanationVi:
+      'Trợ động từ "didn’t" đã gánh thì Quá khứ rồi, nên động từ chính phía sau phải về nguyên mẫu "go".',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Quá khứ gánh hai lần liền — hàng nhái lộ liễu!',
+    npcBoldLine: 'Quá khứ phải dùng "went" chứ nhỉ?',
+  },
+  {
+    id: 'ga-w06',
+    sentence: 'If I will have time, I will call.',
+    isCorrect: false,
+    fixedSentence: 'If I have time, I will call.',
+    ruleTitleVi: 'Không dùng "will" trong mệnh đề điều kiện IF',
+    explanationVi:
+      'Câu điều kiện loại 1 chỉ dùng Hiện tại đơn trong vế IF: "If I have time, I will call."',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Hai chữ "will" trong cùng một câu điều kiện — mùi bẫy nồng nặc!',
+    npcBoldLine: 'Nói về tương lai nên cả hai vế dùng will cho chắc?',
+  },
+  {
+    id: 'ga-w07',
+    sentence: 'I would of helped.',
+    isCorrect: false,
+    fixedSentence: 'I would have helped.',
+    ruleTitleVi: 'Viết nhầm "would’ve" thành "would of"',
+    explanationVi:
+      'Vì "would’ve" đọc nhanh giống "would of", nhiều người (kể cả bản xứ!) viết nhầm — chuẩn phải là "would have".',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Lỗi chính tả theo phát âm kinh điển trên mạng xã hội Mỹ!',
+    npcBoldLine: 'Thấy dân bản xứ gõ đầy trên Twitter — thật 100% chăng?',
+  },
+  {
+    id: 'ga-w08',
+    sentence: 'I enjoy to swim.',
+    isCorrect: false,
+    fixedSentence: 'I enjoy swimming.',
+    ruleTitleVi: 'Động từ enjoy + V-ing (không dùng to-V)',
+    explanationVi:
+      'Sau "enjoy, avoid, suggest, finish, mind" luôn dùng danh động từ V-ing: "enjoy swimming".',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Sau "enjoy" có bao giờ đi với "to V" đâu nào!',
+    npcBoldLine: 'Giống "like to swim" nên chắc "enjoy to swim" cũng ổn?',
+  },
+  {
+    id: 'ga-w09',
+    sentence: 'I look forward to hear from you.',
+    isCorrect: false,
+    fixedSentence: 'I look forward to hearing from you.',
+    ruleTitleVi: 'Cụm "look forward to + V-ing"',
+    explanationVi:
+      'Chữ "to" trong "look forward to" là GIỚI TỪ, nên động từ phía sau phải thêm "-ing": "hearing".',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Câu kết email chuyên nghiệp nào cũng dính bẫy chữ "to" này!',
+    npcBoldLine: 'Thấy "to" đứng trước "hear" trông chuẩn sách giáo khoa ghê!',
+  },
+  {
+    id: 'ga-w10',
+    sentence: 'She suggested me to go.',
+    isCorrect: false,
+    fixedSentence: 'She suggested that I go. / She suggested going.',
+    ruleTitleVi: 'Không dùng "suggest + sb + to V"',
+    explanationVi:
+      'Động từ "suggest" KHÔNG đi theo mẫu "suggest someone to do". Phải dùng "suggest V-ing" hoặc "suggest (that) S + V nguyên mẫu".',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Lỗi Vietlish hạng nặng — 9/10 thí sinh IELTS từng sập bẫy câu này!',
+    npcBoldLine: 'Giống "advise me to go" mà — tôi cược Hàng Thật!',
+  },
+  {
+    id: 'ga-w11',
+    sentence: 'He can to swim.',
+    isCorrect: false,
+    fixedSentence: 'He can swim.',
+    ruleTitleVi: 'Động từ khuyết thiếu (Modal) + V nguyên mẫu không TO',
+    explanationVi:
+      'Sau "can, could, must, should, may, might" là động từ nguyên mẫu KHÔNG có "to".',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Động từ khuyết thiếu cực ghét chữ "to" đi kèm!',
+    npcBoldLine: 'Thêm "to" cho lịch sự hơn chăng?',
+  },
+  {
+    id: 'ga-w12',
+    sentence: 'I am agree with you.',
+    isCorrect: false,
+    fixedSentence: 'I agree with you.',
+    ruleTitleVi: 'Thừa động từ "to be" trước động từ thường "agree"',
+    explanationVi:
+      '"Agree" là ĐỘNG TỪ (không phải tính từ), nên nói thẳng "I agree with you" (KHÔNG thêm "am").',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Coi chừng! "Agree" không phải tính từ đâu nhé!',
+    npcBoldLine: 'Nghe giống "I am happy with you" — nghe xuôi tai phết!',
+  },
+  {
+    id: 'ga-w13',
+    sentence: 'I have 25 years.',
+    isCorrect: false,
+    fixedSentence: 'I am 25 years old.',
+    ruleTitleVi: 'Nói tuổi dùng "to be", không dùng "have"',
+    explanationVi:
+      'Tiếng Pháp/Tây Ban Nha nói "có 25 tuổi", nhưng tiếng Anh bắt buộc dùng "to be": "I am 25 (years old)."',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Dịch từng chữ từ tiếng Pháp/Việt sang rồi!',
+    npcBoldLine: 'Có 25 năm kinh nghiệm sống — dùng "have" chắc đúng?',
+  },
+  {
+    id: 'ga-w14',
+    sentence: 'I am boring in this class.',
+    isCorrect: false,
+    fixedSentence: 'I am bored in this class.',
+    ruleTitleVi: 'Tính từ đuôi -ED (cảm xúc) vs -ING (gây cảm xúc)',
+    explanationVi:
+      '"I am boring" nghĩa là "Tôi là người nhàm chán"! Muốn nói bản thân thấy chán phải dùng "I am bored".',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Tự nhận mình là người nhàm chán giữa lớp kìa 😂!',
+    npcBoldLine: 'Môn học chán quá nên "boring" chắc đúng rồi!',
+  },
+  {
+    id: 'ga-w15',
+    sentence: 'She is teacher.',
+    isCorrect: false,
+    fixedSentence: 'She is a teacher.',
+    ruleTitleVi: 'Bắt buộc có mạo từ a/an trước nghề nghiệp số ít',
+    explanationVi:
+      'Danh từ đếm được số ít chỉ nghề nghiệp không thể đứng trần — phải có "a / an": "She is a teacher."',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Chiếc mạo từ "a" chạy đâu mất rồi?',
+    npcBoldLine: 'Tiếng Việt nói "Cô ấy là giáo viên", có cần "một" đâu?',
+  },
+  {
+    id: 'ga-w16',
+    sentence: 'He gave me some useful advices and informations.',
+    isCorrect: false,
+    fixedSentence: 'He gave me some useful advice and information.',
+    ruleTitleVi: 'Danh từ không đếm được KHÔNG thêm -s',
+    explanationVi:
+      '"advice, information, furniture, luggage, equipment" đều là danh từ KHÔNG đếm được — tuyệt đối không thêm "-s"!',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Hai chữ "-s" bất hợp pháp trên danh từ không đếm được!',
+    npcBoldLine: 'Có chữ "some" phía trước nên thêm "-s" số nhiều là chuẩn bài?',
+  },
+  {
+    id: 'ga-w17',
+    sentence: 'Just keep this secret between you and I.',
+    isCorrect: false,
+    fixedSentence: 'Just keep this secret between you and me.',
+    ruleTitleVi: 'Sau giới từ dùng đại từ tân ngữ (me, không phải I)',
+    explanationVi:
+      '"between" là GIỚI TỪ, nên phải kéo theo đại từ tân ngữ: "between you and me" (lỗi hypercorrection rất phổ biến!).',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Nhìn tưởng lịch sự sang trọng nhưng thực ra sai cách đại từ!',
+    npcBoldLine: 'Cụm "you and I" nghe quý tộc lắm — tôi tất tay Hàng Thật!',
+  },
+  {
+    id: 'ga-w18',
+    sentence: 'Explain me the rule please.',
+    isCorrect: false,
+    fixedSentence: 'Explain the rule to me, please.',
+    ruleTitleVi: 'Cấu trúc "explain [something] to [someone]"',
+    explanationVi:
+      '"Explain" KHÔNG nhận trực tiếp tân ngữ chỉ người ("explain me" ❌) — phải nói "explain it to me".',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Khác "tell me"! "Explain" bắt buộc có giới từ "to"!',
+    npcBoldLine: 'Giống "show me the rule" nên chắc đúng thôi!',
+  },
+  {
+    id: 'ga-w19',
+    sentence: 'We need to discuss about the budget before we arrive to Paris.',
+    isCorrect: false,
+    fixedSentence: 'We need to discuss the budget before we arrive in Paris.',
+    ruleTitleVi: 'Bẫy giới từ: discuss (NO about) & arrive in/at (NO to)',
+    explanationVi:
+      'Động từ "discuss" không dùng "about"; "arrive" đi với "in" (thành phố) hoặc "at" (điểm), tuyệt đối không dùng "arrive to"!',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Dính hẳn combo 2 bẫy giới từ trong một câu!',
+    npcBoldLine: 'Thảo luận VỀ và đi TỚI — dịch sang tiếng Anh mượt quá trời!',
+  },
+  {
+    id: 'ga-w20',
+    sentence: 'She is married with a doctor and depends of her own income.',
+    isCorrect: false,
+    fixedSentence: 'She is married to a doctor and depends on her own income.',
+    ruleTitleVi: 'Giới từ cố định: married TO & depend ON',
+    explanationVi:
+      'Chuẩn bản xứ luôn là "married TO someone" (không dùng with) và "depend ON" (không dùng of).',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Cả "married with" lẫn "depend of" đều là hàng giả!',
+    npcBoldLine: 'Kết hôn VỚI bác sĩ dùng "with" nghe thuận tai mà!',
+  },
+  {
+    id: 'ga-w21',
+    sentence: 'Despite of the heavy rain, they played football.',
+    isCorrect: false,
+    fixedSentence: 'Despite the heavy rain, they played football.',
+    ruleTitleVi: 'Không bao giờ viết "Despite of"',
+    explanationVi:
+      'Hoặc dùng "Despite + Noun", hoặc dùng "In spite of + Noun" — trộn hai cấu trúc thành "Despite of" là sai!',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Cú trộn nửa nạc nửa mỡ giữa "Despite" và "In spite of"!',
+    npcBoldLine: 'Thêm "of" cho chắc cú ngữ pháp?',
+  },
+  {
+    id: 'ga-w22',
+    sentence: 'Although it rained heavily, but we still went hiking.',
+    isCorrect: false,
+    fixedSentence: 'Although it rained heavily, we still went hiking.',
+    ruleTitleVi: 'Không dùng đồng thời cả "Although" và "but"',
+    explanationVi:
+      'Trong tiếng Anh chỉ chọn MỘT liên từ nối 2 mệnh đề: dùng "Although..." thì bỏ "but", hoặc bỏ "Although" giữ "but".',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Tiếng Việt nói "Mặc dù... nhưng...", còn tiếng Anh cấm dùng cả hai cùng lúc!',
+    npcBoldLine: 'Đủ cặp "Mặc dù... nhưng..." thế này mới rõ ý chứ!',
+  },
+  {
+    id: 'ga-w23',
+    sentence: 'Could you tell me where is the nearest bank?',
+    isCorrect: false,
+    fixedSentence: 'Could you tell me where the nearest bank is?',
+    ruleTitleVi: 'Câu hỏi gián tiếp KHÔNG đảo ngữ',
+    explanationVi:
+      'Sau "Could you tell me / Do you know / I wonder...", vế sau giữ trật tự câu trần thuật (S + V): "where the nearest bank is".',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Bẫy hỏi đường kinh điển — bị đảo ngữ thừa ở vế sau!',
+    npcBoldLine: 'Cuối câu có dấu hỏi chấm nên đảo "is" lên trước là đúng rồi!',
+  },
+  {
+    id: 'ga-w24',
+    sentence: "I don't know nothing about the surprise party.",
+    isCorrect: false,
+    fixedSentence: "I don't know anything about the surprise party.",
+    ruleTitleVi: 'Lỗi phủ định kép (Double Negative)',
+    explanationVi:
+      'Trong tiếng Anh chuẩn, "don’t" đi với "anything" (hoặc "I know nothing"), không gộp "don’t + nothing".',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Hai lần phủ định triệt tiêu nhau thành khẳng định mất rồi!',
+    npcBoldLine: 'Nghe lời bài hát pop hát câu này hoài — chắc chuẩn?',
+  },
+  {
+    id: 'ga-w25',
+    sentence: 'This electric bike is much more better than my old one.',
+    isCorrect: false,
+    fixedSentence: 'This electric bike is much better than my old one.',
+    ruleTitleVi: 'So sánh hơn kép (Double Comparative)',
+    explanationVi:
+      '"Better" bản thân đã là dạng so sánh hơn của "good" rồi — không thêm "more" đằng trước ("much better" là đủ!).',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Thừa chữ "more" — "much better" mới chuẩn!',
+    npcBoldLine: 'Càng thêm "more" càng xịn chứ sao!',
+  },
+  {
+    id: 'ga-w26',
+    sentence: 'There are less people in the library today.',
+    isCorrect: false,
+    fixedSentence: 'There are fewer people in the library today.',
+    ruleTitleVi: 'Phân biệt FEWER (đếm được) vs LESS (không đếm được)',
+    explanationVi:
+      '"People" là danh từ đếm được số nhiều → văn chuẩn học thuật & IELTS dùng "fewer people", còn "less" dành cho không đếm được (less water/time).',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Bẫy siêu tinh tế — "people" đếm được từng người đấy!',
+    npcBoldLine: 'Ngoài siêu thị Mỹ ghi "10 items or less" đầy ra!',
+  },
+  {
+    id: 'ga-w27',
+    sentence: 'She drives very good even in heavy snow.',
+    isCorrect: false,
+    fixedSentence: 'She drives very well even in heavy snow.',
+    ruleTitleVi: 'Dùng trạng từ "well" bổ nghĩa cho động từ "drives"',
+    explanationVi:
+      '"Good" là tính từ (bổ cho danh từ); bổ nghĩa cho động từ hành động "drives" phải dùng trạng từ "well".',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Bổ nghĩa cho hành động lái xe thì tính từ "good" không đủ tư cách!',
+    npcBoldLine: 'Nghe văn nói Mỹ rất hay nói "drives good" luôn!',
+  },
+  {
+    id: 'ga-w28',
+    sentence: "The cat licked it's paws after drinking milk.",
+    isCorrect: false,
+    fixedSentence: 'The cat licked its paws after drinking milk.',
+    ruleTitleVi: 'Bẫy dấu nháy: its (của nó) vs it’s (it is)',
+    explanationVi:
+      'Tính từ sở hữu "its" KHÔNG CÓ DẤU NHÁY! "it’s" luôn là viết tắt của "it is / it has".',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Thử đọc bung thành "licked it is paws" xem có kỳ cục không!',
+    npcBoldLine: 'Sở hữu cách phải có dấu nháy ’s chứ nhỉ?',
+  },
+  {
+    id: 'ga-w29',
+    sentence: 'Let me make a photo before we make our homework.',
+    isCorrect: false,
+    fixedSentence: 'Let me take a photo before we do our homework.',
+    ruleTitleVi: 'Collocation sai: take a photo & do homework',
+    explanationVi:
+      'Chụp ảnh phải là "take a photo", làm bài tập là "do homework" (không dùng "make" cho cả hai!).',
+    cefrLevel: 'A2',
+    npcSkepticLine: 'Cú đúp sai collocation với động từ "make"!',
+    npcBoldLine: 'Tạo bức ảnh và làm bài tập dùng "make" nghe cũng logic?',
+  },
+  {
+    id: 'ga-w30',
+    sentence: 'The homemade tiramisu was very delicious!',
+    isCorrect: false,
+    fixedSentence: 'The homemade tiramisu was absolutely delicious!',
+    ruleTitleVi: 'Không dùng "very" trước tính từ cực đại (Extreme Adjective)',
+    explanationVi:
+      '"Delicious" đã mang nghĩa "rất ngon" rồi → phải ghép với "absolutely / truly / really", tránh "very delicious".',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Gặp tính từ cực đại mà nhét "very" vào là rớt điểm tự nhiên ngay!',
+    npcBoldLine: 'Câu khen này tôi nói suốt năm cấp 3 — sao sai được!',
+  },
+  {
+    id: 'ga-w31',
+    sentence: 'I am used to get up early for my morning run.',
+    isCorrect: false,
+    fixedSentence: 'I am used to getting up early for my morning run.',
+    ruleTitleVi: 'Bẫy "be used to + V-ing" (quen với) vs "used to + V"',
+    explanationVi:
+      'Có "am / is / are" đằng trước → "be used to + V-ing" (đã quen với): "I am used to getting up early."',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Nhìn kỹ chữ "am" đứng trước "used to" kìa!',
+    npcBoldLine: 'Sau "used to" là động từ nguyên mẫu "get" đúng rồi còn gì?',
+  },
+  {
+    id: 'ga-w32',
+    sentence: 'Everybody in the meeting room are waiting for the CEO.',
+    isCorrect: false,
+    fixedSentence: 'Everybody in the meeting room is waiting for the CEO.',
+    ruleTitleVi: 'Đại từ bất định Everybody / Everyone chia SỐ ÍT',
+    explanationVi:
+      '"Everybody, everyone, somebody, nobody" tuy chỉ nhiều người nhưng ngữ pháp luôn chia động từ SỐ ÍT → "is waiting".',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Nghĩa là "mọi người" nhưng ngữ pháp bắt buộc chia số ít đấy!',
+    npcBoldLine: 'Cả phòng họp đông người thế phải dùng "are" chứ!',
+  },
+  {
+    id: 'ga-w33',
+    sentence: 'After the concert ended, I went to home by taxi.',
+    isCorrect: false,
+    fixedSentence: 'After the concert ended, I went home by taxi.',
+    ruleTitleVi: 'Không dùng giới từ "to" trước trạng từ "home"',
+    explanationVi:
+      'Khi đi với động từ chỉ chuyển động (go, come, get, arrive), "home" đóng vai trò trạng từ chỉ hướng → nói thẳng "went home" (KHÔNG có "to")!',
+    cefrLevel: 'A2',
+    npcSkepticLine: '"Go to school", "go to work", nhưng tuyệt đối KHÔNG "go to home"!',
+    npcBoldLine: 'Đi ĐẾN nhà thì phải có "to" giống "go to school" chứ?',
+  },
+
+  // ================================================================
+  // GROUP B: 25 AUTHENTIC GOLD-STANDARD ("LOOKS WEIRD, ACTUALLY RIGHT!")
+  // ================================================================
+  {
+    id: 'ga-r01',
+    sentence: 'She insisted that he be present at the signing.',
+    isCorrect: true,
+    ruleTitleVi: 'Thức giả định (Mandative Subjunctive)',
+    explanationVi:
+      'CHUẨN 100%! Sau "insist / demand / suggest / recommend + that", tiếng Anh trang trọng dùng động từ nguyên mẫu không chia ("he be", không phải "he is")!',
+    cefrLevel: 'C1',
+    npcSkepticLine: '"he be"?! Nhìn như lỗi chia to be vậy — tôi nghi hàng giả!',
+    npcBoldLine: 'Aha! Thức giả định Subjunctive chuẩn C1 đấy — tất tay Hàng Thật!',
+  },
+  {
+    id: 'ga-r02',
+    sentence: 'Had I known about the delay, I would have waited at home.',
+    isCorrect: true,
+    ruleTitleVi: 'Đảo ngữ câu điều kiện Loại 3',
+    explanationVi:
+      'CHUẨN 100%! Bỏ "If" và đảo "Had" lên đầu câu là cấu trúc đảo ngữ trang trọng cực sang thay cho "If I had known...".',
+    cefrLevel: 'C1',
+    npcSkepticLine: 'Câu kể mà tự nhiên đưa "Had" lên đầu như câu hỏi kìa?',
+    npcBoldLine: 'Đảo ngữ Điều kiện Loại 3 xịn đét IELTS 8.0+!',
+  },
+  {
+    id: 'ga-r03',
+    sentence: 'I am used to getting up early in winter.',
+    isCorrect: true,
+    ruleTitleVi: 'Cấu trúc "be used to + V-ing" (quen với việc gì)',
+    explanationVi:
+      'CHUẨN 100%! Có "am" trước "used to" nên "to" là giới từ → "getting up" thêm -ing là chính xác tuyệt đối.',
+    cefrLevel: 'B2',
+    npcSkepticLine: '"to getting" đứng cạnh nhau trông hơi lạ mắt nhỉ?',
+    npcBoldLine: '"be used to + V-ing" = đã quen với! Hàng Thật 100%!',
+  },
+  {
+    id: 'ga-r04',
+    sentence: 'Fewer people attended the charity gala than expected.',
+    isCorrect: true,
+    ruleTitleVi: 'Dùng chuẩn FEWER cho danh từ đếm được số nhiều',
+    explanationVi:
+      'CHUẨN 100%! "People" là danh từ đếm được số nhiều nên dùng "Fewer people" là chuẩn ngữ pháp tuyệt đối.',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Ít người hơn sao không dùng "less" cho gọn nhỉ?',
+    npcBoldLine: 'Fewer + danh từ đếm được — chuẩn sách giáo khoa!',
+  },
+  {
+    id: 'ga-r05',
+    sentence: 'Rarely does he admit a mistake in public.',
+    isCorrect: true,
+    ruleTitleVi: 'Đảo ngữ với trạng từ phủ định đầu câu (Rarely)',
+    explanationVi:
+      'CHUẨN 100%! Khi đưa "Rarely / Never / Seldom" lên đầu câu để nhấn mạnh, bắt buộc đảo trợ động từ "does" lên trước chủ ngữ "he".',
+    cefrLevel: 'C1',
+    npcSkepticLine: 'Chấm câu cuối mà lại viết "does he admit" như câu hỏi?',
+    npcBoldLine: 'Đảo ngữ nhấn mạnh chuẩn C1 — tôi đặt mạnh Hàng Thật!',
+  },
+  {
+    id: 'ga-r06',
+    sentence: 'Neither of the answers is correct.',
+    isCorrect: true,
+    ruleTitleVi: 'Neither of + N số nhiều + V số ít (Chuẩn trang trọng)',
+    explanationVi:
+      'CHUẨN 100%! Trong tiếng Anh chuẩn/học thuật, "Neither of + danh từ số nhiều" đi với động từ SỐ ÍT ("is") vì mang nghĩa "không cái nào trong hai cái".',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Chữ "answers" số nhiều đứng sát ngay trước "is" kìa!',
+    npcBoldLine: '"Neither" làm chủ ngữ chính nên chia "is" cực chuẩn!',
+  },
+  {
+    id: 'ga-r07',
+    sentence: "I'd rather you didn't call so late at night.",
+    isCorrect: true,
+    ruleTitleVi: 'Cấu trúc "would rather + S + Past Simple" (mong muốn ở hiện tại)',
+    explanationVi:
+      'CHUẨN 100%! Khi muốn người khác làm/đừng làm gì ở hiện tại hoặc tương lai, sau "would rather + chủ ngữ thứ 2" phải lùi về Quá khứ đơn ("didn’t call")!',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Nhắc chuyện hiện tại mà dùng "didn’t call" quá khứ?',
+    npcBoldLine: 'Chuẩn ngữ pháp B2–C1 với cấu trúc "would rather + S + V2"!',
+  },
+  {
+    id: 'ga-r08',
+    sentence: 'It was to Anna that I spoke after the lecture.',
+    isCorrect: true,
+    ruleTitleVi: 'Câu chẻ nhấn mạnh trang trọng (It-cleft với giới từ)',
+    explanationVi:
+      'CHUẨN 100%! Đây là câu chẻ nhấn mạnh đối tượng "Anna" theo văn phong trang trọng bằng cách đưa cả giới từ "to Anna" lên trước "that".',
+    cefrLevel: 'C2',
+    npcSkepticLine: 'Cấu trúc "It was to Anna that..." nghe văn vẻ lạ lùng quá!',
+    npcBoldLine: 'Câu chẻ C2 tinh hoa — đúng chuẩn không lệch một ly!',
+  },
+  {
+    id: 'ga-r09',
+    sentence: 'The news from the research lab is very encouraging.',
+    isCorrect: true,
+    ruleTitleVi: 'Danh từ "news" kết thúc bằng -s nhưng luôn chia SỐ ÍT',
+    explanationVi:
+      'CHUẨN 100%! "News" (tin tức), "physics", "mathematics" tận cùng bằng "-s" nhưng là danh từ không đếm được số ít → chia "is".',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Thấy chữ "s" cuối từ "news" dễ tưởng số nhiều "are" lắm!',
+    npcBoldLine: 'The news IS — kinh điển rồi, chốt Hàng Thật!',
+  },
+  {
+    id: 'ga-r10',
+    sentence: 'Hardly had we arrived when it began to rain.',
+    isCorrect: true,
+    ruleTitleVi: 'Đảo ngữ "Hardly had + S + V3 + when..."',
+    explanationVi:
+      'CHUẨN 100%! "Hardly / Scarcely" đầu câu kéo theo đảo ngữ Quá khứ hoàn thành ("had we arrived") và luôn bắt cặp với "when" (không dùng "than").',
+    cefrLevel: 'C1',
+    npcSkepticLine: 'Vừa "Hardly had we" lại còn "when" — không biết có bẫy không?',
+    npcBoldLine: 'Hardly ... when là cặp đôi trời sinh (No sooner mới đi với than)!',
+  },
+  {
+    id: 'ga-r11',
+    sentence: 'Were I in your shoes, I would accept the fellowship.',
+    isCorrect: true,
+    ruleTitleVi: 'Đảo ngữ câu điều kiện Loại 2 với "Were"',
+    explanationVi:
+      'CHUẨN 100%! Dạng đảo ngữ trang trọng thay cho "If I were in your shoes...".',
+    cefrLevel: 'C1',
+    npcSkepticLine: '"Were I" nghe như tiếng Anh thời trung cổ vậy!',
+    npcBoldLine: 'Đảo ngữ Điều kiện Loại 2 cực lịch lãm — Hàng Thật!',
+  },
+  {
+    id: 'ga-r12',
+    sentence: 'Not only did she finish early, but she also helped her teammates.',
+    isCorrect: true,
+    ruleTitleVi: 'Đảo ngữ "Not only + trợ động từ + S + V"',
+    explanationVi:
+      'CHUẨN 100%! Đưa "Not only" lên đầu câu → đảo "did she finish" ở vế đầu, vế sau giữ trật tự bình thường.',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Tại sao vế đầu đảo "did she" còn vế sau không đảo?',
+    npcBoldLine: 'Chuẩn quy tắc đảo ngữ "Not only" — chỉ đảo vế ngay sau nó!',
+  },
+  {
+    id: 'ga-r13',
+    sentence: 'It is high time we upgraded our old database server.',
+    isCorrect: true,
+    ruleTitleVi: 'Cấu trúc "It is high time + S + Past Simple"',
+    explanationVi:
+      'CHUẨN 100%! Sau "It’s (high/about) time + S" dùng Quá khứ đơn ("upgraded") để nhấn mạnh đáng lẽ việc này phải làm ngay bây giờ rồi!',
+    cefrLevel: 'C1',
+    npcSkepticLine: '"It is high time" ở hiện tại mà đi với "upgraded" quá khứ?',
+    npcBoldLine: 'Cấu trúc B2–C1 siêu kinh điển — Hàng Thật chuẩn 100%!',
+  },
+  {
+    id: 'ga-r14',
+    sentence: 'The furniture in this Scandinavian studio looks remarkably modern.',
+    isCorrect: true,
+    ruleTitleVi: 'Danh từ không đếm được "furniture" chia số ít',
+    explanationVi:
+      'CHUẨN 100%! "Furniture" không có dạng số nhiều và luôn đi với động từ số ít ("looks").',
+    cefrLevel: 'B1',
+    npcSkepticLine: 'Cả căn phòng bao nhiêu bàn ghế mà chia "looks" số ít?',
+    npcBoldLine: 'Furniture không đếm được → looks chuẩn không cần chỉnh!',
+  },
+  {
+    id: 'ga-r15',
+    sentence: 'No sooner had the train pulled out than he remembered his umbrella.',
+    isCorrect: true,
+    ruleTitleVi: 'Cặp đảo ngữ "No sooner ... than"',
+    explanationVi:
+      'CHUẨN 100%! "No sooner" mang dạng so sánh hơn nên bắt cặp chính xác với "than", và đảo "had the train pulled out".',
+    cefrLevel: 'C1',
+    npcSkepticLine: 'Coi chừng nhầm "than" với "when" nhé!',
+    npcBoldLine: 'No sooner ... THAN — chuẩn như đồng hồ Thụy Sĩ!',
+  },
+  {
+    id: 'ga-r16',
+    sentence: 'Little did they realize how famous their small café would become.',
+    isCorrect: true,
+    ruleTitleVi: 'Đảo ngữ với "Little" mang nghĩa phủ định đầu câu',
+    explanationVi:
+      'CHUẨN 100%! "Little" đặt đầu câu (= hầu như không hề) đòi hỏi đảo ngữ "did they realize".',
+    cefrLevel: 'C1',
+    npcSkepticLine: 'Đặt chữ "Little" trơ trọi đầu câu nghe lạ lắm!',
+    npcBoldLine: 'Câu kể chuyện kinh điển của báo chí & tiểu thuyết Anh!',
+  },
+  {
+    id: 'ga-r17',
+    sentence: 'Each of the finalists has prepared a five-minute speech.',
+    isCorrect: true,
+    ruleTitleVi: 'Each of + N số nhiều + V số ít & Tính từ ghép số ít',
+    explanationVi:
+      'CHUẨN 100%! "Each of" chia số ít ("has") và tính từ ghép có số giữ danh từ số ít ("five-minute", không thêm -s).',
+    cefrLevel: 'B2',
+    npcSkepticLine: '"finalists" số nhiều mà lại dùng "has", còn "five-minute" không có s?',
+    npcBoldLine: 'Cả 2 quy tắc đều khớp 100% — hàng xịn!',
+  },
+  {
+    id: 'ga-r18',
+    sentence: 'Should you require any further assistance, please contact reception.',
+    isCorrect: true,
+    ruleTitleVi: 'Đảo ngữ Điều kiện Loại 1 trang trọng với "Should"',
+    explanationVi:
+      'CHUẨN 100%! "Should you require..." là cách nói lịch sự, chuyên nghiệp thay cho "If you happen to require...".',
+    cefrLevel: 'C1',
+    npcSkepticLine: 'Chữ "Should" mở đầu nghe như câu hỏi vậy?',
+    npcBoldLine: 'Câu mẫu vàng trong mọi email khách sạn & doanh nghiệp quốc tế!',
+  },
+  {
+    id: 'ga-r19',
+    sentence: 'What surprises most visitors is how quiet the city center feels at dawn.',
+    isCorrect: true,
+    ruleTitleVi: 'Mệnh đề danh ngữ What-clause làm chủ ngữ số ít',
+    explanationVi:
+      'CHUẨN 100%! Cả cụm "What surprises most visitors" đóng vai trò một chủ ngữ số ít nên động từ chính là "is".',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Có từ "visitors" số nhiều nằm sát "is" — coi chừng bị đánh lừa!',
+    npcBoldLine: 'Chủ ngữ là cả mệnh đề "What..." → chia "is" cực mượt!',
+  },
+  {
+    id: 'ga-r20',
+    sentence: 'A number of volunteers have signed up, whereas the number of spots is limited.',
+    isCorrect: true,
+    ruleTitleVi: 'A number of (+ V số nhiều) vs The number of (+ V số ít)',
+    explanationVi:
+      'CHUẨN 100%! "A number of" (= nhiều) chia số nhiều ("have"), còn "The number of" (= con số lượng) chia số ít ("is")!',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Một bên dùng "have", một bên dùng "is" — có mâu thuẫn không nhỉ?',
+    npcBoldLine: 'Cặp kinh điển TOEIC & IELTS — chuẩn đét cả hai vế!',
+  },
+  {
+    id: 'ga-r21',
+    sentence: 'The committee recommended that every applicant submit two references.',
+    isCorrect: true,
+    ruleTitleVi: 'Giả định thức sau "recommended that" (submit không -s)',
+    explanationVi:
+      'CHUẨN 100%! Dù chủ ngữ là "every applicant" số ít, thức giả định sau "recommended that" giữ nguyên mẫu "submit".',
+    cefrLevel: 'C1',
+    npcSkepticLine: '"every applicant submit" thiếu chữ -s kìa — bẫy chắc luôn?',
+    npcBoldLine: 'Không! Sau "recommend that" là Subjunctive nguyên mẫu!',
+  },
+  {
+    id: 'ga-r22',
+    sentence: 'I regret to inform you that tonight’s ferry has been postponed.',
+    isCorrect: true,
+    ruleTitleVi: 'Phân biệt "regret to V" (lấy làm tiếc khi báo tin) vs "regret V-ing"',
+    explanationVi:
+      'CHUẨN 100%! "Regret to inform/say" dùng khi chuẩn bị thông báo tin buồn (khác "regret doing" = hối hận việc đã làm trong quá khứ).',
+    cefrLevel: 'B2',
+    npcSkepticLine: 'Tưởng sau "regret" lúc nào cũng phải V-ing chứ?',
+    npcBoldLine: 'Thông báo tin buồn trang trọng luôn dùng "regret to inform"!',
+  },
+  {
+    id: 'ga-r23',
+    sentence: 'Having checked all the numbers twice, she confidently emailed the report.',
+    isCorrect: true,
+    ruleTitleVi: 'Phân từ hoàn thành (Having + V3) rút gọn cùng chủ ngữ',
+    explanationVi:
+      'CHUẨN 100%! "Having checked" diễn tả hành động xảy ra trước và cùng chủ ngữ "she" — không hề bị dangling modifier!',
+    cefrLevel: 'C1',
+    npcSkepticLine: 'Mở đầu bằng "Having checked..." có bị lỗi bổ ngữ treo không nhỉ?',
+    npcBoldLine: 'Chủ ngữ ngay sau dấu phẩy chính là "she" — chuẩn tuyệt đối!',
+  },
+  {
+    id: 'ga-r24',
+    sentence: 'Not until midnight did the thunderstorm finally move away.',
+    isCorrect: true,
+    ruleTitleVi: 'Đảo ngữ "Not until + mốc thời gian + trợ động từ + S + V"',
+    explanationVi:
+      'CHUẨN 100%! "Not until" đứng đầu câu khiến mệnh đề chính phía sau phải đảo trợ động từ ("did the thunderstorm move").',
+    cefrLevel: 'C1',
+    npcSkepticLine: 'Cấu trúc "Not until midnight did..." nhìn hơi xoắn não!',
+    npcBoldLine: 'Đảo ngữ C1 chuẩn mực — Hàng Thật đáng giá ngàn vàng!',
+  },
+  {
+    id: 'ga-r25',
+    sentence: 'Try as he might, Oliver could not unlock the antique suitcase.',
+    isCorrect: true,
+    ruleTitleVi: 'Đảo ngữ nhượng bộ "V + as + S + might" (= Dù cố gắng thế nào)',
+    explanationVi:
+      'CHUẨN 100%! "Try as he might" là cấu trúc nhượng bộ văn chương C2 tương đương "No matter how hard he tried".',
+    cefrLevel: 'C2',
+    npcSkepticLine: '"Try as he might"?! Cái cụm gì kỳ lạ vậy trời!',
+    npcBoldLine: 'Cấu trúc C2 cực hiếm trên sàn đấu giá — chốt ngay Hàng Thật!',
+  },
+];

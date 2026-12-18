@@ -26,6 +26,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Card, DeckLevel } from '@/core/entities/flashcard.entity';
+import { triggerSkyPulse } from '@/lib/events/sky-pulse';
 import {
   BASE_SCORE,
   BOSS_WAVE_BONUS,
@@ -879,6 +880,7 @@ export function VocabTargetRangeGame({
       if (roundRule === 'sudden_death') {
         if (finalScore > suddenDeathBestScore && finalScore > 0) {
           brokenBest = true;
+          triggerSkyPulse('gold');
           setSuddenDeathBestScore(finalScore);
           setIsNewBest(true);
           try {
@@ -893,6 +895,7 @@ export function VocabTargetRangeGame({
       } else {
         if (finalScore > bestScore && finalScore > 0) {
           brokenBest = true;
+          triggerSkyPulse('gold');
           setBestScore(finalScore);
           setIsNewBest(true);
           try {
@@ -1202,6 +1205,9 @@ export function VocabTargetRangeGame({
       });
 
       if (chosen.isCorrect) {
+        if (calc.nextStreak >= 3 || calc.isBossWave || calc.isFinalQuestion) {
+          triggerSkyPulse(calc.nextStreak >= 5 || calc.isBossWave ? 'gold' : 'emerald');
+        }
         targetRangeAudio.playHit(
           calc.nextStreak,
           calc.isFinalQuestion || calc.isBossWave

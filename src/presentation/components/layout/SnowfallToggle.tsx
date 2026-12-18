@@ -21,8 +21,8 @@ export function SnowfallToggle() {
       aria-pressed={isActive}
       title={
         isActive
-          ? 'Tắt hiệu ứng tuyết rơi'
-          : 'Bật hiệu ứng tuyết rơi'
+          ? 'Tắt hiệu ứng hạt nền & tuyết rơi'
+          : 'Bật hiệu ứng hạt nền & tuyết rơi'
       }
       className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1.5 text-xs font-bold transition ${
         isActive

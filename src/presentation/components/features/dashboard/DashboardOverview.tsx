@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
+  Atom,
   Award,
   Blocks,
   BookOpen,
@@ -22,6 +23,7 @@ import {
   Film,
   Flame,
   Gamepad2,
+  Gavel,
   GitBranch,
   GraduationCap,
   Grid3X3,
@@ -48,9 +50,11 @@ import {
   Sparkles,
   Swords,
   Target,
+  Telescope,
   Timer,
   UserPlus,
   Waves,
+  Wrench,
   Zap,
 } from 'lucide-react';
 import { openCommandPalette } from '@/components/navigation/CommandPalette';
@@ -1086,6 +1090,264 @@ export function DashboardOverview({
 
       {/* Daily Morning Fortune Cookie & Cat Tarot Widget (Package O) */}
       <DailyFortuneWidget userId={userId} isAuthenticated={isAuth} />
+
+      {/* Package R Quick Access Strip: Grammar Auction, Survival Text-RPG & Noun Lab */}
+      <section className="rounded-3xl border border-amber-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+              <Sparkles className="h-3 w-3" />
+              Đấu Giá Ngữ Pháp, Phiêu Lưu Chọn Nhánh &amp; Cấu Trúc Cụm Danh Từ
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              🔨 Đấu Giá Ngữ Pháp, 🗺️ Text-RPG 6 Ending &amp; 🧩 Máy Bung Cụm Danh Từ
+            </h2>
+          </div>
+
+          <Link
+            href={featureHref('/games/grammar-auction')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-extrabold text-amber-800 transition hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200"
+          >
+            <Gavel className="h-3.5 w-3.5" />
+            Lên Sàn Đấu Giá ($10K)
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href={featureHref('/games/grammar-auction')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-amber-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 text-white shadow-sm">
+                <Gavel className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🔨 Đấu Giá Ngữ Pháp (58)
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Vốn $10K · 2 NPC · Tiếng búa gỗ
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/quest-story')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-emerald-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 text-white shadow-sm">
+                <Compass className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🗺️ Text-RPG London &amp; NYC
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  HP · Tự tin · Túi đồ SVG · 6 Ending
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/noun-lab')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-purple-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-purple-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-sky-600 text-white shadow-sm">
+                <Layers className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🧩 Máy Bung Cụm Danh Từ
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  OSASCOMP · M–P–T · Nén ⇄ Bung
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-purple-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
+
+      {/* Package Q Quick Access Strip: PA Simulator, Realia Lab & Tense Map */}
+      <section className="rounded-3xl border border-indigo-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">
+              <Sparkles className="h-3 w-3" />
+              Tiếng Anh Đời Thực &amp; Bản Đồ Dòng Thời Gian SVG
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              📢 Loa Sân Bay PA, 🧾 Giải Mã “Đồ Thật” &amp; 🔭 Kính Viễn Vọng 12 Thì
+            </h2>
+          </div>
+
+          <Link
+            href={featureHref('/pa-simulator')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-extrabold text-indigo-800 transition hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200"
+          >
+            <Radio className="h-3.5 w-3.5" />
+            Mở Sảnh Sân Bay PA
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href={featureHref('/pa-simulator')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-amber-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-sm">
+                <Radio className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  📢 Loa Sân Bay &amp; Nhà Ga
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  22 bản tin UK/US · Bảng LED &amp; Tiếng ồn
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-amber-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/realia-lab')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-emerald-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+                <FileSearch className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🧾 Giải Mã “Đồ Thật” (17)
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  Menu · Nhãn thuốc/giặt · Biển báo · PCM
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/tense-map')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-purple-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-purple-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-sm">
+                <Telescope className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🔭 Kính Viễn Vọng 12 Thì
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  19 trục SVG · So sánh đôi · Cỗ Máy Thời Gian
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-purple-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
+
+      {/* Package P Quick Access Strip: Phrasal Reactor, Modifier Oops & Preposition Compass */}
+      <section className="rounded-3xl border border-emerald-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+              <Sparkles className="h-3 w-3" />
+              Ngôn Ngữ Học Tri Nhận &amp; Phòng Lab SVG Tương Tác
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+              ⚛️ Lò Phrasal Verbs, 🛠️ Hiểu Nhầm Modifier &amp; 🧭 La Bàn Giới Từ – Nhiệt Kế
+            </h2>
+          </div>
+
+          <Link
+            href={featureHref('/phrasal-reactor')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-extrabold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200"
+          >
+            <Atom className="h-3.5 w-3.5" />
+            Vào Lò Phản Ứng ngay
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href={featureHref('/phrasal-reactor')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-emerald-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+                <Atom className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  ⚛️ Lò Phrasal Verbs (55)
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  12 gốc × 10 hạt · Nam châm đại từ
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/modifier-oops')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-rose-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-rose-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-rose-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-purple-600 text-white shadow-sm">
+                <Wrench className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🛠️ Hiểu Nhầm Tai Hại
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  18 cảnh SVG · Đèn sân khấu only
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-rose-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={featureHref('/preposition-compass')}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-sky-200/80 bg-white/85 p-3.5 transition-all hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-sky-400/50"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-sm">
+                <Compass className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                  🧭 La Bàn Giới Từ &amp; Nhiệt Kế
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  21 không gian SVG · very vs absolutely
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-sky-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
 
       {/* Package O Quick Access Strip: Headlinese Decoder, Quirky Trivia & Time Capsule */}
       <section className="rounded-3xl border border-sky-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
