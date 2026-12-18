@@ -21,6 +21,9 @@ export default async function WritingJournalPage() {
         sm2TargetPool={data.sm2TargetPool}
         initialEntries={data.initialEntries}
         dbAvailable={data.dbAvailable}
+        currentSnapshotStats={data.currentSnapshotStats}
+        initialTimeCapsules={data.initialTimeCapsules}
+        timeCapsulesDbAvailable={data.timeCapsulesDbAvailable}
       />
     </div>
   );

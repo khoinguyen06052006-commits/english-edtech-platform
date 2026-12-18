@@ -638,6 +638,39 @@ export interface Database {
         };
         Relationships: [];
       };
+      time_capsules: {
+        Row: {
+          id: string;
+          user_id: string;
+          title: string;
+          content: string;
+          seal_color: 'crimson' | 'aurora' | 'antique' | 'midnight';
+          created_at: string;
+          unlock_at: string;
+          opened_at: string | null;
+          snapshot_stats: Json;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          title: string;
+          content: string;
+          seal_color?: 'crimson' | 'aurora' | 'antique' | 'midnight';
+          created_at?: string;
+          unlock_at: string;
+          opened_at?: string | null;
+          snapshot_stats?: Json;
+        };
+        Update: {
+          title?: string;
+          content?: string;
+          seal_color?: 'crimson' | 'aurora' | 'antique' | 'midnight';
+          unlock_at?: string;
+          opened_at?: string | null;
+          snapshot_stats?: Json;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       quiz_questions_public: {

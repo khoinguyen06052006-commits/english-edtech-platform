@@ -38,6 +38,14 @@ const PROTECTED_PREFIXES = [
   '/connected-speech',
   '/duel',
   '/timebox',
+  '/subtext-lab',
+  '/punctuation-lab',
+  '/register-dj',
+  '/chat-stories',
+  '/games/idiom-puns',
+  '/roots',
+  '/headlines',
+  '/games/trivia',
 ];
 
 const AUTH_PAGES = ['/login', '/register'];

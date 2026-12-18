@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Blocks,
   BookOpen,
   CheckSquare,
   ChevronDown,
   Compass,
+  Disc3,
   Ear,
+  Eye,
   FileCheck2,
   FileSearch,
   FileText,
@@ -23,12 +26,18 @@ import {
   Layers,
   Landmark,
   LayoutDashboard,
+  Lightbulb,
   LogIn,
+  Mail,
   Menu,
+  MessageCircle,
   MessageSquare,
   Mic,
   Music,
+  Newspaper,
+  Palette,
   PenLine,
+  Quote,
   Radio,
   RotateCcw,
   ScanLine,
@@ -58,6 +67,60 @@ const PRIMARY_NAV_ITEMS = [
 ];
 
 const PRACTICE_DROPDOWN_ITEMS = [
+  {
+    href: '/headlines',
+    label: 'Giải Mã Tiêu Đề Báo (Headlinese)',
+    desc: '28 tiêu đề nén báo chí · Đoán nghĩa & Biên tập viên',
+    icon: Newspaper,
+  },
+  {
+    href: '/games/trivia',
+    label: 'Đố Vui "Hôm Nay Mới Biết" (40)',
+    desc: '40 sự thật kỳ quặc tiếng Anh · Nhịp nhanh 15s',
+    icon: Lightbulb,
+  },
+  {
+    href: '/journal?tab=time-capsule',
+    label: 'Thư Gửi Tương Lai (Time Capsule)',
+    desc: 'Niêm phong dấu sáp SVG · So sánh tiến độ sau 1–12 tháng',
+    icon: Mail,
+  },
+  {
+    href: '/chat-stories',
+    label: 'Truyện Tin Nhắn (Chat Stories)',
+    desc: '8 truyện 2 phút · Chạm lật chuẩn mực & lưu thẻ',
+    icon: MessageCircle,
+  },
+  {
+    href: '/games/idiom-puns',
+    label: 'Đuổi Hình Thành Ngữ (35)',
+    desc: 'Tranh SVG nghĩa đen hài hước · Sổ Sticker',
+    icon: Palette,
+  },
+  {
+    href: '/roots',
+    label: 'Gốc Từ Etymology LEGO',
+    desc: '38 mảnh ghép · 46 từ thật · 12 lịch sử từ',
+    icon: Blocks,
+  },
+  {
+    href: '/subtext-lab',
+    label: 'Máy Đọc Vị Mỉa Mai',
+    desc: '26 tình huống UK/US · Lật mặt nạ & Quiz 10 câu',
+    icon: Eye,
+  },
+  {
+    href: '/punctuation-lab',
+    label: 'Dấu Câu Đổi Mạng (SVG)',
+    desc: '22 bẫy Scare Quotes, Vocative, Oxford & ;',
+    icon: Quote,
+  },
+  {
+    href: '/register-dj',
+    label: 'Bàn Trộn Văn Phong DJ',
+    desc: '22 bộ 3 nấc Casual ⇄ Pro ⇄ Formal C2',
+    icon: Disc3,
+  },
   {
     href: '/duel',
     label: 'Đối Kháng 1v1 (WebRTC)',

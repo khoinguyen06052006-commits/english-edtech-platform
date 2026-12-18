@@ -4,9 +4,12 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  Award,
   Crosshair,
   Gamepad2,
   Grid3X3,
+  Lightbulb,
+  Palette,
   Printer,
   Puzzle,
   Skull,
@@ -32,6 +35,7 @@ interface HubHighScores {
   sentenceBuilder: number;
   confusableWords: number;
   wordRain: number;
+  trivia: number;
 }
 
 export function GamesHubClient({
@@ -45,6 +49,7 @@ export function GamesHubClient({
     sentenceBuilder: 0,
     confusableWords: 0,
     wordRain: 0,
+    trivia: 0,
   });
 
   useEffect(() => {
@@ -62,6 +67,7 @@ export function GamesHubClient({
         sentenceBuilder: readInt(`linguacore_sentence_builder_best_${userId}`),
         confusableWords: readInt(`linguacore_confusable_best_${userId}`),
         wordRain: readInt(`linguacore_word_rain_best_${userId}`),
+        trivia: readInt(`linguacore_trivia_best_${userId}`),
       });
     } catch {
       // Ignore storage read errors safely
@@ -100,7 +106,8 @@ export function GamesHubClient({
                   scores.targetRangeSuddenDeath,
                   scores.sentenceBuilder,
                   scores.confusableWords,
-                  scores.wordRain
+                  scores.wordRain,
+                  scores.trivia
                 ).toLocaleString('vi-VN')}{' '}
                 đ
               </span>
@@ -111,6 +118,101 @@ export function GamesHubClient({
 
       {/* 3 Arcade Game Cards */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {/* Featured Game: English Trivia 40 Quirky Facts */}
+        <Link
+          href="/games/trivia"
+          className="group flex flex-col justify-between rounded-3xl border border-purple-300/80 bg-white/90 p-6 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-purple-400 hover:shadow-xl dark:border-purple-400/40 dark:bg-slate-900/55 dark:hover:border-purple-400/70"
+        >
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-fuchsia-600 text-white shadow-md">
+                <Lightbulb className="h-6 w-6" />
+              </div>
+              <span className="rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-extrabold text-purple-800 dark:border-purple-400/50 dark:bg-purple-500/20 dark:text-purple-200">
+                Mới · 40 Sự Thật
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                🧠 Đố Vui “Hôm Nay Mới Biết”
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                40 sự thật kỳ quặc của tiếng Anh (ghoti = fish, nguồn gốc OK/sandwich/robot, contronyms...) với chế độ Nhịp nhanh 15s &amp; Lướt tự do.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-purple-50 px-2 py-1 text-[11px] font-bold text-purple-800 dark:bg-purple-500/20 dark:text-purple-200">
+                <Sparkles className="h-3 w-3" />
+                Nhịp nhanh 15s
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 dark:bg-sky-500/20 dark:text-sky-200">
+                <Volume2 className="h-3 w-3" />
+                Bộ sưu tập X/40
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-white/10">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {scores.trivia > 0
+                ? `Kỷ lục: ${scores.trivia.toLocaleString('vi-VN')} đ`
+                : '40 sự thật "À há!"'}
+            </span>
+            <span className="inline-flex items-center gap-1 text-sm font-extrabold text-purple-600 transition-transform group-hover:translate-x-0.5 dark:text-purple-300">
+              Khám phá ngay
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+
+        {/* Featured Game: Idiom Puns & 35-Sticker Book */}
+        <Link
+          href="/games/idiom-puns"
+          className="group flex flex-col justify-between rounded-3xl border border-amber-300/80 bg-white/90 p-6 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-amber-400 hover:shadow-xl dark:border-amber-400/40 dark:bg-slate-900/55 dark:hover:border-amber-400/70"
+        >
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 text-white shadow-md">
+                <Palette className="h-6 w-6" />
+              </div>
+              <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-800 dark:border-amber-400/50 dark:bg-amber-500/20 dark:text-amber-200">
+                Mới · 35 Sticker SVG
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                🎨 Đuổi Hình Bắt Thành Ngữ
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Nhìn tranh vẽ nghĩa đen hài hước đoán 35 thành ngữ kinh điển (Elephant in the room, Bite the bullet...) và sưu tầm đủ 35 Sticker phát sáng!
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+                <Award className="h-3 w-3" />
+                Sổ Sticker 35 ảnh
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200">
+                Nguồn gốc &amp; Ví dụ
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-white/10">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              35 tranh SVG hài hước
+            </span>
+            <span className="inline-flex items-center gap-1 text-sm font-extrabold text-amber-600 transition-transform group-hover:translate-x-0.5 dark:text-amber-300">
+              Đoán tranh ngay
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+
         {/* Featured Game: 1v1 P2P WebRTC Duel Arena */}
         <Link
           href="/duel"

@@ -10,6 +10,7 @@ import {
   Flame,
   Lightbulb,
   Loader2,
+  Mail,
   PenLine,
   RefreshCw,
   Save,
@@ -20,12 +21,17 @@ import {
 } from 'lucide-react';
 import { VietlishJournalInlinePanel } from '@/components/linter/VietlishLinterStudio';
 import { ParaphraseChallengeCard } from '@/components/journal/ParaphraseChallengeCard';
+import { TimeCapsuleTab } from '@/components/journal/TimeCapsuleTab';
 import { CEFRLevel } from '@/core/entities/flashcard.entity';
 import {
   countJournalWordsAndSentences,
   matchTargetWordInText,
 } from '@/domain/journal/journal-matcher';
-import { JournalEntryRecord } from '@/infrastructure/queries/journal.queries';
+import {
+  JournalEntryRecord,
+  TimeCapsuleRecord,
+  TimeCapsuleSnapshotStats,
+} from '@/infrastructure/queries/journal.queries';
 import {
   deleteJournalEntryAction,
   saveJournalEntryAction,
@@ -47,6 +53,9 @@ export interface WritingJournalClientProps {
   sm2TargetPool: JournalTargetWord[];
   initialEntries: JournalEntryRecord[];
   dbAvailable: boolean;
+  currentSnapshotStats: TimeCapsuleSnapshotStats;
+  initialTimeCapsules: TimeCapsuleRecord[];
+  timeCapsulesDbAvailable: boolean;
 }
 
 const LEVELS: CEFRLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -84,6 +93,9 @@ export function WritingJournalClient({
   sm2TargetPool,
   initialEntries,
   dbAvailable,
+  currentSnapshotStats,
+  initialTimeCapsules,
+  timeCapsulesDbAvailable,
 }: WritingJournalClientProps) {
   const localStorageKey = `linguacore_journal_entries_${userId}`;
   const { speak, stop: stopSpeech, isSupported: speechSupported } = useSpeech({
@@ -91,6 +103,7 @@ export function WritingJournalClient({
     rate: 0.94,
   });
 
+  const [activeTab, setActiveTab] = useState<'journal' | 'time-capsule'>('journal');
   const [selectedLevel, setSelectedLevel] = useState<CEFRLevel>(userLevel);
   const [promptOffset, setPromptOffset] = useState(0);
   const [wordOffset, setWordOffset] = useState(0);
@@ -105,6 +118,18 @@ export function WritingJournalClient({
     message: string;
   } | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // Sync URL ?tab=time-capsule on client mount (without Suspense boundary issues)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') === 'time-capsule') {
+        setActiveTab('time-capsule');
+      }
+    } catch {
+      // Ignore URL read errors
+    }
+  }, []);
 
   // Merge any localStorage fallback entries with Supabase rows on mount
   useEffect(() => {
@@ -289,6 +314,47 @@ export function WritingJournalClient({
         </div>
       </div>
 
+      {/* Tab Switcher: Daily Journal vs Time Capsule */}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/90 p-1.5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/80">
+        <button
+          type="button"
+          onClick={() => setActiveTab('journal')}
+          className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition sm:flex-none ${
+            activeTab === 'journal'
+              ? 'bg-emerald-100 text-emerald-900 shadow-xs dark:bg-emerald-500/20 dark:text-emerald-200'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+          }`}
+        >
+          <PenLine className="h-4 w-4" />
+          ✍️ Nhật ký viết ngắn
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('time-capsule')}
+          className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition sm:flex-none ${
+            activeTab === 'time-capsule'
+              ? 'bg-purple-100 text-purple-900 shadow-xs dark:bg-purple-500/20 dark:text-purple-200'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+          }`}
+        >
+          <Mail className="h-4 w-4" />
+          ✉️ Thư gửi tương lai
+          <span className="rounded-full bg-purple-600 px-1.5 py-0.5 text-[10px] font-black text-white">
+            Mới
+          </span>
+        </button>
+      </div>
+
+      {activeTab === 'time-capsule' ? (
+        <TimeCapsuleTab
+          userId={userId}
+          userDisplayName={userDisplayName}
+          currentSnapshotStats={currentSnapshotStats}
+          initialCapsules={initialTimeCapsules}
+          dbAvailable={timeCapsulesDbAvailable}
+        />
+      ) : (
+        <>
       {!dbAvailable && (
         <div className="rounded-2xl border border-amber-300/80 bg-amber-50/80 px-4 py-3 text-xs font-medium text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-200">
           Chế độ lưu dự phòng trên trình duyệt đang bật (bạn có thể chạy file{' '}
@@ -634,6 +700,8 @@ export function WritingJournalClient({
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }
