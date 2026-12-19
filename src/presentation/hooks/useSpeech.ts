@@ -1,6 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  notifySpeechEnd,
+  notifySpeechStart,
+} from '@/lib/audio/speech-ducking';
 import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
 
 export interface SpeakOptions {
@@ -168,6 +172,7 @@ export function useSpeech(defaultOptions: SpeakOptions = {}) {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    notifySpeechEnd(true);
     setIsSpeaking(false);
   }, []);
 
@@ -201,9 +206,18 @@ export function useSpeech(defaultOptions: SpeakOptions = {}) {
         }
       }
 
-      utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
+      utterance.onstart = () => {
+        notifySpeechStart();
+        setIsSpeaking(true);
+      };
+      utterance.onend = () => {
+        notifySpeechEnd();
+        setIsSpeaking(false);
+      };
+      utterance.onerror = () => {
+        notifySpeechEnd();
+        setIsSpeaking(false);
+      };
 
       window.speechSynthesis.speak(utterance);
     },

@@ -26,6 +26,7 @@ import {
 import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
+import { StudyEmptyState } from '@/presentation/components/shared/StudyEmptyState';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
 import {
   loadLocalQuizAttempts,
@@ -612,23 +613,22 @@ export function ReviewMistakesClient({
       {weakCards.length === 0 &&
         groups.length === 0 &&
         localAttempts.every((a) => a.wrongReviews.length === 0) && (
-          <Card className="border-dashed p-10 text-center">
-            <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-emerald-500" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Chưa có lỗi sai nào cần ôn tập!
-            </h2>
-            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-              Hãy làm một bài Test từ Kho Từ Vựng để hệ thống tự động theo dõi tiến độ SM-2 của bạn.
-            </p>
-            <div className="mt-5 flex justify-center gap-3">
-              <Button asChild>
-                <Link href="/quizzes">Làm bài Test ngay</Link>
-              </Button>
-              <Button variant="outline" asChild>
-                <Link href="/flashcards">Xem Kho Flashcard</Link>
-              </Button>
-            </div>
-          </Card>
+          <StudyEmptyState
+            icon={CheckCircle2}
+            tone="emerald"
+            title="Tuyệt vời! Chưa có lỗi sai nào cần ôn"
+            description="Bạn đang giữ bảng lỗi hoàn toàn sạch sẽ. Hãy khám phá Từ Của Ngày trên Trang Tổng quan hoặc làm một bài kiểm tra nhanh."
+            action={{
+              label: 'Mở Từ Của Ngày',
+              icon: Sparkles,
+              href: '/dashboard',
+            }}
+            secondaryAction={{
+              label: 'Làm bài ôn nhanh',
+              icon: Zap,
+              href: '/quizzes',
+            }}
+          />
         )}
     </div>
   );

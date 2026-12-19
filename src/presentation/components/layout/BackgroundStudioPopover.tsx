@@ -6,6 +6,7 @@ import {
   Check,
   Clock,
   Focus,
+  Headphones,
   Palette,
   RotateCcw,
   Sparkles,
@@ -14,6 +15,7 @@ import {
 import { triggerSkyPulse, SkyPulseTone } from '@/lib/events/sky-pulse';
 import { useBackgroundStudio } from '@/presentation/components/providers/BackgroundStudioProvider';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
+import { useGlobalStudyDock } from '@/presentation/components/providers/GlobalStudyDockProvider';
 import {
   BACKGROUND_WORLD_LIST,
   CIRCADIAN_PALETTES,
@@ -66,6 +68,7 @@ export function BackgroundStudioPopover() {
     isFocusCalmActive,
     resetToDefaults,
   } = useBackgroundStudio();
+  const { isDockActive, openDock, stopAllAndCloseDock } = useGlobalStudyDock();
 
   const [open, setOpen] = useState(false);
   const [pulseStep, setPulseStep] = useState(0);
@@ -468,24 +471,46 @@ export function BackgroundStudioPopover() {
 
           <div className="my-3 border-t border-slate-200/80 dark:border-white/10" />
 
-          {/* 5. Footer Actions: Test Sky Pulse + Reset Defaults */}
-          <div className="flex items-center justify-between gap-2">
+          {/* 5. Footer Actions: Study Mini-Dock + Test Sky Pulse + Reset Defaults */}
+          <div className="space-y-2">
             <button
               type="button"
-              onClick={handleTestPulse}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
+              onClick={() => {
+                if (isDockActive) {
+                  stopAllAndCloseDock();
+                } else {
+                  openDock();
+                  setOpen(false);
+                }
+              }}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
             >
-              <Wand2 className="h-3.5 w-3.5" />
-              Thử Sky Pulse
+              <Headphones className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>
+                {isDockActive
+                  ? 'Tắt Mini-Dock Âm thanh & Pomodoro'
+                  : 'Mở Mini-Dock Âm thanh & Pomodoro'}
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={resetToDefaults}
-              className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200/80 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              <RotateCcw className="h-3 w-3" />
-              Mặc định
-            </button>
+
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={handleTestPulse}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100 active:scale-[0.98] dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
+              >
+                <Wand2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Thử Sky Pulse
+              </button>
+              <button
+                type="button"
+                onClick={resetToDefaults}
+                className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200/80 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100 active:scale-[0.98] dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
+                Mặc định
+              </button>
+            </div>
           </div>
         </div>
       )}

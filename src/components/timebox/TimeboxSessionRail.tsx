@@ -104,11 +104,14 @@ export function TimeboxSessionRail() {
 
   if (minimized) {
     return (
-      <div className="fixed bottom-4 right-4 z-40">
+      <div
+        data-no-print="true"
+        className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-3 z-40 sm:left-4 lg:bottom-4"
+      >
         <button
           type="button"
           onClick={() => setMinimized(false)}
-          className="inline-flex items-center gap-2 rounded-full border border-emerald-400/50 bg-slate-900/90 px-4 py-2 text-xs font-extrabold text-emerald-200 shadow-2xl backdrop-blur-xl transition hover:scale-105"
+          className="inline-flex items-center gap-2 rounded-full border border-emerald-400/50 bg-slate-900/90 px-4 py-2 text-xs font-extrabold tabular-nums text-emerald-200 shadow-2xl backdrop-blur-xl transition hover:scale-105"
         >
           <Clock className="h-3.5 w-3.5 text-amber-300" />
           <span>
@@ -122,13 +125,16 @@ export function TimeboxSessionRail() {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-3 z-40 flex justify-center sm:inset-x-6">
+    <div
+      data-no-print="true"
+      className="pointer-events-none fixed inset-x-3 bottom-3 z-40 flex justify-center sm:inset-x-6"
+    >
       <div className="pointer-events-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/40 bg-slate-900/92 px-4 py-3 text-slate-100 shadow-2xl backdrop-blur-xl">
         {/* Left: Active Step & Progress Dots */}
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex flex-col items-center rounded-xl border border-amber-400/35 bg-amber-500/15 px-2.5 py-1.5 text-amber-200">
             <span className="text-[9px] font-bold uppercase">Còn lại</span>
-            <span className="font-mono text-sm font-black leading-none">
+            <span className="font-mono text-sm font-black leading-none tabular-nums">
               {formatCountdown(remainingSec)}
             </span>
           </div>

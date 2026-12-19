@@ -196,7 +196,9 @@ export class StudyRoomAmbientMixer {
   private shortNoiseBuffer: AudioBuffer | null = null;
 
   private volumes: AmbientVolumes = { ...ZERO_AMBIENT_VOLUMES };
+  private masterVolume = 85; // 0..100
   private muted = false;
+  private ducked = false;
   private lofiActivated = false;
   private disposed = false;
 
@@ -452,7 +454,11 @@ export class StudyRoomAmbientMixer {
     const now = this.ctx?.currentTime ?? 0;
 
     if (this.ctx && this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.85, now, 0.04);
+      const duckFactor = this.ducked ? 0.25 : 1;
+      const targetMaster = this.muted
+        ? 0
+        : (this.masterVolume / 100) * duckFactor;
+      this.masterGain.gain.setTargetAtTime(targetMaster, now, 0.06);
 
       const scaling: Record<Exclude<AmbientChannelId, 'lofi'>, number> = {
         rain: 0.48,
@@ -474,7 +480,10 @@ export class StudyRoomAmbientMixer {
     }
 
     // Channel 6: Reuse Lo-Fi synth from targetRangeAudio without overwriting saved user prefs
-    const effectiveLofi = this.muted ? 0 : this.volumes.lofi / 100;
+    const duckFactor = this.ducked ? 0.25 : 1;
+    const effectiveLofi = this.muted
+      ? 0
+      : (this.volumes.lofi / 100) * (this.masterVolume / 100) * duckFactor;
     if (effectiveLofi > 0.01) {
       this.lofiActivated = true;
       targetRangeAudio.unlock();
@@ -528,6 +537,25 @@ export class StudyRoomAmbientMixer {
     }
 
     this.syncAllGains();
+  }
+
+  public setMasterVolume(percent: number): void {
+    this.masterVolume = clampPercent(percent);
+    this.syncAllGains();
+  }
+
+  public setDucking(nextDucked: boolean): void {
+    if (this.ducked === nextDucked) return;
+    this.ducked = nextDucked;
+    this.syncAllGains();
+  }
+
+  public stopAndRelease(): void {
+    this.volumes = { ...ZERO_AMBIENT_VOLUMES };
+    this.ducked = false;
+    this.dispose();
+    // Allow re-initialization cleanly on future user interaction
+    this.disposed = false;
   }
 
   public setMuted(nextMuted: boolean): void {

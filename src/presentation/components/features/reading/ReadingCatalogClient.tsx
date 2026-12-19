@@ -25,6 +25,7 @@ import {
   UserReadingProgress,
 } from '@/core/entities/reading.entity';
 import { Button } from '@/presentation/components/ui/button';
+import { StudyEmptyState } from '@/presentation/components/shared/StudyEmptyState';
 
 const PAGE_SIZE = 12;
 
@@ -399,21 +400,17 @@ export function ReadingCatalogClient({
 
       {/* Passage Grid */}
       {paginatedPassages.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center dark:border-white/15 dark:bg-slate-900/75">
-          <FileText className="h-10 w-10 text-slate-300 dark:text-slate-500" />
-          <p className="mt-3 text-base font-bold text-slate-800">
-            Không tìm thấy bài đọc phù hợp với bộ lọc hiện tại
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Hãy đặt lại bộ lọc hoặc chọn cấp độ CEFR khác để tiếp tục luyện đọc.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-              Đặt lại bộ lọc
-            </Button>
-          </div>
-        </div>
+        <StudyEmptyState
+          icon={FileText}
+          tone="indigo"
+          title="Không tìm thấy bài đọc phù hợp với bộ lọc hiện tại"
+          description="Hãy xóa bộ lọc hoặc chọn cấp độ CEFR khác để tiếp tục luyện đọc phân cấp A1–C2."
+          action={{
+            label: 'Xóa bộ lọc',
+            icon: RotateCcw,
+            onClick: resetFilters,
+          }}
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {paginatedPassages.map((passage) => {

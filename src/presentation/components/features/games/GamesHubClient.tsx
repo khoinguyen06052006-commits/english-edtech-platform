@@ -104,7 +104,7 @@ export function GamesHubClient({
               <span className="block text-[11px] text-indigo-100">
                 Tổng kỷ lục cao nhất
               </span>
-              <span className="inline-flex items-center gap-1.5 text-xl font-black text-amber-300">
+              <span className="inline-flex items-center gap-1.5 text-xl font-black tabular-nums text-amber-300">
                 <Trophy className="h-5 w-5" />
                 {Math.max(
                   scores.targetRangeStandard,
@@ -126,7 +126,7 @@ export function GamesHubClient({
         {/* Featured Game: Grammar Auction ($10,000 Virtual Bankroll) */}
         <Link
           href="/games/grammar-auction"
-          className="group flex flex-col justify-between rounded-3xl border border-amber-300/80 bg-white/90 p-6 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-amber-500 hover:shadow-xl dark:border-amber-400/40 dark:bg-slate-900/55 dark:hover:border-amber-400/70"
+          className="group flex flex-col justify-between rounded-3xl border border-amber-300/80 bg-white/95 p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-amber-500 hover:shadow-xl dark:border-amber-400/40 dark:bg-slate-900/80 dark:hover:border-amber-400/70"
         >
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-3">

@@ -46,7 +46,9 @@ import { Input } from '@/presentation/components/ui/input';
 import { Progress } from '@/presentation/components/ui/progress';
 import { Tabs, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
 import { useAccentPreference } from '@/presentation/components/providers/AccentPreferenceProvider';
-import { useBackgroundStudio } from '@/presentation/components/providers/BackgroundStudioProvider';
+import { useFocusMode } from '@/presentation/components/providers/FocusModeProvider';
+import { FocusSessionBar } from '@/presentation/components/shared/FocusSessionBar';
+import { StudyEmptyState } from '@/presentation/components/shared/StudyEmptyState';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
 import { DeckQuickQuizTrigger } from '@/presentation/components/features/quizzes/DeckQuickQuizTrigger';
 import {
@@ -237,16 +239,17 @@ export function FlashcardSession({
   );
 
   const { accent, toggleAccent } = useAccentPreference();
-  const { setFocusCalmOverride } = useBackgroundStudio();
+  const { setFocusActive } = useFocusMode();
   const { isSupported: speechSupported, isSpeaking, speak, stop } = useSpeech({
     rate: 0.92,
   });
 
-  // Auto-Calm on Focus while user is typing in Dictation mode
+  // Layer 2 Focus Mode: active whenever a flashcard item is actively being studied
+  const hasActiveCard = queue.length > 0 && currentIndex < queue.length;
   useEffect(() => {
-    setFocusCalmOverride(studyMode === 'dictation');
-    return () => setFocusCalmOverride(false);
-  }, [studyMode, setFocusCalmOverride]);
+    setFocusActive(hasActiveCard);
+    return () => setFocusActive(false);
+  }, [hasActiveCard, setFocusActive]);
 
   // Subtle Reactive Sky Pulse when completing a Flashcard session
   const sessionCompleted = queue.length > 0 && currentIndex >= queue.length;
@@ -663,36 +666,24 @@ export function FlashcardSession({
   // Empty deck view (only when deck truly has 0 cards)
   if (queue.length === 0) {
     return (
-      <Card className="mx-auto max-w-xl p-8 text-center">
-        <Sparkles className="mx-auto mb-3 h-12 w-12 text-amber-500" />
-        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-          Chưa có thẻ nào trong bộ này
-        </h2>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-          {deckId === 'demo-deck-mistakes' ? (
-            <>
-              Hãy làm thử một bài Test và bấm{' '}
-              <strong>&ldquo;Lưu từ/câu sai vào Flashcard&rdquo;</strong> để tự động tạo thẻ ôn tập.
-            </>
-          ) : (
-            'Bộ thẻ này hiện chưa có từ vựng nào. Hãy thêm từ vựng mới vào bộ thẻ để bắt đầu học.'
-          )}
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          {deckId === 'demo-deck-mistakes' ? (
-            <Button asChild>
-              <Link href="/quizzes">Làm bài Test ngay</Link>
-            </Button>
-          ) : (
-            <Button asChild>
-              <Link href={`/flashcards/${deckId}`}>Mở chi tiết bộ thẻ</Link>
-            </Button>
-          )}
-          <Button variant="outline" asChild>
-            <Link href="/flashcards">Kho Flashcard</Link>
-          </Button>
-        </div>
-      </Card>
+      <div className="mx-auto max-w-xl">
+        <StudyEmptyState
+          icon={Layers}
+          tone="amber"
+          title="Chưa có thẻ nào trong bộ này"
+          description={
+            deckId === 'demo-deck-mistakes'
+              ? 'Hãy làm thử một bài Test và nhấn "Lưu từ/câu sai vào Flashcard" để tự động tạo thẻ ôn tập.'
+              : 'Bộ thẻ này hiện chưa có từ vựng nào. Hãy thêm từ mới hoặc khám phá Cây Từ Vựng để bắt đầu học.'
+          }
+          action={
+            deckId === 'demo-deck-mistakes'
+              ? { label: 'Làm bài Test ngay', href: '/quizzes' }
+              : { label: 'Mở chi tiết bộ thẻ', href: `/flashcards/${deckId}` }
+          }
+          secondaryAction={{ label: 'Khám phá Cây Từ Vựng', href: '/mindmap' }}
+        />
+      </div>
     );
   }
 
@@ -789,7 +780,7 @@ export function FlashcardSession({
           />
           <Button
             size="lg"
-            className="border-b-4 border-emerald-700 bg-emerald-500 hover:bg-emerald-600"
+            className="border-b-4 border-emerald-900 bg-emerald-700 text-white hover:bg-emerald-800 dark:border-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400"
             asChild
           >
             <Link
@@ -813,64 +804,52 @@ export function FlashcardSession({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      {/* Top Progress Bar & Header */}
+      {/* Unified FocusSessionBar */}
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href={
-              deckId === 'demo-deck-mistakes'
-                ? '/flashcards'
-                : `/flashcards/${deckId}`
-            }
-            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/75 dark:hover:text-slate-100"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {deckId === 'demo-deck-mistakes' ? 'Kho Flashcard' : 'Bộ thẻ'}
-          </Link>
-
-          <div className="text-center">
-            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{deckTitle}</p>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              Thẻ {currentIndex + 1} / {queue.length} · EF:{' '}
-              {(progress?.easeFactor ?? 2.5).toFixed(2)}
-              {isDemoMode ? ' · Demo' : ''}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleToggleSchedulerMode}
-              title={
-                srsPrefs.schedulerMode === 'fsrs'
-                  ? `Đang dùng lõi FSRS (mục tiêu giữ trí nhớ ${Math.round(srsPrefs.requestRetention * 100)}%) — bấm để chuyển về SM-2`
-                  : 'Đang dùng SM-2 cổ điển — bấm để bật lõi FSRS thế hệ mới'
-              }
-              className={`rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition ${
-                srsPrefs.schedulerMode === 'fsrs'
-                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
-                  : 'border-slate-200 bg-white/90 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200'
-              }`}
-            >
-              {srsPrefs.schedulerMode === 'fsrs'
-                ? `⚡ FSRS ${Math.round(srsPrefs.requestRetention * 100)}%`
-                : 'SM-2'}
-            </button>
-            <button
-              type="button"
-              onClick={toggleAccent}
-              title="Chuyển nhanh giọng đọc Anh–Mỹ (US) / Anh–Anh (UK)"
-              className="rounded-full border border-slate-200 bg-white/90 px-2.5 py-1 text-[11px] font-extrabold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200"
-            >
-              {accent === 'en-GB' ? '🇬🇧 UK' : '🇺🇸 US'}
-            </button>
-            <Badge variant="outline" className="bg-indigo-50 text-indigo-700 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200">
-              {progressPercent}%
-            </Badge>
-          </div>
-        </div>
-
-        <Progress value={progressPercent} className="h-2.5" />
+        <FocusSessionBar
+          title={deckTitle}
+          subtitle={`EF: ${(progress?.easeFactor ?? 2.5).toFixed(2)}${isDemoMode ? ' · Demo' : ''}`}
+          backHref={
+            deckId === 'demo-deck-mistakes'
+              ? '/flashcards'
+              : `/flashcards/${deckId}`
+          }
+          backLabel={deckId === 'demo-deck-mistakes' ? 'Kho thẻ' : 'Bộ thẻ'}
+          current={currentIndex + 1}
+          total={queue.length}
+          progressPercent={progressPercent}
+          counterLabel={`${currentIndex + 1} / ${queue.length} thẻ`}
+          rightSlot={
+            <>
+              <button
+                type="button"
+                onClick={handleToggleSchedulerMode}
+                title={
+                  srsPrefs.schedulerMode === 'fsrs'
+                    ? `Đang dùng lõi FSRS (mục tiêu giữ trí nhớ ${Math.round(srsPrefs.requestRetention * 100)}%) — bấm để chuyển về SM-2`
+                    : 'Đang dùng SM-2 cổ điển — bấm để bật lõi FSRS thế hệ mới'
+                }
+                className={`rounded-xl border px-2 py-1 text-[11px] font-extrabold tabular-nums transition active:scale-[0.98] ${
+                  srsPrefs.schedulerMode === 'fsrs'
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200'
+                }`}
+              >
+                {srsPrefs.schedulerMode === 'fsrs'
+                  ? `FSRS ${Math.round(srsPrefs.requestRetention * 100)}%`
+                  : 'SM-2'}
+              </button>
+              <button
+                type="button"
+                onClick={toggleAccent}
+                title="Chuyển nhanh giọng đọc Anh–Mỹ (US) / Anh–Anh (UK)"
+                className="rounded-xl border border-slate-200 bg-white px-2 py-1 text-[11px] font-extrabold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 active:scale-[0.98] dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200"
+              >
+                {accent === 'en-GB' ? 'UK' : 'US'}
+              </button>
+            </>
+          }
+        />
 
         {autoAllBanner && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200">
@@ -884,17 +863,17 @@ export function FlashcardSession({
         {allItems.length > dueItems.length &&
           dueItems.length > 0 &&
           deckId !== 'demo-deck-mistakes' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs backdrop-blur-md dark:border-white/10 dark:bg-slate-900/80">
-              <span className="font-semibold text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs dark:border-white/10 dark:bg-slate-900/80">
+              <span className="font-semibold text-slate-600 dark:text-slate-400">
                 Phạm vi phiên học:
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleScopeChange('due')}
-                  className={`rounded-xl border px-3 py-1.5 font-bold transition ${
+                  className={`rounded-xl border px-3 py-1.5 font-bold transition active:scale-[0.98] ${
                     queueScope === 'due'
-                      ? 'border-emerald-500 bg-emerald-500 text-white shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200'
+                      ? 'border-emerald-700 bg-emerald-700 text-white shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500 dark:text-emerald-950'
                       : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -903,7 +882,7 @@ export function FlashcardSession({
                 <button
                   type="button"
                   onClick={() => handleScopeChange('all')}
-                  className={`rounded-xl border px-3 py-1.5 font-bold transition ${
+                  className={`rounded-xl border px-3 py-1.5 font-bold transition active:scale-[0.98] ${
                     queueScope === 'all'
                       ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
                       : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:bg-slate-800'

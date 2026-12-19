@@ -37,6 +37,7 @@ import {
   saveJournalEntryAction,
 } from '@/presentation/actions/journal.actions';
 import { Button } from '@/presentation/components/ui/button';
+import { StudyEmptyState } from '@/presentation/components/shared/StudyEmptyState';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
 import {
   JOURNAL_PROMPTS,
@@ -616,10 +617,20 @@ export function WritingJournalClient({
         </div>
 
         {entries.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-8 text-center text-sm text-slate-500 dark:border-white/15 dark:bg-slate-800/50 dark:text-slate-400">
-            Bạn chưa lưu bài nhật ký nào. Hãy hoàn thành đoạn viết đầu tiên dài từ
-            15 từ trở lên ở phía trên để giữ chuỗi Streak nhé!
-          </div>
+          <StudyEmptyState
+            icon={PenLine}
+            tone="emerald"
+            compact
+            title="Chưa có bài nhật ký nào được lưu"
+            description="Hoàn thành đoạn viết đầu tiên từ 15 từ trở lên và dùng các từ SM-2 gợi ý ở phía trên để giữ chuỗi Streak mỗi ngày."
+            action={{
+              label: 'Bắt đầu viết ngay',
+              icon: PenLine,
+              onClick: () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              },
+            }}
+          />
         ) : (
           <div className="space-y-3">
             {entries.map((entry) => (

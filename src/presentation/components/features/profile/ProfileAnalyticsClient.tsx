@@ -58,6 +58,8 @@ import {
 } from '@/presentation/components/features/companion/StudyCatCompanion';
 import { StudyHeatmap365 } from '@/presentation/components/features/profile/StudyHeatmap365';
 import { ForgettingCurvePanel } from '@/presentation/components/features/profile/ForgettingCurvePanel';
+import { StudyEmptyState } from '@/presentation/components/shared/StudyEmptyState';
+import { ChartSkeleton } from '@/presentation/components/shared/StudySkeleton';
 import { OfflineVaultPanel } from '@/presentation/components/features/offline/OfflineVaultPanel';
 import { TurboOfflineBrainPanel } from '@/presentation/components/features/local-ai/TurboOfflineBrainPanel';
 import type { FsrsMemoryInput } from '@/domain/srs/fsrs-engine';
@@ -422,7 +424,28 @@ export function ProfileAnalyticsClient({
         </div>
 
         <div className="h-72 w-full">
-          {mounted ? (
+          {!mounted ? (
+            <ChartSkeleton className="h-full" />
+          ) : logs.length === 0 ? (
+            <StudyEmptyState
+              icon={BarChart3}
+              tone="emerald"
+              compact
+              className="h-full"
+              title="Chưa có dữ liệu thống kê học tập"
+              description="Hãy ôn 5 thẻ Flashcard hoặc hoàn thành 1 bài kiểm tra để biểu đồ tiến độ 7/30 ngày bắt đầu ghi nhận hành trình của bạn."
+              action={{
+                label: 'Ôn Flashcard ngay',
+                icon: BookOpen,
+                href: '/flashcards',
+              }}
+              secondaryAction={{
+                label: 'Kiểm tra trình độ 3 phút',
+                icon: Target,
+                href: '/placement-test',
+              }}
+            />
+          ) : (
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
                 data={chartData}
@@ -503,10 +526,6 @@ export function ProfileAnalyticsClient({
                 />
               </ComposedChart>
             </ResponsiveContainer>
-          ) : (
-            <div className="flex h-full items-center justify-center rounded-2xl bg-slate-50 text-xs text-slate-400 dark:border dark:border-white/10 dark:bg-slate-800/75">
-              Đang tải biểu đồ tiến độ...
-            </div>
           )}
         </div>
       </Card>

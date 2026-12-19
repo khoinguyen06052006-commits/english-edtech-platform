@@ -1,6 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  notifySpeechEnd,
+  notifySpeechStart,
+} from '@/lib/audio/speech-ducking';
 
 export interface SpeechSequenceItem {
   key: string;
@@ -75,6 +79,7 @@ export function useReadingSpeech() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    notifySpeechEnd(true);
   }, []);
 
   const speakSingle = useCallback(
@@ -98,6 +103,9 @@ export function useReadingSpeech() {
       if (voiceRef.current) {
         utterance.voice = voiceRef.current;
       }
+      utterance.onstart = () => notifySpeechStart();
+      utterance.onend = () => notifySpeechEnd();
+      utterance.onerror = () => notifySpeechEnd();
       window.speechSynthesis.speak(utterance);
     },
     [rate]
@@ -138,11 +146,14 @@ export function useReadingSpeech() {
           utterance.voice = voiceRef.current;
         }
 
+        utterance.onstart = () => notifySpeechStart();
         utterance.onend = () => {
+          notifySpeechEnd();
           if (sequenceRunIdRef.current !== runId) return;
           step(idx + 1);
         };
         utterance.onerror = () => {
+          notifySpeechEnd();
           if (sequenceRunIdRef.current !== runId) return;
           setIsPlayingSequence(false);
           setActiveSentenceKey(null);

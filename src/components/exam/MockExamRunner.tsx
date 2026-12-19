@@ -28,6 +28,8 @@ import {
   MockExamQuestion,
 } from '@/presentation/actions/mock-exam.actions';
 import { saveMistakeToFlashcardAction } from '@/presentation/actions/quiz.actions';
+import { useFocusMode } from '@/presentation/components/providers/FocusModeProvider';
+import { FocusSessionBar } from '@/presentation/components/shared/FocusSessionBar';
 import { persistSavedMistakeCard } from '@/shared/data/demo-learning-data';
 
 const MOCK_HISTORY_STORAGE_KEY = 'linguacore_mock_exam_history_v1';
@@ -130,7 +132,13 @@ export function MockExamRunner({
 }: {
   userDisplayName: string;
 }) {
+  const { setFocusActive } = useFocusMode();
   const [stage, setStage] = useState<'lobby' | 'exam' | 'result'>('lobby');
+
+  useEffect(() => {
+    setFocusActive(stage === 'exam');
+    return () => setFocusActive(false);
+  }, [stage, setFocusActive]);
   const [loadingFormat, setLoadingFormat] = useState<MockExamFormatId | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [exam, setExam] = useState<GeneratedMockExam | null>(null);
@@ -397,50 +405,30 @@ export function MockExamRunner({
   // ───────────────────────────────────────────────────────────────────────────
   if (stage === 'exam' && exam && currentQuestion) {
     const isRedWarning = secondsLeft <= 60;
-    const isOrangeWarning = secondsLeft <= 180 && secondsLeft > 60;
 
     return (
       <div className="space-y-4">
-        {/* Sticky Exam Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-white/95 px-4 py-3 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/80">
-          <div className="flex items-center gap-3">
-            <span className="rounded-xl bg-indigo-600 px-3 py-1 text-xs font-black text-white">
-              {exam.formatId}
-            </span>
-            <div>
-              <p className="text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
-                {exam.formatTitle}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Đã trả lời: {answeredCount}/{exam.questions.length} · Cắm cờ:{' '}
-                {flaggedCount}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-1.5 font-mono text-sm font-black ${
-                isRedWarning
-                  ? 'border-rose-400 bg-rose-50 text-rose-700 animate-pulse dark:border-rose-400/60 dark:bg-rose-500/20 dark:text-rose-200'
-                  : isOrangeWarning
-                    ? 'border-amber-400 bg-amber-50 text-amber-800 dark:border-amber-400/60 dark:bg-amber-500/20 dark:text-amber-200'
-                    : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200'
-              }`}
-            >
-              <Clock className="h-4 w-4" />
-              {formatTimer(secondsLeft)}
-            </div>
-
+        <FocusSessionBar
+          title={`${exam.formatId} · ${exam.formatTitle}`}
+          subtitle={`Đã trả lời: ${answeredCount}/${exam.questions.length} · Cắm cờ: ${flaggedCount}`}
+          onBack={() => setStage('lobby')}
+          backLabel="Sảnh thi"
+          onExit={() => setStage('lobby')}
+          current={answeredCount}
+          total={exam.questions.length}
+          counterLabel={`${answeredCount} / ${exam.questions.length} câu`}
+          timerText={formatTimer(secondsLeft)}
+          timerUrgent={isRedWarning}
+          rightSlot={
             <button
               type="button"
               onClick={handleSubmitExam}
-              className="rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-600 active:translate-y-0.5"
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-emerald-700 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400"
             >
-              Nộp bài thi
+              Nộp bài
             </button>
-          </div>
-        </div>
+          }
+        />
 
         {/* Mobile Split Tab Switcher */}
         <div className="grid grid-cols-2 gap-2 lg:hidden">

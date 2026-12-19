@@ -17,6 +17,8 @@ import {
   SubmittedQuestionAnswer,
 } from '@/core/entities/quiz.entity';
 import { QuizGraderService } from '@/core/services/quiz-grader.service';
+import { useFocusMode } from '@/presentation/components/providers/FocusModeProvider';
+import { FocusSessionBar } from '@/presentation/components/shared/FocusSessionBar';
 import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
@@ -59,6 +61,12 @@ export function QuizRoom({
 }: QuizRoomProps) {
   const effectiveTimeLimit =
     timeLimitSeconds ?? Math.max(45, questions.length * 45);
+  const { setFocusActive } = useFocusMode();
+
+  useEffect(() => {
+    setFocusActive(true);
+    return () => setFocusActive(false);
+  }, [setFocusActive]);
 
   const [startedAt] = useState(() => new Date().toISOString());
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -359,46 +367,25 @@ export function QuizRoom({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      {/* Top Focus Bar */}
-      <Card className="p-4 sm:px-6 sm:py-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {onExit && (
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={onExit}
-                title="Quay lại cấu hình"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-            )}
-            <div>
-              <h1 className="text-base font-extrabold text-slate-900 sm:text-lg dark:text-slate-100">
-                {quizTitle}
-              </h1>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Đã làm {answeredCount}/{questions.length} câu ({progressPercent}%)
-                {flaggedCount > 0 ? ` · ${flaggedCount} câu cần xem lại` : ''}
-              </p>
-            </div>
-          </div>
-
-          <div
-            className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2 font-mono text-sm font-extrabold ${
-              isLowTime
-                ? 'animate-pulse border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-400/50 dark:bg-rose-500/20 dark:text-rose-200'
-                : 'border-slate-200 bg-slate-50 text-slate-800 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-200'
-            }`}
-          >
-            <Clock className="h-4 w-4" />
-            <span>{formatClock(remainingSeconds)}</span>
-          </div>
-        </div>
-
-        <Progress value={progressPercent} className="mt-4 h-2.5" />
-      </Card>
+      {/* Unified FocusSessionBar */}
+      <FocusSessionBar
+        title={quizTitle}
+        subtitle={
+          flaggedCount > 0
+            ? `Đã làm ${answeredCount}/${questions.length} câu · ${flaggedCount} câu cắm cờ`
+            : `Đã làm ${answeredCount}/${questions.length} câu (${progressPercent}%)`
+        }
+        onBack={onExit}
+        backHref={onExit ? undefined : '/quizzes'}
+        backLabel="Cấu hình"
+        onExit={onExit}
+        current={answeredCount}
+        total={questions.length}
+        progressPercent={progressPercent}
+        counterLabel={`${answeredCount} / ${questions.length} câu`}
+        timerText={formatClock(remainingSeconds)}
+        timerUrgent={isLowTime}
+      />
 
       {/* Split Workspace: Navigator Sidebar + Active Question Canvas */}
       <div className="grid gap-6 lg:grid-cols-12">

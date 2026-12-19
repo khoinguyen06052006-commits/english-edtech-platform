@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  Bell,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
@@ -29,73 +30,16 @@ import type { StudyRoomServerData } from '@/infrastructure/queries/study-room.qu
 import {
   AMBIENT_CHANNELS,
   AMBIENT_PRESETS,
-  AmbientChannelId,
-  AmbientVolumes,
-  StudyRoomAmbientMixer,
-  ZERO_AMBIENT_VOLUMES,
 } from '@/lib/audio/ambient-mixer';
 import { fetchTargetRangeCardsAction } from '@/presentation/actions/game.actions';
-import { recordPomodoroFocusSessionAction } from '@/presentation/actions/study-room.actions';
-import { enqueueOfflineStudyLog } from '@/lib/offline/offline-vault';
 import { OfflineVaultStatusPill } from '@/presentation/components/features/offline/OfflineVaultPanel';
 import { StudyCatCompanion } from '@/presentation/components/features/companion/StudyCatCompanion';
 import {
   ComboboxDeckItem,
   DeckSearchCombobox,
 } from '@/presentation/components/features/games/DeckSearchCombobox';
+import { useGlobalStudyDock } from '@/presentation/components/providers/GlobalStudyDockProvider';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
-
-type PomodoroPresetKey = '25_5' | '50_10' | 'custom';
-type PomodoroPhase = 'focus' | 'break';
-
-const STUDY_ROOM_FOCUS_LOG_KEY = 'linguacore_study_room_focus_log_v1';
-
-interface LocalFocusDailyLog {
-  date: string;
-  sessionsCompleted: number;
-  totalFocusMinutes: number;
-}
-
-function getTodayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function loadLocalFocusLog(): LocalFocusDailyLog {
-  const today = getTodayIso();
-  if (typeof window === 'undefined') {
-    return { date: today, sessionsCompleted: 0, totalFocusMinutes: 0 };
-  }
-  try {
-    const raw = window.localStorage.getItem(STUDY_ROOM_FOCUS_LOG_KEY);
-    if (!raw) {
-      return { date: today, sessionsCompleted: 0, totalFocusMinutes: 0 };
-    }
-    const parsed = JSON.parse(raw) as Partial<LocalFocusDailyLog>;
-    if (parsed.date !== today) {
-      return { date: today, sessionsCompleted: 0, totalFocusMinutes: 0 };
-    }
-    return {
-      date: today,
-      sessionsCompleted: Math.max(0, Number(parsed.sessionsCompleted) || 0),
-      totalFocusMinutes: Math.max(0, Number(parsed.totalFocusMinutes) || 0),
-    };
-  } catch {
-    return { date: today, sessionsCompleted: 0, totalFocusMinutes: 0 };
-  }
-}
-
-function saveLocalFocusLog(log: LocalFocusDailyLog): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STUDY_ROOM_FOCUS_LOG_KEY, JSON.stringify(log));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
 
 function formatClock(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -111,27 +55,35 @@ export function FocusStudyRoomClient({
 }) {
   const { speak, stop: stopSpeech, isSupported: speechSupported } = useSpeech();
 
-  // Ambient Mixer State (AudioContext strictly lazy via user click)
-  const mixerRef = useRef<StudyRoomAmbientMixer | null>(null);
-  const [volumes, setVolumes] = useState<AmbientVolumes>({
-    ...ZERO_AMBIENT_VOLUMES,
-  });
-  const [activePresetId, setActivePresetId] = useState<string | null>(null);
-  const [isMuted, setIsMuted] = useState(false);
-
-  // Pomodoro State
-  const [presetKey, setPresetKey] = useState<PomodoroPresetKey>('25_5');
-  const [customFocusMin, setCustomFocusMin] = useState(30);
-  const [customBreakMin, setCustomBreakMin] = useState(5);
-  const [phase, setPhase] = useState<PomodoroPhase>('focus');
-  const [secondsLeft, setSecondsLeft] = useState(25 * 60);
-  const [isRunning, setIsRunning] = useState(false);
-  const [focusLog, setFocusLog] = useState<LocalFocusDailyLog>({
-    date: getTodayIso(),
-    sessionsCompleted: 0,
-    totalFocusMinutes: 0,
-  });
-  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  // Read & write directly from GlobalStudyDockProvider so audio + Pomodoro persist across routes!
+  const {
+    volumes,
+    activePresetId,
+    isMuted,
+    activeChannelsCount,
+    setChannelVolume: handleChannelChange,
+    applyPreset: handleApplyPreset,
+    silenceAllAudio: handleSilenceAll,
+    toggleMute: handleToggleMasterMute,
+    presetKey,
+    customFocusMin,
+    customBreakMin,
+    activeFocusMinutes,
+    activeBreakMinutes,
+    phase,
+    secondsLeft,
+    phaseTotalSeconds,
+    isRunning,
+    focusLog,
+    syncNotice,
+    selectPomodoroPreset: handleSelectPomodoroPreset,
+    setCustomFocusMin,
+    setCustomBreakMin,
+    togglePomodoroRunning,
+    resetPomodoro: handleResetTimer,
+    togglePomodoroPhase: handleTogglePhase,
+    playPomodoroChime,
+  } = useGlobalStudyDock();
 
   // Pinned Quick Flashcard Widget State
   const [pinnedDeckId, setPinnedDeckId] = useState<string>(
@@ -142,188 +94,12 @@ export function FocusStudyRoomClient({
   const [cardIndex, setCardIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
 
-  const getMixer = useCallback((): StudyRoomAmbientMixer => {
-    if (!mixerRef.current) {
-      mixerRef.current = new StudyRoomAmbientMixer();
-    }
-    return mixerRef.current;
-  }, []);
-
-  // Load daily focus log on mount & strictly dispose audio nodes on unmount
+  // Only stop speech utterance on unmount — keep GlobalStudyDock ambient mixer & Pomodoro running!
   useEffect(() => {
-    setFocusLog(loadLocalFocusLog());
     return () => {
       stopSpeech();
-      if (mixerRef.current) {
-        mixerRef.current.dispose();
-        mixerRef.current = null;
-      }
     };
   }, [stopSpeech]);
-
-  const activeFocusMinutes = useMemo(() => {
-    if (presetKey === '25_5') return 25;
-    if (presetKey === '50_10') return 50;
-    return Math.max(5, Math.min(120, customFocusMin || 25));
-  }, [presetKey, customFocusMin]);
-
-  const activeBreakMinutes = useMemo(() => {
-    if (presetKey === '25_5') return 5;
-    if (presetKey === '50_10') return 10;
-    return Math.max(1, Math.min(30, customBreakMin || 5));
-  }, [presetKey, customBreakMin]);
-
-  const phaseTotalSeconds =
-    (phase === 'focus' ? activeFocusMinutes : activeBreakMinutes) * 60;
-
-  // Handle phase completion cleanly (chime + sync focus log + auto switch phase)
-  const handlePhaseComplete = useCallback(
-    async (completedPhase: PomodoroPhase) => {
-      const mixer = getMixer();
-      mixer.playPomodoroChime(
-        completedPhase === 'focus' ? 'focus_done' : 'break_done'
-      );
-
-      if (completedPhase === 'focus') {
-        const nextLog: LocalFocusDailyLog = {
-          date: getTodayIso(),
-          sessionsCompleted: focusLog.sessionsCompleted + 1,
-          totalFocusMinutes: focusLog.totalFocusMinutes + activeFocusMinutes,
-        };
-        setFocusLog(nextLog);
-        saveLocalFocusLog(nextLog);
-        setSyncNotice(
-          `🎉 Tuyệt vời! Đã hoàn thành phiên tập trung ${activeFocusMinutes} phút — chuyển sang nghỉ giải lao ${activeBreakMinutes} phút.`
-        );
-
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-          void enqueueOfflineStudyLog(activeFocusMinutes).then(() => {
-            setSyncNotice(
-              `✈️ Đang ngoại tuyến: đã lưu ${activeFocusMinutes} phút tập trung vào Két sắt IndexedDB và sẽ tự đồng bộ khi có mạng.`
-            );
-          });
-        } else {
-          void recordPomodoroFocusSessionAction({
-            focusMinutes: activeFocusMinutes,
-          })
-            .then((res) => {
-              if (res.ok) {
-                setSyncNotice(
-                  `🎉 Đã cộng ${res.recordedMinutes} phút tập trung vào nhật ký học hôm nay${
-                    res.currentStreak ? ` (Streak: ${res.currentStreak} ngày)` : ''
-                  }!`
-                );
-              } else {
-                void enqueueOfflineStudyLog(activeFocusMinutes);
-              }
-            })
-            .catch(() => {
-              void enqueueOfflineStudyLog(activeFocusMinutes).then(() => {
-                setSyncNotice(
-                  `✈️ Mất mạng tạm thời: đã lưu ${activeFocusMinutes} phút tập trung vào Két sắt ngoại tuyến.`
-                );
-              });
-            });
-        }
-
-        setPhase('break');
-        setSecondsLeft(activeBreakMinutes * 60);
-        setIsRunning(false);
-      } else {
-        setSyncNotice('✨ Hết giờ nghỉ giải lao — sẵn sàng vào phiên tập trung mới!');
-        setPhase('focus');
-        setSecondsLeft(activeFocusMinutes * 60);
-        setIsRunning(false);
-      }
-    },
-    [activeBreakMinutes, activeFocusMinutes, focusLog, getMixer]
-  );
-
-  // Pomodoro countdown ticker
-  useEffect(() => {
-    if (!isRunning) return;
-    const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          void handlePhaseComplete(phase);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [isRunning, phase, handlePhaseComplete]);
-
-  // Apply Pomodoro mode switch
-  const handleSelectPomodoroPreset = (key: PomodoroPresetKey) => {
-    setPresetKey(key);
-    setIsRunning(false);
-    setPhase('focus');
-    const nextMins =
-      key === '25_5'
-        ? 25
-        : key === '50_10'
-          ? 50
-          : Math.max(5, Math.min(120, customFocusMin || 25));
-    setSecondsLeft(nextMins * 60);
-  };
-
-  const handleResetTimer = () => {
-    setIsRunning(false);
-    setSecondsLeft(
-      (phase === 'focus' ? activeFocusMinutes : activeBreakMinutes) * 60
-    );
-  };
-
-  const handleTogglePhase = () => {
-    const nextPhase: PomodoroPhase = phase === 'focus' ? 'break' : 'focus';
-    setIsRunning(false);
-    setPhase(nextPhase);
-    setSecondsLeft(
-      (nextPhase === 'focus' ? activeFocusMinutes : activeBreakMinutes) * 60
-    );
-  };
-
-  // Ambient Mixer Controls (all user-gesture triggered)
-  const handleChannelChange = (channelId: AmbientChannelId, val: number) => {
-    const mixer = getMixer();
-    setActivePresetId(null);
-    setVolumes((prev) => ({ ...prev, [channelId]: val }));
-    if (isMuted && val > 0) {
-      setIsMuted(false);
-      mixer.setMuted(false);
-    }
-    mixer.setChannelVolume(channelId, val);
-  };
-
-  const handleApplyPreset = (presetId: string) => {
-    const preset = AMBIENT_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    const mixer = getMixer();
-    setActivePresetId(preset.id);
-    setVolumes({ ...preset.volumes });
-    if (isMuted) {
-      setIsMuted(false);
-      mixer.setMuted(false);
-    }
-    mixer.applyVolumes(preset.volumes);
-  };
-
-  const handleSilenceAll = () => {
-    const mixer = getMixer();
-    setActivePresetId(null);
-    setVolumes({ ...ZERO_AMBIENT_VOLUMES });
-    mixer.applyVolumes(ZERO_AMBIENT_VOLUMES);
-  };
-
-  const handleToggleMasterMute = () => {
-    const mixer = getMixer();
-    const next = !isMuted;
-    setIsMuted(next);
-    mixer.setMuted(next);
-  };
 
   // Load pinned deck cards on selection
   const loadPinnedDeck = useCallback(async (deckId: string) => {
@@ -369,12 +145,6 @@ export function FocusStudyRoomClient({
     setIsFlipped(false);
   };
 
-  const activeChannelsCount = useMemo(
-    () =>
-      Object.values(volumes).filter((v) => v > 0).length,
-    [volumes]
-  );
-
   const progressPercent =
     phaseTotalSeconds > 0
       ? Math.min(
@@ -394,7 +164,7 @@ export function FocusStudyRoomClient({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <section className="rounded-3xl border border-emerald-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+      <section className="rounded-3xl border border-emerald-200/80 bg-white/90 p-5 shadow-sm sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -421,7 +191,7 @@ export function FocusStudyRoomClient({
               <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                 Hôm nay
               </p>
-              <p className="text-base font-black text-emerald-900 dark:text-emerald-100">
+              <p className="text-base font-black tabular-nums text-emerald-900 dark:text-emerald-100">
                 {focusLog.totalFocusMinutes} phút
               </p>
             </div>
@@ -429,7 +199,7 @@ export function FocusStudyRoomClient({
               <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                 Phiên xong
               </p>
-              <p className="inline-flex items-center gap-1 text-base font-black text-amber-900 dark:text-amber-100">
+              <p className="inline-flex items-center gap-1 text-base font-black tabular-nums text-amber-900 dark:text-amber-100">
                 <Flame className="h-4 w-4 text-amber-500" />
                 {focusLog.sessionsCompleted}
               </p>
@@ -443,7 +213,7 @@ export function FocusStudyRoomClient({
         {/* LEFT COLUMN (7 cols): Pomodoro Timer + 6-Layer Ambient Mixer */}
         <div className="space-y-6 lg:col-span-7">
           {/* Pomodoro Focus Timer Card */}
-          <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/80">
+          <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-sm sm:p-6 dark:border-white/10 dark:bg-slate-900/80">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span
@@ -482,7 +252,7 @@ export function FocusStudyRoomClient({
                     onClick={() => handleSelectPomodoroPreset(opt.key)}
                     className={`rounded-lg px-2.5 py-1 transition ${
                       presetKey === opt.key
-                        ? 'bg-white text-emerald-700 shadow-xs dark:border dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200'
+                        ? 'bg-white text-emerald-700 shadow-sm dark:border dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                     }`}
                   >
@@ -502,11 +272,7 @@ export function FocusStudyRoomClient({
                     max={120}
                     value={customFocusMin}
                     onChange={(e) => {
-                      const val = Math.max(5, Math.min(120, Number(e.target.value) || 25));
-                      setCustomFocusMin(val);
-                      if (!isRunning && phase === 'focus') {
-                        setSecondsLeft(val * 60);
-                      }
+                      setCustomFocusMin(Number(e.target.value) || 25);
                     }}
                     className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-mono font-bold text-slate-900 dark:border-white/15 dark:bg-slate-900 dark:text-white"
                   />
@@ -519,11 +285,7 @@ export function FocusStudyRoomClient({
                     max={30}
                     value={customBreakMin}
                     onChange={(e) => {
-                      const val = Math.max(1, Math.min(30, Number(e.target.value) || 5));
-                      setCustomBreakMin(val);
-                      if (!isRunning && phase === 'break') {
-                        setSecondsLeft(val * 60);
-                      }
+                      setCustomBreakMin(Number(e.target.value) || 5);
                     }}
                     className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-mono font-bold text-slate-900 dark:border-white/15 dark:bg-slate-900 dark:text-white"
                   />
@@ -533,7 +295,7 @@ export function FocusStudyRoomClient({
 
             {/* Giant Countdown Display */}
             <div className="mt-5 flex flex-col items-center justify-center rounded-3xl border border-slate-200/80 bg-gradient-to-br from-slate-50 via-white to-emerald-50/50 px-4 py-7 text-center dark:border-white/10 dark:from-slate-800/75 dark:via-slate-900/70 dark:to-emerald-950/30">
-              <p className="font-mono text-6xl font-black tracking-tight text-slate-900 sm:text-7xl dark:text-white">
+              <p className="font-mono text-6xl font-black tracking-tight tabular-nums text-slate-900 sm:text-7xl dark:text-white">
                 {formatClock(secondsLeft)}
               </p>
 
@@ -553,24 +315,21 @@ export function FocusStudyRoomClient({
               <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setSyncNotice(null);
-                    setIsRunning((v) => !v);
-                  }}
-                  className={`inline-flex items-center gap-2 rounded-2xl border-b-4 px-6 py-2.5 text-sm font-extrabold text-white shadow-sm transition active:translate-y-0.5 ${
+                  onClick={togglePomodoroRunning}
+                  className={`inline-flex items-center gap-2 rounded-2xl border-b-4 px-6 py-2.5 text-sm font-semibold shadow-sm transition active:scale-[0.98] ${
                     isRunning
-                      ? 'border-amber-700 bg-amber-500 hover:bg-amber-600'
-                      : 'border-emerald-700 bg-emerald-500 hover:bg-emerald-600'
+                      ? 'border-amber-700 bg-amber-600 text-white hover:bg-amber-700 dark:border-amber-600 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300'
+                      : 'border-emerald-900 bg-emerald-700 text-white hover:bg-emerald-800 dark:border-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950'
                   }`}
                 >
                   {isRunning ? (
                     <>
-                      <Pause className="h-4 w-4" />
+                      <Pause className="h-4 w-4" strokeWidth={1.75} />
                       Tạm dừng
                     </>
                   ) : (
                     <>
-                      <Play className="h-4 w-4" />
+                      <Play className="h-4 w-4" strokeWidth={1.75} />
                       {secondsLeft < phaseTotalSeconds ? 'Tiếp tục' : 'Bắt đầu'}
                     </>
                   )}
@@ -595,11 +354,12 @@ export function FocusStudyRoomClient({
 
                 <button
                   type="button"
-                  onClick={() => getMixer().playPomodoroChime('focus_done')}
+                  onClick={() => playPomodoroChime('focus_done')}
                   title="Nghe thử chuông báo hết phiên"
-                  className="inline-flex items-center gap-1 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300"
+                  className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 active:scale-[0.98] dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
-                  🔔 Thử chuông
+                  <Bell className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Thử chuông
                 </button>
               </div>
 
@@ -613,7 +373,7 @@ export function FocusStudyRoomClient({
           </section>
 
           {/* 6-Layer Procedural Ambient Audio Mixer */}
-          <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
+          <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-sm sm:p-6 dark:border-white/10 dark:bg-slate-900/55">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white">
@@ -673,7 +433,7 @@ export function FocusStudyRoomClient({
                     onClick={() => handleApplyPreset(preset.id)}
                     className={`rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 ${
                       selected
-                        ? 'border-emerald-400 bg-emerald-50/90 shadow-xs dark:border-emerald-400/50 dark:bg-emerald-500/20'
+                        ? 'border-emerald-400 bg-emerald-50/90 shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/20'
                         : 'border-slate-200/80 bg-slate-50/80 hover:border-emerald-300 dark:border-white/10 dark:bg-slate-800/75 dark:hover:border-white/25'
                     }`}
                   >
@@ -761,7 +521,7 @@ export function FocusStudyRoomClient({
           />
 
           {/* Pinned Quick Flashcard Flipper */}
-          <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/80">
+          <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/80">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Layers className="h-4 w-4 text-indigo-500 dark:text-indigo-300" />
@@ -914,16 +674,16 @@ export function FocusStudyRoomClient({
             </div>
           </section>
 
-          {/* Uninterrupted Reading Shortcuts (open in new tab to keep Study Room audio running) */}
-          <section className="rounded-3xl border border-slate-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/55">
+          {/* Uninterrupted Reading Shortcuts (Mini-Dock keeps audio running even in same tab!) */}
+          <section className="rounded-3xl border border-slate-200/80 bg-white/90 p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/55">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-emerald-500 dark:text-emerald-300" />
+              <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-300" strokeWidth={1.75} />
               <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                Mở học liệu song song (giữ nguyên âm thanh nền)
+                Chuyển trang tự do — Âm thanh &amp; Pomodoro vẫn chạy mượt
               </h2>
             </div>
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-              Mở ở tab mới để vừa đọc bài báo / bài đọc phân cấp vừa nghe mưa &amp; Lo-Fi từ phòng tự học này.
+              Nhờ thanh Mini-Dock xuyên trang, bạn có thể chuyển sang Đọc bài, Flashcard hoặc Ngữ pháp mà nhạc nền và đồng hồ không bị gián đoạn.
             </p>
 
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2">

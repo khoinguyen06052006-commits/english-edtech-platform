@@ -59,6 +59,7 @@ import {
 } from 'lucide-react';
 import { openCommandPalette } from '@/components/navigation/CommandPalette';
 import { DailyFortuneWidget } from '@/components/dashboard/DailyFortuneWidget';
+import { StudyEmptyState } from '@/presentation/components/shared/StudyEmptyState';
 import {
   DashboardStats,
   GoalQuickTarget,
@@ -411,14 +412,14 @@ export function DashboardOverview({
             <>
               <Link
                 href="/flashcards?mode=due"
-                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600 active:translate-y-0.5 active:border-b-2"
+                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-900 bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:border-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
               >
-                <Zap className="h-4 w-4 fill-current" />
+                <Zap className="h-4 w-4 fill-current" strokeWidth={1.75} />
                 Ôn Flashcard ngay ({stats.dueCardsToday} thẻ)
               </Link>
               <Link
                 href={stats.quizHref}
-                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5 dark:border-white/15 dark:bg-slate-800/75 dark:text-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] dark:border-white/15 dark:bg-slate-800/75 dark:text-slate-100 dark:hover:bg-slate-800"
               >
                 Làm bài Test nhanh
               </Link>
@@ -426,32 +427,32 @@ export function DashboardOverview({
           ) : isColdStartUser ? (
             <>
               <Link
-                href="/flashcards"
-                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600 active:translate-y-0.5 active:border-b-2"
+                href="/mindmap"
+                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-900 bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:border-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
               >
-                <Compass className="h-4 w-4" />
+                <Compass className="h-4 w-4" strokeWidth={1.75} />
                 Khám phá Cây Từ Vựng
               </Link>
               <Link
-                href="/reading"
-                className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 border-b-4 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-800 transition hover:bg-amber-100 active:translate-y-0.5 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30"
+                href="/placement-test"
+                className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 border-b-4 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-800 transition hover:bg-amber-100 active:scale-[0.98] dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30"
               >
-                <BookOpen className="h-4 w-4" />
-                Đọc bài A1 đầu tiên
+                <Target className="h-4 w-4" strokeWidth={1.75} />
+                Kiểm tra trình độ 3 phút
               </Link>
             </>
           ) : (
             <>
               <Link
                 href="/flashcards"
-                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600 active:translate-y-0.5 active:border-b-2"
+                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-900 bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:border-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
               >
-                <Zap className="h-4 w-4 fill-current" />
+                <Zap className="h-4 w-4 fill-current" strokeWidth={1.75} />
                 Học từ mới ngay
               </Link>
               <Link
                 href="/quiz"
-                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5 dark:border-white/15 dark:bg-slate-800/75 dark:text-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 border-b-4 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] dark:border-white/15 dark:bg-slate-800/75 dark:text-slate-100 dark:hover:bg-slate-800"
               >
                 Làm bài Test nhanh
               </Link>
@@ -601,26 +602,51 @@ export function DashboardOverview({
 
           <div className="mt-4 grid grid-cols-3 gap-3">
             <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-slate-800/75">
-              <p className="text-xs font-medium text-slate-500">Cần ôn hôm nay</p>
-              <p className="mt-0.5 text-xl font-bold text-orange-600 dark:text-orange-400">
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Cần ôn hôm nay</p>
+              <p className="mt-0.5 text-xl font-bold tabular-nums text-orange-600 dark:text-orange-400">
                 {stats.dueCardsToday}
               </p>
             </div>
             <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-slate-800/75">
-              <p className="text-xs font-medium text-slate-500">Đang ghi nhớ</p>
-              <p className="mt-0.5 text-xl font-bold text-amber-600 dark:text-amber-300">
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Đang ghi nhớ</p>
+              <p className="mt-0.5 text-xl font-bold tabular-nums text-amber-700 dark:text-amber-300">
                 {stats.learningWords}
               </p>
             </div>
             <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-slate-800/75">
-              <p className="text-xs font-medium text-slate-500">Đã thuộc sâu</p>
-              <p className="mt-0.5 text-xl font-bold text-emerald-600 dark:text-emerald-300">
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Đã thuộc sâu</p>
+              <p className="mt-0.5 text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
                 {stats.masteredWords}
               </p>
             </div>
           </div>
         </div>
       </section>
+
+      {/* 0 Due Cards Empty State Prompt */}
+      {!hasDueCards && (
+        <StudyEmptyState
+          icon={Compass}
+          tone="emerald"
+          compact
+          title={
+            isColdStartUser
+              ? 'Chưa có thẻ đến hạn — Sẵn sàng bắt đầu lộ trình'
+              : 'Tuyệt vời! Bạn đã ôn sạch thẻ đến hạn hôm nay'
+          }
+          description="Khám phá Cây Từ Vựng 114 chủ đề để mở khóa thẻ mới hoặc làm nhanh bài Kiểm tra trình độ CEFR 3 phút để cá nhân hóa lộ trình."
+          action={{
+            label: 'Khám phá Cây Từ Vựng',
+            icon: GitBranch,
+            href: featureHref('/mindmap'),
+          }}
+          secondaryAction={{
+            label: 'Kiểm tra trình độ 3 phút',
+            icon: Target,
+            href: featureHref('/placement-test'),
+          }}
+        />
+      )}
 
       {/* Quick Learning Goal Cards */}
       <section className="space-y-3">

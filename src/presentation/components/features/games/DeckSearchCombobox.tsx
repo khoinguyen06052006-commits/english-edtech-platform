@@ -263,8 +263,19 @@ export function DeckSearchCombobox({
             className="max-h-72 overflow-y-auto p-1.5"
           >
             {filteredDecks.length === 0 ? (
-              <div className="py-8 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
-                Không tìm thấy bộ thẻ nào khớp với &ldquo;{query}&rdquo;.
+              <div className="flex flex-col items-center justify-center gap-2 py-6 text-center text-xs font-medium text-slate-600 dark:text-slate-400">
+                <span>
+                  Không tìm thấy bộ thẻ nào khớp với &ldquo;{query}&rdquo;.
+                </span>
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    className="rounded-lg bg-emerald-700 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400"
+                  >
+                    Xóa bộ lọc
+                  </button>
+                )}
               </div>
             ) : (
               filteredDecks.map((deck) => {

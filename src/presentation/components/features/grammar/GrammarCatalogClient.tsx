@@ -25,6 +25,7 @@ import {
   UserGrammarProgress,
 } from '@/core/entities/grammar.entity';
 import { Button } from '@/presentation/components/ui/button';
+import { StudyEmptyState } from '@/presentation/components/shared/StudyEmptyState';
 
 export const LOCAL_GRAMMAR_PROGRESS_KEY = 'linguacore_grammar_progress_v1';
 
@@ -503,47 +504,37 @@ export function GrammarCatalogClient({
 
       {/* Topic Cards Grid */}
       {filteredTopics.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-slate-900/75">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-500 dark:border dark:border-purple-400/30 dark:bg-purple-500/20 dark:text-purple-200">
-            <Layers className="h-6 w-6" />
-          </div>
-          <p className="mt-3 text-base font-bold text-slate-800 dark:text-slate-100">
-            {selectedCategory !== 'ALL' &&
+        <StudyEmptyState
+          icon={Layers}
+          tone="indigo"
+          title={
+            selectedCategory !== 'ALL' &&
             selectedLevel !== 'ALL' &&
             (categoryCountsInSelectedLevel[selectedCategory] ?? 0) === 0
               ? `Không có chủ điểm "${formatGrammarCategoryLabel(selectedCategory)}" ở cấp độ ${selectedLevel}`
-              : 'Không tìm thấy chủ điểm ngữ pháp phù hợp'}
-          </p>
-          <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-500">
-            {selectedCategory !== 'ALL' &&
+              : 'Không tìm thấy chủ điểm ngữ pháp phù hợp'
+          }
+          description={
+            selectedCategory !== 'ALL' &&
             selectedLevel !== 'ALL' &&
             (categoryCountsInSelectedLevel[selectedCategory] ?? 0) === 0
-              ? `Nhóm kiến thức "${formatGrammarCategoryLabel(selectedCategory)}" chưa có bài học thuộc trình độ ${selectedLevel}. Bạn có thể chuyển sang xem tất cả nhóm ở ${selectedLevel} hoặc đặt lại bộ lọc.`
-              : 'Sự kết hợp giữa cấp độ CEFR, nhóm kiến thức, trạng thái và từ khóa tìm kiếm hiện không có bài học khớp.'}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-            {selectedCategory !== 'ALL' && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setSelectedCategory('ALL')}
-                className="gap-1.5 bg-violet-600 text-white hover:bg-violet-700"
-              >
-                Xem tất cả nhóm
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={resetFilters}
-              className="gap-1.5"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Xóa bộ lọc
-            </Button>
-          </div>
-        </div>
+              ? `Nhóm kiến thức "${formatGrammarCategoryLabel(selectedCategory)}" chưa có bài học thuộc trình độ ${selectedLevel}. Bạn có thể xem tất cả nhóm ở ${selectedLevel} hoặc xóa bộ lọc.`
+              : 'Sự kết hợp giữa cấp độ CEFR, nhóm kiến thức, trạng thái và từ khóa tìm kiếm hiện không có bài học khớp.'
+          }
+          action={{
+            label: 'Xóa bộ lọc',
+            icon: RotateCcw,
+            onClick: resetFilters,
+          }}
+          secondaryAction={
+            selectedCategory !== 'ALL'
+              ? {
+                  label: 'Xem tất cả nhóm',
+                  onClick: () => setSelectedCategory('ALL'),
+                }
+              : undefined
+          }
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredTopics.map((topic) => {

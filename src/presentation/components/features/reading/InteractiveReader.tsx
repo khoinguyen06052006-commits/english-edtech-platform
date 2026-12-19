@@ -43,6 +43,7 @@ import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { AudioCommutePlayer } from '@/presentation/components/features/audio/AudioCommutePlayer';
 import { ReadingDictationCloze } from '@/presentation/components/features/reading/ReadingDictationCloze';
 import { loadLocalCustomPassages } from '@/presentation/components/features/reading/ReadingCatalogClient';
+import { FocusSessionBar } from '@/presentation/components/shared/FocusSessionBar';
 import { Button } from '@/presentation/components/ui/button';
 import {
   SpeechSequenceItem,
@@ -926,38 +927,41 @@ export function InteractiveReader({
     </div>
   );
 
+  const readingProgressPercent = hasLocalCompletion
+    ? 100
+    : Math.min(
+        95,
+        Math.max(
+          15,
+          Math.round(
+            ((Object.keys(quizAnswers).length +
+              (selectedWord ? 1 : 0)) /
+              Math.max(1, passage.comprehensionQuestions.length + 1)) *
+              100
+          )
+        )
+      );
+
   return (
     <div className="space-y-6 pb-20 lg:pb-8">
-      {/* Top Breadcrumb + Metadata */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/reading?level=${passage.cefrLevel}`}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Thư viện Bài Đọc
-        </Link>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-          <span className={`rounded-full px-3 py-1 ${levelMeta.badgeClass}`}>
+      {/* Unified FocusSessionBar */}
+      <FocusSessionBar
+        title={passage.title}
+        subtitle={`${READING_CATEGORY_LABELS[passage.category]} · ~${passage.estimatedMinutes} phút · ${passage.wordCount} từ`}
+        backHref={`/reading?level=${passage.cefrLevel}`}
+        backLabel="Thư viện"
+        progressPercent={readingProgressPercent}
+        counterLabel={
+          hasLocalCompletion
+            ? `Hoàn thành${quizScorePercent != null ? ` (${quizScorePercent}%)` : ''}`
+            : `${Object.keys(quizAnswers).length}/${passage.comprehensionQuestions.length} câu hỏi`
+        }
+        rightSlot={
+          <span className={`hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold sm:inline-block ${levelMeta.badgeClass}`}>
             {levelMeta.label}
           </span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700 dark:border dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-200">
-            {READING_CATEGORY_LABELS[passage.category]}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-slate-600 dark:border dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300">
-            <Clock className="h-3.5 w-3.5" />~{passage.estimatedMinutes} phút ·{' '}
-            {passage.wordCount} từ
-          </span>
-          {hasLocalCompletion && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Đã hoàn thành
-              {quizScorePercent != null ? ` (${quizScorePercent}%)` : ''}
-            </span>
-          )}
-        </div>
-      </div>
+        }
+      />
 
       {/* Main Split Workspace: 70% Text Left (lg:col-span-8) / 30% Sticky Inspector Right (lg:col-span-4) */}
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">

@@ -545,14 +545,14 @@ export function SiteHeader({
                   className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-1.5 text-xs font-bold text-amber-700 transition hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30"
                 >
                   <Flame className="h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-500 dark:fill-amber-400 dark:text-amber-400" />
-                  <span>{currentStreak} ngày</span>
+                  <span className="tabular-nums">{currentStreak} ngày</span>
                 </Link>
 
                 <Link
                   href="/profile"
-                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-b-2 border-emerald-700 bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-600 active:translate-y-px"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-b-2 border-emerald-900 bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:border-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
                 >
-                  <UserIcon className="h-3.5 w-3.5 shrink-0" />
+                  <UserIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                   <span>Hồ sơ</span>
                 </Link>
               </>
@@ -560,16 +560,16 @@ export function SiteHeader({
               <div className="flex shrink-0 items-center gap-1.5">
                 <Link
                   href="/login"
-                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800/90 dark:text-slate-100"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 active:scale-[0.98] dark:border-white/15 dark:bg-slate-800/90 dark:text-slate-100"
                 >
-                  <LogIn className="h-3.5 w-3.5 shrink-0" />
+                  <LogIn className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                   <span>Đăng nhập</span>
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-b-2 border-emerald-700 bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-600 active:translate-y-px"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-b-2 border-emerald-900 bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:border-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
                 >
-                  <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                  <UserPlus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                   <span>Đăng ký</span>
                 </Link>
               </div>
@@ -672,24 +672,24 @@ export function SiteHeader({
 
             <div className="border-t border-slate-100 pt-4 dark:border-white/10">
               {isAuthenticated ? (
-                <Link
-                  href="/profile"
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600"
-                >
-                  <UserIcon className="h-4 w-4" />
-                  Trang Hồ sơ ({currentStreak} ngày)
-                </Link>
-              ) : (
-                <div className="space-y-2">
                   <Link
-                    href="/login"
+                    href="/profile"
                     onClick={() => setDrawerOpen(false)}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-900 bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 active:scale-[0.98] dark:border-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
                   >
-                    <LogIn className="h-4 w-4" />
-                    Đăng nhập để bắt đầu học
+                    <UserIcon className="h-4 w-4" strokeWidth={1.75} />
+                    Trang Hồ sơ ({currentStreak} ngày)
                   </Link>
+                ) : (
+                  <div className="space-y-2">
+                    <Link
+                      href="/login"
+                      onClick={() => setDrawerOpen(false)}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-900 bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 active:scale-[0.98] dark:border-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
+                    >
+                      <LogIn className="h-4 w-4" strokeWidth={1.75} />
+                      Đăng nhập để bắt đầu học
+                    </Link>
                   <Link
                     href="/register"
                     onClick={() => setDrawerOpen(false)}

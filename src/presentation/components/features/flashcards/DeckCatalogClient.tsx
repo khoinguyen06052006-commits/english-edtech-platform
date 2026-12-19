@@ -25,6 +25,7 @@ import {
   VocabularyMindmapTree,
 } from '@/presentation/components/features/flashcards/VocabularyMindmapTree';
 import { DeckQuickQuizTrigger } from '@/presentation/components/features/quizzes/DeckQuickQuizTrigger';
+import { StudyEmptyState } from '@/presentation/components/shared/StudyEmptyState';
 import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
 import { Card } from '@/presentation/components/ui/card';
@@ -274,12 +275,20 @@ export function DeckCatalogClient({
 
       {/* Deck Grid */}
       {filteredDecks.length === 0 ? (
-        <Card className="p-10 text-center">
-          <FolderPlus className="mx-auto mb-3 h-10 w-10 text-slate-400" />
-          <p className="text-sm font-semibold text-slate-700">
-            Không tìm thấy bộ thẻ phù hợp với bộ lọc hiện tại.
-          </p>
-        </Card>
+        <StudyEmptyState
+          icon={FolderPlus}
+          tone="indigo"
+          title="Không tìm thấy bộ thẻ phù hợp"
+          description="Thử xóa bộ lọc hiện tại hoặc tìm với từ khóa khác để xem toàn bộ kho Flashcard."
+          action={{
+            label: 'Xóa bộ lọc',
+            onClick: () => {
+              setSearch('');
+              setCategoryFilter('Tất cả');
+              setLevelFilter('Tất cả');
+            },
+          }}
+        />
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filteredDecks.map((deck) => {

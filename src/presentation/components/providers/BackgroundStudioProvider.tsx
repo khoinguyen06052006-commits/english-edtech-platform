@@ -78,11 +78,10 @@ const BackgroundStudioContext =
 
 function isAutoCalmPath(pathname: string | null): boolean {
   if (!pathname) return false;
+  if (/^\/(decks|flashcards)\/[^/]+\/study\/?$/.test(pathname)) return true;
   if (pathname.startsWith('/reading/') && pathname !== '/reading') return true;
-  if (pathname === '/quiz' || pathname.startsWith('/quiz/')) return true;
-  if (pathname.startsWith('/quizzes/')) return true;
-  if (pathname === '/mock-exams' || pathname.startsWith('/mock-exams/')) return true;
-  if (pathname === '/games/target-range') return true;
+  if (pathname.startsWith('/games/') && pathname !== '/games') return true;
+  if (pathname.startsWith('/quizzes/') && pathname !== '/quizzes') return true;
   return false;
 }
 
