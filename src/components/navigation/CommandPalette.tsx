@@ -75,6 +75,13 @@ import {
 } from '@/lib/local-ai/vector-cache';
 import { rankByCosineSimilarity } from '@/lib/local-ai/vector-math';
 import { OfflineVaultStatusPill } from '@/presentation/components/features/offline/OfflineVaultPanel';
+import { HUB_ICON_MAP } from '@/presentation/components/hub/HubToolCard';
+import { useHubPreferences } from '@/presentation/hooks/useHubPreferences';
+import {
+  HUB_CATALOG,
+  getHubToolByHref,
+  getHubToolById,
+} from '@/shared/constants/hub-catalog';
 import { buildAuthHref } from '@/shared/utils/auth-redirect';
 
 export const COMMAND_PALETTE_OPEN_EVENT = 'linguacore:open-command-palette';
@@ -725,6 +732,11 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
     ensureCardsIndexed,
     cachedVectorCount,
   } = useLocalAi();
+  const {
+    recentIds: hubRecentIds,
+    recordRecent: recordHubRecent,
+    clearRecent: clearHubRecent,
+  } = useHubPreferences();
   const [isOpen, setIsOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<'keyword' | 'semantic'>('keyword');
   const [semanticIndexingLabel, setSemanticIndexingLabel] = useState<string | null>(
@@ -901,27 +913,100 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
     };
   }, [isOpen, isAuthenticated, query]);
 
-  // Pre-build normalized Quick Nav items
+  // Pre-build normalized Hub Catalog + Quick Nav items (deduplicated by href)
   const quickNavPaletteItems = useMemo<PaletteItem[]>(() => {
-    return QUICK_NAV_ITEMS.map((item) => ({
-      id: item.id,
-      kind: 'nav',
-      title: item.title,
-      subtitle: item.subtitle,
-      href: item.href,
-      badge: item.badge,
-      searchHaystack: normalizeSearchText(
-        `${item.title} ${item.subtitle} ${item.href} ${item.keywords}`
-      ),
-    }));
+    const byHref = new Map<string, PaletteItem>();
+
+    for (const tool of HUB_CATALOG) {
+      byHref.set(tool.href, {
+        id: tool.id,
+        kind: 'nav',
+        title: tool.title,
+        subtitle: tool.whenToUseVi,
+        href: tool.href,
+        badge: tool.cefrRange,
+        searchHaystack: normalizeSearchText(
+          `${tool.title} ${tool.whenToUseVi} ${tool.href} ${tool.cefrRange} ${tool.keywords.join(' ')}`
+        ),
+      });
+    }
+
+    for (const item of QUICK_NAV_ITEMS) {
+      if (!byHref.has(item.href)) {
+        byHref.set(item.href, {
+          id: item.id,
+          kind: 'nav',
+          title: item.title,
+          subtitle: item.subtitle,
+          href: item.href,
+          badge: item.badge,
+          searchHaystack: normalizeSearchText(
+            `${item.title} ${item.subtitle} ${item.href} ${item.keywords}`
+          ),
+        });
+      }
+    }
+
+    return Array.from(byHref.values());
   }, []);
+
+  const topFiveShortcuts = useMemo<PaletteItem[]>(
+    () => [
+      {
+        id: 'learn-flashcards',
+        kind: 'nav',
+        title: 'Ôn Flashcard',
+        subtitle: 'Lật thẻ 3D, nghe chép chính tả & Audio Commute',
+        href: '/flashcards',
+        badge: 'Học',
+        searchHaystack: '',
+      },
+      {
+        id: 'learn-reading',
+        kind: 'nav',
+        title: 'Phòng đọc A1–C2',
+        subtitle: 'Đọc hiểu song ngữ, chạm tra nghĩa từng từ',
+        href: '/reading',
+        badge: 'Học',
+        searchHaystack: '',
+      },
+      {
+        id: 'learn-grammar',
+        kind: 'nav',
+        title: 'Kho Ngữ pháp',
+        subtitle: '116+ chủ điểm chuẩn CEFR & Shorts 60 giây',
+        href: '/grammar',
+        badge: 'Học',
+        searchHaystack: '',
+      },
+      {
+        id: 'shortcut-practice-hub',
+        kind: 'nav',
+        title: 'Phòng luyện tập',
+        subtitle: 'Nghe đời thực, luyện nói IPA, viết & ngữ pháp động',
+        href: '/practice',
+        badge: 'Luyện',
+        searchHaystack: '',
+      },
+      {
+        id: 'shortcut-games-hub',
+        kind: 'nav',
+        title: 'Trò chơi phản xạ',
+        subtitle: 'Bắn mục tiêu, Đấu giá ngữ pháp, Ô chữ & 1v1',
+        href: '/games',
+        badge: 'Game',
+        searchHaystack: '',
+      },
+    ],
+    []
+  );
 
   // Build filtered sections & flattened navigable result list
   const { sections, flatItems } = useMemo(() => {
     const normalizedQuery = normalizeSearchText(query);
     const tokens = normalizedQuery ? normalizedQuery.split(/\s+/).filter(Boolean) : [];
 
-    // Empty query -> show Recent (up to 5) + Quick Navigation
+    // Empty query -> show ONLY 2 clean groups: Recent (up to 4 from Hub + Palette) & Top 5 Shortcuts
     if (tokens.length === 0) {
       const grouped: Array<{
         key: string;
@@ -929,47 +1014,57 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
         items: PaletteItem[];
       }> = [];
 
-      if (recentItems.length > 0) {
+      const mergedRecent: PaletteItem[] = [];
+      const seenRecentHrefs = new Set<string>();
+
+      for (const toolId of hubRecentIds) {
+        if (mergedRecent.length >= 4) break;
+        const tool = getHubToolById(toolId);
+        if (!tool || seenRecentHrefs.has(tool.href)) continue;
+        seenRecentHrefs.add(tool.href);
+        mergedRecent.push({
+          id: tool.id,
+          kind: 'nav',
+          title: tool.title,
+          subtitle: tool.whenToUseVi,
+          href: tool.href,
+          badge: tool.cefrRange,
+          searchHaystack: '',
+        });
+      }
+
+      for (const r of recentItems) {
+        if (mergedRecent.length >= 4) break;
+        if (seenRecentHrefs.has(r.href)) continue;
+        seenRecentHrefs.add(r.href);
+        mergedRecent.push({
+          ...r,
+          searchHaystack: '',
+        });
+      }
+
+      if (mergedRecent.length > 0) {
         grouped.push({
           key: 'recent',
           label: 'Mở gần đây',
-          items: recentItems.map((r) => ({
-            ...r,
-            searchHaystack: '',
-          })),
+          items: mergedRecent,
         });
       }
 
       grouped.push({
         key: 'nav',
-        label: 'Điều hướng nhanh',
-        items: quickNavPaletteItems.slice(0, 10),
+        label: '5 Lối tắt hay dùng nhất',
+        items: topFiveShortcuts,
       });
-
-      if (indexData && indexData.decks.length > 0) {
-        grouped.push({
-          key: 'deck-featured',
-          label: 'Bộ thẻ nổi bật',
-          items: indexData.decks.slice(0, 4).map((deck) => ({
-            id: `deck-${deck.id}`,
-            kind: 'deck' as const,
-            title: deck.title,
-            subtitle: `${deck.topic} · ${deck.cardsCount} thẻ`,
-            href: `/flashcards/${deck.id}`,
-            badge: deck.cefrLevel,
-            searchHaystack: '',
-          })),
-        });
-      }
 
       const flattened = grouped.flatMap((g) => g.items);
       return { sections: grouped, flatItems: flattened };
     }
 
-    // Active search across all 5 sources
+    // Active search across Hub Catalog + Decks + Grammar + Reading + Vocabulary Cards
     const matchedNav = quickNavPaletteItems
       .filter((item) => matchesAllTokens(item.searchHaystack, tokens))
-      .slice(0, 6);
+      .slice(0, 8);
 
     const matchedDecks: PaletteItem[] = (indexData?.decks ?? [])
       .filter((deck) =>
@@ -1125,8 +1220,10 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
     return { sections: grouped, flatItems: flattened };
   }, [
     query,
+    hubRecentIds,
     recentItems,
     quickNavPaletteItems,
+    topFiveShortcuts,
     indexData,
     liveCardMatches,
     searchMode,
@@ -1257,6 +1354,13 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
       });
       setRecentItems(updated);
 
+      // Sync visit with Hub Preferences recent list when matching a Hub Catalog tool
+      const matchedHubTool =
+        getHubToolById(item.id) ?? getHubToolByHref(item.href);
+      if (matchedHubTool) {
+        recordHubRecent(matchedHubTool.id);
+      }
+
       const destination = isAuthenticated
         ? item.href
         : buildAuthHref('/login', item.href);
@@ -1264,7 +1368,7 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
       closeModal();
       router.push(destination);
     },
-    [isAuthenticated, closeModal, router]
+    [isAuthenticated, closeModal, recordHubRecent, router]
   );
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -1455,19 +1559,21 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
                     {section.label}
                   </span>
 
-                  {section.key === 'recent' && recentItems.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        clearRecentStorage();
-                        setRecentItems([]);
-                      }}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 transition hover:text-rose-500 dark:hover:text-rose-300"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      Xóa lịch sử
-                    </button>
-                  )}
+                  {section.key === 'recent' &&
+                    (recentItems.length > 0 || hubRecentIds.length > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearRecentStorage();
+                          clearHubRecent();
+                          setRecentItems([]);
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 transition hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300"
+                      >
+                        <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+                        Xóa lịch sử
+                      </button>
+                    )}
                 </div>
 
                 <div className="space-y-1">
@@ -1476,11 +1582,17 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
                     const itemIndex = runningIndex;
                     const isActive = itemIndex === selectedIndex;
                     const meta = SECTION_META[item.kind];
-                    const navMatch =
+                    const hubToolMatch =
                       item.kind === 'nav'
+                        ? getHubToolById(item.id) ?? getHubToolByHref(item.href)
+                        : undefined;
+                    const navMatch =
+                      item.kind === 'nav' && !hubToolMatch
                         ? QUICK_NAV_ITEMS.find((n) => n.id === item.id)
                         : null;
-                    const Icon = navMatch?.icon ?? meta.icon;
+                    const Icon = hubToolMatch
+                      ? HUB_ICON_MAP[hubToolMatch.iconName]
+                      : navMatch?.icon ?? meta.icon;
 
                     return (
                       <button
@@ -1491,7 +1603,7 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
                         onClick={() => handleSelectItem(item)}
                         className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3 py-2.5 text-left transition ${
                           isActive
-                            ? 'border-emerald-300/90 bg-emerald-50/90 text-emerald-950 shadow-xs dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-100'
+                            ? 'border-emerald-300/90 bg-emerald-50/90 text-emerald-950 shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-100'
                             : 'border-transparent bg-transparent text-slate-700 hover:bg-slate-100/80 dark:text-slate-200 dark:hover:bg-slate-800/75'
                         }`}
                       >

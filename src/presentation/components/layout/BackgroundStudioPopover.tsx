@@ -123,14 +123,12 @@ export function BackgroundStudioPopover() {
             : 'border-slate-200/90 bg-white/85 text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-400/50 dark:hover:bg-emerald-500/20 dark:hover:text-emerald-200'
         }`}
       >
-        <Palette className="h-3.5 w-3.5" />
+        <Palette className="h-3.5 w-3.5" strokeWidth={1.75} />
         {mounted && (
           <span
-            className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-white bg-slate-900 text-[8px] leading-none dark:border-slate-900"
+            className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border border-white bg-emerald-500 dark:border-slate-900 dark:bg-emerald-400"
             aria-hidden="true"
-          >
-            {activeTheme.emoji}
-          </span>
+          />
         )}
       </button>
 

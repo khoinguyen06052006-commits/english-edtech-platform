@@ -10,6 +10,7 @@ import {
   DashboardOverview,
   FeaturedDeckSummary,
 } from '@/presentation/components/features/dashboard/DashboardOverview';
+import { GuestLanding } from '@/presentation/components/features/dashboard/GuestLanding';
 import { createEmptyPillarProgress } from '@/shared/utils/pillar-progress';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,8 @@ export default async function HomePage() {
   let pillarProgress = createEmptyPillarProgress();
   let currentUserId: string | null = null;
   let packageCData: DashboardPackageCData | undefined;
+  let totalCatalogWords: number | undefined;
+  let serverMistakesCount = 0;
 
   if (isSupabaseConfigured()) {
     try {
@@ -28,9 +31,13 @@ export default async function HomePage() {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (user) {
-        currentUserId = user.id;
-        const [loadedStats, decks] = await Promise.all([
+      if (!user) {
+        return <GuestLanding />;
+      }
+
+      currentUserId = user.id;
+      const [loadedStats, decks, cardsCountRes, weakCardsRes] =
+        await Promise.all([
           repositories.profileRepository.getDashboardStats({
             id: user.id,
             email: user.email,
@@ -40,37 +47,47 @@ export default async function HomePage() {
                 : null,
           }),
           repositories.deckRepository.findAccessibleDecks().catch(() => []),
+          supabase
+            .from('cards')
+            .select('id', { count: 'exact', head: true })
+            .then((res) => res.count ?? undefined),
+          supabase
+            .from('user_card_progress')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', user.id)
+            .or('lapse_count.gt.0,last_quality.lt.3')
+            .then((res) => res.count ?? 0),
         ]);
 
-        stats = loadedStats;
-        availableDecks = decks.map((d) => ({
-          id: d.id,
-          slug: d.slug,
-          title: d.title,
-          description: d.description,
-          topic: d.topic,
-          cefrLevel: d.cefrLevel,
-          cardsCount: d.cardsCount,
-        }));
+      stats = loadedStats;
+      totalCatalogWords = cardsCountRes;
+      serverMistakesCount = weakCardsRes;
+      availableDecks = decks.map((d) => ({
+        id: d.id,
+        slug: d.slug,
+        title: d.title,
+        description: d.description,
+        topic: d.topic,
+        cefrLevel: d.cefrLevel,
+        cardsCount: d.cardsCount,
+      }));
 
-        const [loadedPillar, loadedPackageC] = await Promise.all([
-          loadDashboardPillarProgress({
-            userId: user.id,
-            decks,
-          }),
-          loadDashboardPackageCData({
-            userId: user.id,
-          }),
-        ]);
-        pillarProgress = loadedPillar;
-        packageCData = loadedPackageC;
-      } else {
-        packageCData = await loadDashboardPackageCData({ userId: null });
-      }
+      const [loadedPillar, loadedPackageC] = await Promise.all([
+        loadDashboardPillarProgress({
+          userId: user.id,
+          decks,
+        }),
+        loadDashboardPackageCData({
+          userId: user.id,
+        }),
+      ]);
+      pillarProgress = loadedPillar;
+      packageCData = loadedPackageC;
     } catch {
-      stats = createEmptyDashboardStats();
-      pillarProgress = createEmptyPillarProgress();
+      return <GuestLanding />;
     }
+  } else {
+    return <GuestLanding />;
   }
 
   return (
@@ -80,6 +97,8 @@ export default async function HomePage() {
       pillarProgress={pillarProgress}
       userId={currentUserId}
       packageCData={packageCData}
+      totalCatalogWords={totalCatalogWords}
+      serverMistakesCount={serverMistakesCount}
     />
   );
 }

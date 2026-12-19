@@ -3,61 +3,26 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { sanitizeInternalRedirectPath } from '@/shared/utils/auth-redirect';
 import { Database } from './database.types';
 
-const PROTECTED_PREFIXES = [
-  '/dashboard',
-  '/flashcards',
-  '/mindmap',
-  '/decks',
-  '/reading',
-  '/grammar',
-  '/quiz',
-  '/quizzes',
-  '/mistakes',
-  '/review-mistakes',
-  '/profile',
-  '/games',
-  '/placement-test',
-  '/speaking',
-  '/journal',
-  '/my-reader',
-  '/study-room',
-  '/roleplay',
-  '/ipa-lab',
-  '/numbers-lab',
-  '/drills',
-  '/mock-exams',
-  '/galaxy',
-  '/shadow-cinema',
-  '/beat-lab',
-  '/syntax-lab',
-  '/linter',
-  '/mystery',
-  '/games/word-rain',
-  '/games/crossword',
-  '/palace',
-  '/connected-speech',
-  '/duel',
-  '/timebox',
-  '/subtext-lab',
-  '/punctuation-lab',
-  '/register-dj',
-  '/chat-stories',
-  '/games/idiom-puns',
-  '/roots',
-  '/headlines',
-  '/games/trivia',
-  '/phrasal-reactor',
-  '/modifier-oops',
-  '/preposition-compass',
-  '/pa-simulator',
-  '/realia-lab',
-  '/tense-map',
-  '/games/grammar-auction',
-  '/quest-story',
-  '/noun-lab',
+const AUTH_PAGES = ['/login', '/register'];
+
+const PUBLIC_EXACT_ROUTES = new Set<string>([
+  '/',
+  '/favicon.ico',
+  '/manifest.webmanifest',
+  '/sw.js',
+]);
+
+const PUBLIC_PREFIXES = [
+  '/login',
+  '/register',
+  '/auth/callback',
+  '/api',
+  '/_next',
+  '/icons',
 ];
 
-const AUTH_PAGES = ['/login', '/register'];
+const STATIC_ASSET_EXT_RE =
+  /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff|woff2|ttf|css|js|map)$/i;
 
 function matchesPrefix(pathname: string, prefixes: string[]): boolean {
   return prefixes.some(
@@ -65,19 +30,23 @@ function matchesPrefix(pathname: string, prefixes: string[]): boolean {
   );
 }
 
-export function isProtectedRoute(pathname: string): boolean {
-  // Explicitly allow /, /login, /register, /auth/callback, and /api/** (API routes enforce 401 JSON directly)
-  if (
-    pathname === '/' ||
-    matchesPrefix(pathname, AUTH_PAGES) ||
-    pathname === '/auth/callback' ||
-    pathname.startsWith('/auth/callback/') ||
-    pathname.startsWith('/api/')
-  ) {
-    return false;
-  }
+/**
+ * Strict Public Allowlist:
+ * Only `/`, `/login`, `/register`, `/auth/callback`, `/api/*` (API routes enforce 401 JSON),
+ * and static assets are accessible without a valid Supabase session.
+ * Every other route (/dashboard, /learn, /practice, /explore, /games, /flashcards, /decks/*,
+ * /reading/*, /grammar/*, /quiz/*, /review-mistakes, /mistakes, /profile, and all Labs)
+ * automatically requires authentication.
+ */
+export function isPublicAllowedRoute(pathname: string): boolean {
+  if (PUBLIC_EXACT_ROUTES.has(pathname)) return true;
+  if (matchesPrefix(pathname, PUBLIC_PREFIXES)) return true;
+  if (STATIC_ASSET_EXT_RE.test(pathname)) return true;
+  return false;
+}
 
-  return matchesPrefix(pathname, PROTECTED_PREFIXES);
+export function isProtectedRoute(pathname: string): boolean {
+  return !isPublicAllowedRoute(pathname);
 }
 
 export function buildLoginRedirectUrl(request: NextRequest): URL {
@@ -134,7 +103,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(buildLoginRedirectUrl(request));
   }
 
-  // Already logged-in user visiting /login or /register -> redirect cleanly to safe target (or /)
+  // Already logged-in user visiting /login or /register -> redirect cleanly to safe target (or /dashboard)
   if (user && matchesPrefix(pathname, AUTH_PAGES)) {
     const rawTarget =
       searchParams.get('redirectTo') ?? searchParams.get('next') ?? '/';

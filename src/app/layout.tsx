@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { Be_Vietnam_Pro, Inter, JetBrains_Mono } from 'next/font/google';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import { createSupabaseServerClient } from '@/infrastructure/supabase/server';
 import { CommandPalette } from '@/components/navigation/CommandPalette';
 import { TimeboxSessionRail } from '@/components/timebox/TimeboxSessionRail';
-import { SiteHeader } from '@/presentation/components/layout/SiteHeader';
+import { AppShell } from '@/presentation/components/layout/AppShell';
 import { PersistentStudyMiniDock } from '@/presentation/components/layout/PersistentStudyMiniDock';
 import { AccentPreferenceProvider } from '@/presentation/components/providers/AccentPreferenceProvider';
 import { BackgroundStudioProvider } from '@/presentation/components/providers/BackgroundStudioProvider';
@@ -17,7 +17,13 @@ import { OfflineSyncDaemon } from '@/presentation/components/shared/OfflineSyncD
 import { BackgroundStudioRoot } from '@/presentation/components/shared/BackgroundStudioRoot';
 import './globals.css';
 
-const plusJakarta = Plus_Jakarta_Sans({
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-heading',
+});
+
+const inter = Inter({
   subsets: ['latin', 'vietnamese'],
   variable: '--font-sans',
 });
@@ -49,6 +55,7 @@ export default async function RootLayout({
 }>) {
   let isAuthenticated = false;
   let currentStreak = 0;
+  let userDisplayName: string | null = null;
 
   if (isSupabaseConfigured()) {
     try {
@@ -61,12 +68,19 @@ export default async function RootLayout({
         isAuthenticated = true;
         const { data: profile } = await supabase
           .from('profiles')
-          .select('current_streak')
+          .select('current_streak, full_name')
           .eq('id', user.id)
           .maybeSingle();
 
         if (profile) {
           currentStreak = profile.current_streak;
+          userDisplayName = profile.full_name;
+        }
+        if (!userDisplayName) {
+          userDisplayName =
+            typeof user.user_metadata?.full_name === 'string'
+              ? user.user_metadata.full_name
+              : user.email?.split('@')[0] ?? null;
         }
       }
     } catch {
@@ -78,7 +92,7 @@ export default async function RootLayout({
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${beVietnamPro.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen font-sans">
         <ExperiencePreferencesProvider>
@@ -90,14 +104,14 @@ export default async function RootLayout({
                     <PwaRegister />
                     <OfflineSyncDaemon />
                     <BackgroundStudioRoot />
-                    <SiteHeader
+                    <AppShell
                       isAuthenticated={isAuthenticated}
                       currentStreak={currentStreak}
-                    />
-                    <CommandPalette isAuthenticated={isAuthenticated} />
-                    <main className="lc-main-shell relative z-10 mx-auto max-w-6xl px-4 py-6 pb-20 sm:px-6 lg:pb-8">
+                      userDisplayName={userDisplayName}
+                    >
                       {children}
-                    </main>
+                    </AppShell>
+                    <CommandPalette isAuthenticated={isAuthenticated} />
                     <PersistentStudyMiniDock isAuthenticated={isAuthenticated} />
                     <TimeboxSessionRail />
                   </LocalAiProvider>

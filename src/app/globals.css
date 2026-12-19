@@ -50,6 +50,28 @@
 
   body {
     @apply bg-transparent text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-950 dark:text-slate-100 dark:selection:bg-emerald-500/30 dark:selection:text-emerald-100;
+    line-height: 1.65;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading), var(--font-sans), system-ui, sans-serif;
+  }
+}
+
+/* 60-30-10 Three-Tier Surface Utilities (NO nested backdrop-blur; respects --lc-glass-alpha) */
+@layer components {
+  .lc-surface-1 {
+    @apply rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/10 dark:bg-slate-900/60;
+  }
+
+  .lc-surface-2 {
+    @apply rounded-2xl border border-slate-200/90 bg-slate-50/95 shadow-sm dark:border-white/10 dark:bg-slate-900/85;
+  }
+
+  .lc-surface-3 {
+    @apply rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.05)] transition-colors hover:border-slate-300 dark:border-white/10 dark:bg-slate-800/80 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:hover:border-white/20;
   }
 }
 
@@ -81,14 +103,14 @@ html.linguacore-aurora {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-/* Adaptive <main> bottom clearance so PersistentStudyMiniDock never covers bottom CTAs */
+/* Adaptive <main> bottom clearance so MobileBottomNav (64px) + PersistentStudyMiniDock never cover bottom CTAs */
 html[data-lc-dock-open='true'] main.lc-main-shell {
-  padding-bottom: 9rem;
+  padding-bottom: 10.5rem;
 }
 
 @media (min-width: 1024px) {
   html[data-lc-dock-open='true'] main.lc-main-shell {
-    padding-bottom: 5rem;
+    padding-bottom: 5.5rem;
   }
 }
 
@@ -388,6 +410,9 @@ a {
   .no-print,
   [data-no-print],
   [data-no-print='true'],
+  .lc-topbar,
+  .lc-sidebar,
+  .lc-mobile-bottom-nav,
   .lc-background-root,
   .lc-bg-studio-popover,
   .lc-mini-dock,

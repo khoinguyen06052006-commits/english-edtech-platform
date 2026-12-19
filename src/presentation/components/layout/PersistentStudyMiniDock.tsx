@@ -20,6 +20,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { useFocusMode } from '@/presentation/components/providers/FocusModeProvider';
 import {
   QuickAmbientPresetId,
   useGlobalStudyDock,
@@ -48,6 +49,7 @@ export function PersistentStudyMiniDock({
   isAuthenticated: boolean;
 }) {
   const pathname = usePathname();
+  const { isFocusActive } = useFocusMode();
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
@@ -100,7 +102,11 @@ export function PersistentStudyMiniDock({
     <aside
       aria-label="Thanh điều khiển âm thanh và đồng hồ Pomodoro"
       data-no-print="true"
-      className="lc-mini-dock fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-3 right-3 z-30 sm:left-auto sm:right-4 sm:w-auto lg:bottom-4 lg:right-4"
+      className={`lc-mini-dock fixed left-3 right-3 z-30 sm:left-auto sm:right-4 sm:w-80 lg:bottom-4 lg:right-4 lg:w-auto ${
+        isFocusActive
+          ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'
+          : 'bottom-[calc(4rem+env(safe-area-inset-bottom)+0.5rem)]'
+      }`}
     >
       {expanded ? (
         /* ── Expanded Control Card (w-72 on desktop, responsive full-width on narrow mobile) ── */
