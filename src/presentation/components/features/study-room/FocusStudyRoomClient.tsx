@@ -34,6 +34,7 @@ import {
 import { fetchTargetRangeCardsAction } from '@/presentation/actions/game.actions';
 import { OfflineVaultStatusPill } from '@/presentation/components/features/offline/OfflineVaultPanel';
 import { StudyCatCompanion } from '@/presentation/components/features/companion/StudyCatCompanion';
+import { StudyMusicLibraryPanel } from '@/presentation/components/features/study-room/StudyMusicLibraryPanel';
 import {
   ComboboxDeckItem,
   DeckSearchCombobox,
@@ -674,7 +675,7 @@ export function FocusStudyRoomClient({
             </div>
           </section>
 
-          {/* Uninterrupted Reading Shortcuts (Mini-Dock keeps audio running even in same tab!) */}
+          {/* Uninterrupted Reading Shortcuts */}
           <section className="rounded-3xl border border-slate-200/80 bg-white/90 p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/55">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-300" strokeWidth={1.75} />
@@ -689,33 +690,32 @@ export function FocusStudyRoomClient({
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
               <Link
                 href="/my-reader"
-                target="_blank"
-                rel="noopener noreferrer"
                 className="flex items-center justify-between gap-2 rounded-2xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-3 text-xs font-extrabold text-indigo-800 transition hover:bg-indigo-100 dark:border-indigo-400/35 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/25"
               >
                 <span className="inline-flex items-center gap-2">
-                  <FileText className="h-4 w-4" />
+                  <FileText className="h-4 w-4" strokeWidth={1.75} />
                   Phòng My Reader
                 </span>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
               </Link>
 
               <Link
                 href="/reading"
-                target="_blank"
-                rel="noopener noreferrer"
                 className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-3 text-xs font-extrabold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
               >
                 <span className="inline-flex items-center gap-2">
-                  <BookOpen className="h-4 w-4" />
+                  <BookOpen className="h-4 w-4" strokeWidth={1.75} />
                   240 Bài Đọc A1–C2
                 </span>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
               </Link>
             </div>
           </section>
         </div>
       </div>
+
+      {/* Full-Width Verified Study Music Library (68 V-Pop + 27 Lofi/Ghibli + 7 YouTube Playlists) */}
+      <StudyMusicLibraryPanel />
     </div>
   );
 }

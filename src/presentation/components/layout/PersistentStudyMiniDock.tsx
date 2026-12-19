@@ -13,10 +13,14 @@ import {
   ExternalLink,
   Flame,
   Headphones,
+  ListMusic,
+  Music,
   Pause,
   Play,
   Power,
   RotateCcw,
+  SkipBack,
+  SkipForward,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -72,6 +76,14 @@ export function PersistentStudyMiniDock({
     togglePomodoroRunning,
     resetPomodoro,
     togglePomodoroPhase,
+    currentTrack,
+    currentPlaylist,
+    isMusicPlaying,
+    musicVolume,
+    toggleMusicPlay,
+    nextTrack,
+    prevTrack,
+    setMusicVolume,
     isDockActive,
     stopAllAndCloseDock,
   } = useGlobalStudyDock();
@@ -91,16 +103,22 @@ export function PersistentStudyMiniDock({
     return null;
   }
 
-  // Only render when Ambient Audio or Pomodoro is active OR user explicitly opened the dock
+  // Only render when Ambient Audio, Pomodoro, or YouTube Music is active OR user opened the dock
   if (!isDockActive) {
     return null;
   }
 
-  const audioAudible = isAudioActive && !isMuted && masterVolume > 0;
+  const hasMusic = Boolean(currentTrack || currentPlaylist);
+  const activeMusicTitle = currentTrack?.title ?? currentPlaylist?.title ?? null;
+  const activeMusicArtist =
+    currentTrack?.artist ?? currentPlaylist?.channel ?? null;
+  const anySoundAudible =
+    (isAudioActive && !isMuted && masterVolume > 0) ||
+    (isMusicPlaying && !isMuted && musicVolume > 0);
 
   return (
     <aside
-      aria-label="Thanh điều khiển âm thanh và đồng hồ Pomodoro"
+      aria-label="Thanh điều khiển âm thanh, nhạc học tập và đồng hồ Pomodoro"
       data-no-print="true"
       className={`lc-mini-dock fixed left-3 right-3 z-30 sm:left-auto sm:right-4 sm:w-80 lg:bottom-4 lg:right-4 lg:w-auto ${
         isFocusActive
@@ -109,8 +127,8 @@ export function PersistentStudyMiniDock({
       }`}
     >
       {expanded ? (
-        /* ── Expanded Control Card (w-72 on desktop, responsive full-width on narrow mobile) ── */
-        <div className="w-full rounded-2xl border border-slate-200/90 bg-white/90 p-3.5 shadow-xl backdrop-blur-xl sm:w-80 lg:w-72 dark:border-white/15 dark:bg-slate-900/90">
+        /* ── Expanded Control Card (w-72 on desktop, responsive on mobile) ── */
+        <div className="max-h-[78vh] w-full overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/90 p-3.5 shadow-xl backdrop-blur-xl sm:w-80 lg:w-72 dark:border-white/15 dark:bg-slate-900/90">
           {/* Header Row */}
           <div className="flex items-center justify-between gap-2 pb-2.5">
             <div className="flex min-w-0 items-center gap-2">
@@ -122,15 +140,17 @@ export function PersistentStudyMiniDock({
                   Study Mini-Dock
                 </p>
                 <p className="truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                  {isDucked && audioAudible
+                  {isDucked && anySoundAudible
                     ? 'Đang tự hạ nền khi phát âm'
-                    : audioAudible
-                      ? `Đang phát ${activeChannelsCount} kênh nền`
-                      : status !== 'idle'
-                        ? phase === 'focus'
-                          ? 'Pomodoro · Tập trung'
-                          : 'Pomodoro · Nghỉ ngơi'
-                        : 'Sẵn sàng bật âm thanh / hẹn giờ'}
+                    : isMusicPlaying && activeMusicTitle
+                      ? 'Đang phát nhạc xuyên trang'
+                      : isAudioActive && !isMuted
+                        ? `Đang phát ${activeChannelsCount} kênh nền`
+                        : status !== 'idle'
+                          ? phase === 'focus'
+                            ? 'Pomodoro · Tập trung'
+                            : 'Pomodoro · Nghỉ ngơi'
+                          : 'Âm thanh nền, nhạc & Pomodoro'}
                 </p>
               </div>
             </div>
@@ -143,6 +163,96 @@ export function PersistentStudyMiniDock({
             >
               <ChevronDown className="h-4 w-4" strokeWidth={1.75} />
             </button>
+          </div>
+
+          {/* Now Playing YouTube Music Mini Block */}
+          <div className="mb-2.5 rounded-xl border border-slate-200/80 bg-slate-50/90 p-2.5 dark:border-white/10 dark:bg-slate-800/75">
+            {hasMusic ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Music
+                      className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300"
+                      strokeWidth={1.75}
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-[11px] font-bold text-slate-900 dark:text-slate-100">
+                        {activeMusicTitle}
+                      </p>
+                      {activeMusicArtist && (
+                        <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                          {activeMusicArtist}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={prevTrack}
+                      aria-label="Bài trước"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-700 transition hover:bg-slate-100 active:scale-[0.96] dark:border-white/10 dark:bg-slate-900/75 dark:text-slate-200"
+                    >
+                      <SkipBack className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={toggleMusicPlay}
+                      aria-label={isMusicPlaying ? 'Tạm dừng nhạc' : 'Phát nhạc'}
+                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-700 px-2.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] [&_svg]:text-white dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
+                    >
+                      {isMusicPlaying ? (
+                        <Pause className="h-3 w-3" strokeWidth={1.75} />
+                      ) : (
+                        <Play className="h-3 w-3" strokeWidth={1.75} />
+                      )}
+                      <span>{isMusicPlaying ? 'Dừng' : 'Phát'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={nextTrack}
+                      aria-label="Bài tiếp theo"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-700 transition hover:bg-slate-100 active:scale-[0.96] dark:border-white/10 dark:bg-slate-900/75 dark:text-slate-200"
+                    >
+                      <SkipForward className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </button>
+                  </div>
+
+                  <span className="font-mono text-[10px] font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                    {isMuted ? '0%' : `${musicVolume}%`}
+                  </span>
+                </div>
+
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={2}
+                  value={isMuted ? 0 : musicVolume}
+                  onChange={(e) => setMusicVolume(Number(e.target.value))}
+                  aria-label="Âm lượng nhạc"
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-emerald-600 dark:bg-slate-700"
+                />
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  <ListMusic className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" strokeWidth={1.75} />
+                  <span>Nhạc V-Pop &amp; Lofi</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleMusicPlay}
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[10px] font-semibold text-white transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400"
+                >
+                  <Play className="h-3 w-3" strokeWidth={1.75} />
+                  <span>Bật Lofi Radio</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Pomodoro Compact Block */}
@@ -167,7 +277,7 @@ export function PersistentStudyMiniDock({
                   type="button"
                   onClick={togglePomodoroRunning}
                   aria-label={isRunning ? 'Tạm dừng Pomodoro' : 'Chạy Pomodoro'}
-                  className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-700 px-2.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
+                  className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-700 px-2.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] [&_svg]:text-white dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
                 >
                   {isRunning ? (
                     <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -225,7 +335,7 @@ export function PersistentStudyMiniDock({
             </div>
           </div>
 
-          {/* Master Volume Slider */}
+          {/* Master Ambient Volume Slider */}
           <div className="mt-3">
             <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200">
               <span className="inline-flex items-center gap-1.5">
@@ -241,7 +351,7 @@ export function PersistentStudyMiniDock({
                     <Volume2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                   )}
                 </button>
-                <span>Âm lượng tổng</span>
+                <span>Âm lượng nền (Mưa/Lửa)</span>
               </span>
               <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
                 {isMuted ? '0%' : `${masterVolume}%`}
@@ -307,60 +417,97 @@ export function PersistentStudyMiniDock({
           </div>
         </div>
       ) : (
-        /* ── Collapsed Compact Pill ── */
+        /* ── Collapsed Compact Pill (shows active track title + Play/Pause + Next + Pomodoro clock) ── */
         <div className="flex items-center justify-between gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3 py-1.5 shadow-lg backdrop-blur-xl sm:justify-start dark:border-white/15 dark:bg-slate-900/90">
-          {/* Audio Wave + Phase Status */}
-          <div className="flex items-center gap-2">
+          {/* Audio Wave + Active Track / Countdown */}
+          <div className="flex min-w-0 items-center gap-2">
             <span
               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                audioAudible
+                anySoundAudible
                   ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
                   : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
               }`}
-              title={audioAudible ? 'Âm thanh nền đang phát' : 'Âm thanh nền đang tắt'}
+              title={
+                anySoundAudible
+                  ? 'Âm thanh học tập đang phát'
+                  : 'Âm thanh đang tạm dừng'
+              }
             >
               <AudioLines
-                className={`h-3.5 w-3.5 ${audioAudible ? 'animate-pulse' : ''}`}
+                className={`h-3.5 w-3.5 ${anySoundAudible ? 'animate-pulse' : ''}`}
                 strokeWidth={1.75}
               />
             </span>
 
-            <div className="flex items-center gap-1.5">
-              <span className="font-mono text-xs font-extrabold tabular-nums text-slate-900 dark:text-slate-50">
-                {formatClock(secondsLeft)}
-              </span>
-              <span
-                className={`hidden rounded-full px-1.5 py-0.5 text-[10px] font-bold sm:inline-block ${
-                  phase === 'focus'
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
-                    : 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200'
-                }`}
-              >
-                {phase === 'focus' ? 'Học' : 'Nghỉ'}
-              </span>
+            <div className="flex min-w-0 items-center gap-2">
+              {activeMusicTitle ? (
+                <span
+                  title={activeMusicTitle}
+                  className="max-w-[130px] truncate text-xs font-bold text-slate-900 sm:max-w-[160px] dark:text-slate-50"
+                >
+                  {activeMusicTitle}
+                </span>
+              ) : (
+                <span className="font-mono text-xs font-extrabold tabular-nums text-slate-900 dark:text-slate-50">
+                  {formatClock(secondsLeft)}
+                </span>
+              )}
+
+              {activeMusicTitle && status !== 'idle' && (
+                <span className="hidden rounded-full bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-slate-700 sm:inline-block dark:bg-slate-800 dark:text-slate-300">
+                  {formatClock(secondsLeft)}
+                </span>
+              )}
             </div>
           </div>
 
           {/* Quick Action Controls */}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={togglePomodoroRunning}
-              aria-label={isRunning ? 'Tạm dừng Pomodoro' : 'Tiếp tục Pomodoro'}
-              title={isRunning ? 'Tạm dừng' : 'Bắt đầu / Tiếp tục'}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-700 text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
-            >
-              {isRunning ? (
-                <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
-              ) : (
-                <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
-              )}
-            </button>
+          <div className="flex shrink-0 items-center gap-1">
+            {hasMusic ? (
+              <>
+                <button
+                  type="button"
+                  onClick={toggleMusicPlay}
+                  aria-label={isMusicPlaying ? 'Tạm dừng nhạc' : 'Tiếp tục phát nhạc'}
+                  title={isMusicPlaying ? 'Tạm dừng nhạc' : 'Phát nhạc'}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-700 text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] [&_svg]:text-white dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
+                >
+                  {isMusicPlaying ? (
+                    <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={nextTrack}
+                  aria-label="Chuyển bài tiếp theo"
+                  title="Bài tiếp theo"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200/80 bg-slate-50 text-slate-700 transition hover:bg-slate-100 active:scale-[0.98] dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <SkipForward className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={togglePomodoroRunning}
+                aria-label={isRunning ? 'Tạm dừng Pomodoro' : 'Tiếp tục Pomodoro'}
+                title={isRunning ? 'Tạm dừng' : 'Bắt đầu / Tiếp tục'}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-700 text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] [&_svg]:text-white dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
+              >
+                {isRunning ? (
+                  <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
+                ) : (
+                  <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+                )}
+              </button>
+            )}
 
             <button
               type="button"
               onClick={toggleMute}
-              aria-label={isMuted ? 'Bật tiếng âm thanh nền' : 'Tắt tiếng âm thanh nền'}
+              aria-label={isMuted ? 'Bật tiếng' : 'Tắt tiếng'}
               title={isMuted ? 'Bật tiếng' : 'Tắt tiếng'}
               className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition active:scale-[0.98] ${
                 isMuted
@@ -368,7 +515,7 @@ export function PersistentStudyMiniDock({
                   : 'border-slate-200/80 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >
-              {isMuted || !isAudioActive ? (
+              {isMuted || !anySoundAudible ? (
                 <VolumeX className="h-3.5 w-3.5" strokeWidth={1.75} />
               ) : (
                 <Volume2 className="h-3.5 w-3.5" strokeWidth={1.75} />
