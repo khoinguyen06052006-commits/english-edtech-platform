@@ -7,9 +7,15 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { usePathname } from 'next/navigation';
+import {
+  deleteCustomBackground,
+  loadCustomBackground,
+  saveCustomBackgroundFile,
+} from '@/lib/storage/custom-background-db';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
 import {
   BackgroundWorldId,
@@ -25,6 +31,7 @@ interface StoredBgStudioConfig {
   world?: BackgroundWorldId;
   worldUserSet?: boolean;
   autoCircadian?: boolean;
+  keepNightSceneInLight?: boolean;
   vibrance?: number;
   density?: ParticleDensity;
   glassOpacity?: GlassOpacityLevel;
@@ -37,6 +44,8 @@ export interface BackgroundStudioContextValue {
   autoCircadian: boolean;
   setAutoCircadian: (enabled: boolean) => void;
   circadianSlot: CircadianSlot;
+  keepNightSceneInLight: boolean;
+  setKeepNightSceneInLight: (enabled: boolean) => void;
   particlesEnabled: boolean;
   setParticlesEnabled: (enabled: boolean) => void;
   toggleParticles: () => void;
@@ -49,6 +58,13 @@ export interface BackgroundStudioContextValue {
   focusCalmOverride: boolean;
   setFocusCalmOverride: (active: boolean) => void;
   isFocusCalmActive: boolean;
+  customBgUrl: string | null;
+  customBgThumbUrl: string | null;
+  customBgName: string | null;
+  customBgBusy: boolean;
+  customBgError: string | null;
+  uploadCustomBackground: (file: File) => Promise<boolean>;
+  removeCustomBackground: () => Promise<void>;
   resetToDefaults: () => void;
 }
 
@@ -68,9 +84,9 @@ const GLASS_VARS: Record<
   GlassOpacityLevel,
   { darkAlpha: string; lightAlpha: string; blur: string }
 > = {
-  sheer: { darkAlpha: '0.58', lightAlpha: '0.76', blur: '15px' },
-  balanced: { darkAlpha: '0.78', lightAlpha: '0.90', blur: '12px' },
-  solid: { darkAlpha: '0.92', lightAlpha: '0.97', blur: '8px' },
+  sheer: { darkAlpha: '0.62', lightAlpha: '0.78', blur: '14px' },
+  balanced: { darkAlpha: '0.80', lightAlpha: '0.92', blur: '12px' },
+  solid: { darkAlpha: '0.94', lightAlpha: '0.98', blur: '8px' },
 };
 
 const BackgroundStudioContext =
@@ -103,6 +119,8 @@ export function BackgroundStudioProvider({
     null
   );
   const [autoCircadian, setAutoCircadianState] = useState(false);
+  const [keepNightSceneInLight, setKeepNightSceneInLightState] =
+    useState(false);
   const [circadianSlot, setCircadianSlot] = useState<CircadianSlot>('day');
   const [vibrance, setVibranceState] = useState(75);
   const [density, setDensityState] = useState<ParticleDensity>('medium');
@@ -110,8 +128,31 @@ export function BackgroundStudioProvider({
     useState<GlassOpacityLevel>('balanced');
   const [focusCalmOverride, setFocusCalmOverride] = useState(false);
 
-  // Hydrate cleanly on client mount
+  // User custom background stored locally in IndexedDB
+  const [customBgUrl, setCustomBgUrl] = useState<string | null>(null);
+  const [customBgThumbUrl, setCustomBgThumbUrl] = useState<string | null>(null);
+  const [customBgName, setCustomBgName] = useState<string | null>(null);
+  const [customBgBusy, setCustomBgBusy] = useState(false);
+  const [customBgError, setCustomBgError] = useState<string | null>(null);
+  const customUrlsRef = useRef<{ full: string | null; thumb: string | null }>({
+    full: null,
+    thumb: null,
+  });
+
+  const revokeCustomUrls = useCallback(() => {
+    if (customUrlsRef.current.full) {
+      URL.revokeObjectURL(customUrlsRef.current.full);
+      customUrlsRef.current.full = null;
+    }
+    if (customUrlsRef.current.thumb) {
+      URL.revokeObjectURL(customUrlsRef.current.thumb);
+      customUrlsRef.current.thumb = null;
+    }
+  }, []);
+
+  // Hydrate cleanly on client mount + load IndexedDB custom background if saved
   useEffect(() => {
+    let active = true;
     setMounted(true);
     setCircadianSlot(getCurrentCircadianSlot());
 
@@ -129,11 +170,16 @@ export function BackgroundStudioProvider({
         if (typeof parsed.autoCircadian === 'boolean') {
           setAutoCircadianState(parsed.autoCircadian);
         }
+        if (typeof parsed.keepNightSceneInLight === 'boolean') {
+          setKeepNightSceneInLightState(parsed.keepNightSceneInLight);
+        }
         if (
           typeof parsed.vibrance === 'number' &&
           Number.isFinite(parsed.vibrance)
         ) {
-          setVibranceState(Math.max(30, Math.min(100, Math.round(parsed.vibrance))));
+          setVibranceState(
+            Math.max(30, Math.min(100, Math.round(parsed.vibrance)))
+          );
         }
         if (parsed.density && VALID_DENSITIES.includes(parsed.density)) {
           setDensityState(parsed.density);
@@ -148,7 +194,32 @@ export function BackgroundStudioProvider({
     } catch {
       // Safe fallback when storage is unavailable
     }
-  }, []);
+
+    void loadCustomBackground().then((loaded) => {
+      if (!active) {
+        if (loaded) {
+          URL.revokeObjectURL(loaded.fullUrl);
+          URL.revokeObjectURL(loaded.thumbUrl);
+        }
+        return;
+      }
+      if (loaded) {
+        revokeCustomUrls();
+        customUrlsRef.current = {
+          full: loaded.fullUrl,
+          thumb: loaded.thumbUrl,
+        };
+        setCustomBgUrl(loaded.fullUrl);
+        setCustomBgThumbUrl(loaded.thumbUrl);
+        setCustomBgName(loaded.name);
+      }
+    });
+
+    return () => {
+      active = false;
+      revokeCustomUrls();
+    };
+  }, [revokeCustomUrls]);
 
   // Keep circadian time slot accurate every minute when enabled
   useEffect(() => {
@@ -186,7 +257,10 @@ export function BackgroundStudioProvider({
     const vars = GLASS_VARS[glassOpacity];
     root.style.setProperty('--lc-glass-alpha-dark', vars.darkAlpha);
     root.style.setProperty('--lc-glass-alpha-light', vars.lightAlpha);
-    root.style.setProperty('--lc-glass-alpha', isAuroraDark ? vars.darkAlpha : vars.lightAlpha);
+    root.style.setProperty(
+      '--lc-glass-alpha',
+      isAuroraDark ? vars.darkAlpha : vars.lightAlpha
+    );
     root.style.setProperty('--lc-glass-blur', vars.blur);
     root.style.setProperty('--lc-bg-vibrance', (vibrance / 100).toFixed(2));
     root.setAttribute('data-lc-glass', glassOpacity);
@@ -205,6 +279,14 @@ export function BackgroundStudioProvider({
       setAutoCircadianState(enabled);
       if (enabled) setCircadianSlot(getCurrentCircadianSlot());
       persistConfig({ autoCircadian: enabled });
+    },
+    [persistConfig]
+  );
+
+  const setKeepNightSceneInLight = useCallback(
+    (enabled: boolean) => {
+      setKeepNightSceneInLightState(enabled);
+      persistConfig({ keepNightSceneInLight: enabled });
     },
     [persistConfig]
   );
@@ -234,19 +316,64 @@ export function BackgroundStudioProvider({
     [persistConfig]
   );
 
+  const uploadCustomBackground = useCallback(
+    async (file: File): Promise<boolean> => {
+      setCustomBgBusy(true);
+      setCustomBgError(null);
+      try {
+        const saved = await saveCustomBackgroundFile(file);
+        revokeCustomUrls();
+        customUrlsRef.current = {
+          full: saved.fullUrl,
+          thumb: saved.thumbUrl,
+        };
+        setCustomBgUrl(saved.fullUrl);
+        setCustomBgThumbUrl(saved.thumbUrl);
+        setCustomBgName(saved.name);
+        return true;
+      } catch (err) {
+        setCustomBgError(
+          err instanceof Error
+            ? err.message
+            : 'Không thể tải ảnh nền riêng lên trình duyệt.'
+        );
+        return false;
+      } finally {
+        setCustomBgBusy(false);
+      }
+    },
+    [revokeCustomUrls]
+  );
+
+  const removeCustomBackground = useCallback(async () => {
+    setCustomBgBusy(true);
+    setCustomBgError(null);
+    try {
+      await deleteCustomBackground();
+      revokeCustomUrls();
+      setCustomBgUrl(null);
+      setCustomBgThumbUrl(null);
+      setCustomBgName(null);
+    } finally {
+      setCustomBgBusy(false);
+    }
+  }, [revokeCustomUrls]);
+
   const resetToDefaults = useCallback(() => {
     setExplicitWorld(null);
     setAutoCircadianState(false);
+    setKeepNightSceneInLightState(false);
     setVibranceState(75);
     setDensityState('medium');
     setGlassOpacityState('balanced');
     setSnowfallEnabled(true);
+    void removeCustomBackground();
     try {
       window.localStorage.removeItem(BG_STUDIO_STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }
-  }, [setSnowfallEnabled]);
+  }, [removeCustomBackground, setSnowfallEnabled]);
 
   const isFocusCalmActive = useMemo(
     () => focusCalmOverride || isAutoCalmPath(pathname),
@@ -261,6 +388,8 @@ export function BackgroundStudioProvider({
       autoCircadian,
       setAutoCircadian,
       circadianSlot,
+      keepNightSceneInLight,
+      setKeepNightSceneInLight,
       particlesEnabled: snowfallEnabled,
       setParticlesEnabled: setSnowfallEnabled,
       toggleParticles: toggleSnowfall,
@@ -273,6 +402,13 @@ export function BackgroundStudioProvider({
       focusCalmOverride,
       setFocusCalmOverride,
       isFocusCalmActive,
+      customBgUrl,
+      customBgThumbUrl,
+      customBgName,
+      customBgBusy,
+      customBgError,
+      uploadCustomBackground,
+      removeCustomBackground,
       resetToDefaults,
     }),
     [
@@ -282,6 +418,8 @@ export function BackgroundStudioProvider({
       autoCircadian,
       setAutoCircadian,
       circadianSlot,
+      keepNightSceneInLight,
+      setKeepNightSceneInLight,
       snowfallEnabled,
       setSnowfallEnabled,
       toggleSnowfall,
@@ -293,6 +431,13 @@ export function BackgroundStudioProvider({
       setGlassOpacity,
       focusCalmOverride,
       isFocusCalmActive,
+      customBgUrl,
+      customBgThumbUrl,
+      customBgName,
+      customBgBusy,
+      customBgError,
+      uploadCustomBackground,
+      removeCustomBackground,
       resetToDefaults,
     ]
   );
@@ -314,6 +459,8 @@ export function useBackgroundStudio(): BackgroundStudioContextValue {
       autoCircadian: false,
       setAutoCircadian: () => {},
       circadianSlot: 'day',
+      keepNightSceneInLight: false,
+      setKeepNightSceneInLight: () => {},
       particlesEnabled: false,
       setParticlesEnabled: () => {},
       toggleParticles: () => {},
@@ -326,6 +473,13 @@ export function useBackgroundStudio(): BackgroundStudioContextValue {
       focusCalmOverride: false,
       setFocusCalmOverride: () => {},
       isFocusCalmActive: false,
+      customBgUrl: null,
+      customBgThumbUrl: null,
+      customBgName: null,
+      customBgBusy: false,
+      customBgError: null,
+      uploadCustomBackground: async () => false,
+      removeCustomBackground: async () => {},
       resetToDefaults: () => {},
     };
   }

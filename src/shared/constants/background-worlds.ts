@@ -55,7 +55,7 @@ export const BACKGROUND_WORLDS: Record<BackgroundWorldId, BackgroundWorldMeta> =
   'aurora-ribbons': {
     id: 'aurora-ribbons',
     nameVi: 'Cực Quang Bắc Cực',
-    shortDescVi: '3 dải lụa ánh sáng uốn lượn mềm mượt trên nền trời sâu',
+    shortDescVi: 'Rèm tia sáng cực quang trên rừng thông tuyết & hồ băng',
     previewDarkGradient:
       'linear-gradient(135deg, #071224 0%, #064e3b 48%, #312e81 100%)',
     previewLightGradient:
@@ -78,7 +78,7 @@ export const BACKGROUND_WORLDS: Record<BackgroundWorldId, BackgroundWorldMeta> =
   'starfield-parallax': {
     id: 'starfield-parallax',
     nameVi: 'Đài Thiên Văn',
-    shortDescVi: 'Bầu trời sao 3 tầng thị sai nhẹ kèm vệt sao băng mảnh',
+    shortDescVi: 'Dải Ngân Hà theo nhiệt độ màu sao · Biển mây đỉnh núi ban ngày',
     previewDarkGradient:
       'linear-gradient(135deg, #020617 0%, #0f172a 55%, #1e1b4b 100%)',
     previewLightGradient:
@@ -101,7 +101,7 @@ export const BACKGROUND_WORLDS: Record<BackgroundWorldId, BackgroundWorldMeta> =
   'rainy-window': {
     id: 'rainy-window',
     nameVi: 'Mưa Trên Kính Mờ',
-    shortDescVi: 'Giọt mưa trượt dọc vệt nước mờ + ánh bokeh hổ phách ấm',
+    shortDescVi: 'Giọt nước vật lý khúc xạ ánh sáng trượt ngoằn ngoèo trên kính',
     previewDarkGradient:
       'linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #451a03 100%)',
     previewLightGradient:
@@ -123,8 +123,8 @@ export const BACKGROUND_WORLDS: Record<BackgroundWorldId, BackgroundWorldMeta> =
   },
   'floating-glow': {
     id: 'floating-glow',
-    nameVi: 'Đom Đóm & Bokeh',
-    shortDescVi: 'Đốm sáng tròn mờ trôi lên · Sáng tự đổi theo hạt 12 tháng',
+    nameVi: 'Rừng Nắng & Đom Đóm',
+    shortDescVi: 'Đom đóm phát sáng nhịp sinh học đêm · Tia nắng xuyên tán lá ngày',
     previewDarkGradient:
       'linear-gradient(135deg, #06181c 0%, #0f2d2e 50%, #2e1065 100%)',
     previewLightGradient:
@@ -146,8 +146,8 @@ export const BACKGROUND_WORLDS: Record<BackgroundWorldId, BackgroundWorldMeta> =
   },
   'constellation-mesh': {
     id: 'constellation-mesh',
-    nameVi: 'Mạng Tri Thức',
-    shortDescVi: 'Các nút sao nối tia sáng tinh tế khi con trỏ chuột lướt gần',
+    nameVi: 'Quỹ Đạo Tri Thức',
+    shortDescVi: 'Đường cong Trái Đất từ quỹ đạo & tia sáng vệ tinh nối theo chuột',
     previewDarkGradient:
       'linear-gradient(135deg, #090d1f 0%, #172554 55%, #064e3b 100%)',
     previewLightGradient:
@@ -169,8 +169,8 @@ export const BACKGROUND_WORLDS: Record<BackgroundWorldId, BackgroundWorldMeta> =
   },
   'zen-matte': {
     id: 'zen-matte',
-    nameVi: 'Giấy Mịn Tập Trung',
-    shortDescVi: 'Ánh sáng tĩnh dịu mắt, tắt 100% chuyển động hạt (0% CPU)',
+    nameVi: 'Bàn Học Bên Cửa Sổ',
+    shortDescVi: 'Tắt hoàn toàn hạt bay · Chỉ giữ bóng nắng nghiêng khẽ đung đưa',
     previewDarkGradient:
       'linear-gradient(135deg, #0d1321 0%, #141b2d 55%, #0b1120 100%)',
     previewLightGradient:

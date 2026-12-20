@@ -16,6 +16,7 @@ interface HorizonSilhouetteSvgProps {
   isDark: boolean;
   isFocusCalm: boolean;
   circadianGlow: string | null;
+  photoActive?: boolean;
 }
 
 const PULSE_TONE_STYLES: Record<
@@ -52,6 +53,7 @@ export function HorizonSilhouetteSvg({
   isDark,
   isFocusCalm,
   circadianGlow,
+  photoActive = false,
 }: HorizonSilhouetteSvgProps) {
   const [pulseState, setPulseState] = useState<{
     tone: SkyPulseTone;
@@ -143,8 +145,8 @@ export function HorizonSilhouetteSvg({
         />
       )}
 
-      {/* Layered SVG Horizon Silhouettes */}
-      {isZen ? (
+      {/* Layered SVG Horizon Silhouettes (only rendered as fallback when real photography is inactive) */}
+      {photoActive ? null : isZen ? (
         <svg
           viewBox="0 0 1440 200"
           preserveAspectRatio="none"

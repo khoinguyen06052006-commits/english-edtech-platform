@@ -16,7 +16,8 @@
     "seed:mindmap": "tsx scripts/seed-mindmap-110-topics.ts",
     "seed:reading": "tsx scripts/seed-reading-passages.ts",
     "seed:grammar": "tsx scripts/seed-grammar-curriculum.ts",
-    "audit:pos": "tsx scripts/audit-fix-pos-and-synonyms.ts"
+    "audit:pos": "tsx scripts/audit-fix-pos-and-synonyms.ts",
+    "fetch:backgrounds": "node scripts/fetch-real-backgrounds.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",

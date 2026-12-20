@@ -277,6 +277,24 @@ a {
   animation: lc-sky-pulse-wave 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes lc-ken-burns {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.02);
+  }
+  100% {
+    transform: translate3d(-0.8%, -0.5%, 0) scale(1.06);
+  }
+}
+
+.lc-ken-burns {
+  will-change: transform;
+  animation: lc-ken-burns 45s ease-in-out infinite alternate;
+}
+
+.lc-ken-burns-paused {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -288,6 +306,7 @@ a {
     animation: none !important;
   }
   .lc-skeleton,
+  .lc-ken-burns,
   .lc-aurora-ribbon,
   .lc-aurora-ribbon-a,
   .lc-aurora-ribbon-b,
