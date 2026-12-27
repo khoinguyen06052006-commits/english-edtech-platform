@@ -217,6 +217,48 @@ export async function updateProfileSettingsAction(input: {
   return { ok: true };
 }
 
+export async function syncOnboardingProfileAction(input: {
+  targetGoal: 'IELTS' | 'TOEIC' | 'Giao tiếp';
+  dailyWordGoal: number;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const auth = await requireActionUser();
+  if (!auth.ok) {
+    return { ok: false, error: auth.error };
+  }
+  const { user, supabase } = auth;
+
+  const safeGoal =
+    input.targetGoal === 'IELTS' ||
+    input.targetGoal === 'TOEIC' ||
+    input.targetGoal === 'Giao tiếp'
+      ? input.targetGoal
+      : 'Giao tiếp';
+  const safeDailyWords = Math.max(
+    5,
+    Math.min(200, Math.round(Number(input.dailyWordGoal) || 20))
+  );
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({
+      target_goal: safeGoal,
+      daily_word_goal: safeDailyWords,
+    })
+    .eq('id', user.id);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  revalidatePath('/profile');
+  revalidatePath('/dashboard');
+  revalidatePath('/practice');
+  revalidatePath('/timebox');
+  revalidatePath('/');
+
+  return { ok: true };
+}
+
 export async function signOutAction() {
   if (isSupabaseConfigured()) {
     const supabase = createSupabaseServerClient();

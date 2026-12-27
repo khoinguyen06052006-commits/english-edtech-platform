@@ -27,12 +27,12 @@ export const PARONYMS_AND_HEDGING_TOPICS: GrammarTopic[] = [
       {
         en: 'Inflation directly affects household spending, producing a lasting effect on retail growth.',
         vi: 'Lạm phát tác động trực tiếp đến chi tiêu hộ gia đình, tạo ra hiệu ứng lâu dài lên tăng trưởng bán lẻ.',
-        highlight_phrase: 'affects ... effect',
+        highlight_phrase: 'directly affects household spending',
       },
       {
         en: 'The report implied a slowdown, from which analysts inferred weaker demand.',
         vi: 'Bản báo cáo ngụ ý sự chững lại, từ đó giới phân tích suy ra nhu cầu yếu hơn.',
-        highlight_phrase: 'implied ... inferred',
+        highlight_phrase: 'implied a slowdown',
       },
     ],
     commonMistakes:
@@ -64,7 +64,7 @@ export const PARONYMS_AND_HEDGING_TOPICS: GrammarTopic[] = [
       {
         en: 'A disinterested judge evaluates each discrete piece of evidence objectively.',
         vi: 'Một thẩm phán công tâm đánh giá khách quan từng bằng chứng riêng biệt.',
-        highlight_phrase: 'disinterested ... discrete',
+        highlight_phrase: 'disinterested judge evaluates each discrete',
       },
       {
         en: 'The facilitator asked open questions to elicit candid feedback from staff.',
@@ -115,7 +115,7 @@ export const PARONYMS_AND_HEDGING_TOPICS: GrammarTopic[] = [
       ex('adv03-1', 'Early bilingual education _____ enhance cognitive flexibility over time.', ['tends to', 'always must', 'proves to', 'definitely'], 'tends to', '"Tend to + V" là cấu trúc rào đón chuẩn mực diễn đạt xu hướng phổ biến.'),
       ex('adv03-2', 'Preliminary data _____ that flexible hours reduce employee turnover.', ['suggests', 'proves absolutely', 'forces', 'guarantees 100%'], 'suggests', '"Preliminary data suggests that..." thể hiện sự thận trọng học thuật.'),
       ex('adv03-3', 'The new subsidy _____ to have stabilized rural clinic funding.', ['appears', 'is appearing', 'must', 'surely'], 'appears', '"Appear to have + V3" diễn đạt nhận định khách quan dựa trên dấu hiệu.'),
-      ex('adv03-4', 'Which sentence uses academic hedging most effectively?', ['Higher sleep quality is often associated with better memory retention.', 'Sleeping more always makes every student get a 9.0.', 'Sleep definitely solves all study problems forever.', 'Everyone knows sleep is 100% the only factor.'], 'Higher sleep quality is often associated with better memory retention.', '"Is often associated with" tránh khẳng định nhân quả tuyệt đối.'),
+      ex('adv03-4', 'Select the sentence that applies academic hedging most effectively: ___', ['Higher sleep quality is often associated with better memory retention.', 'Sleeping more always makes every student get a 9.0.', 'Sleep definitely solves all study problems forever.', 'Everyone knows sleep is 100% the only factor.'], 'Higher sleep quality is often associated with better memory retention.', '"Is often associated with" tránh khẳng định nhân quả tuyệt đối.'),
       ex('adv03-5', 'It is _____ that remote collaboration tools will continue evolving rapidly.', ['plausible', 'impossible ever', '100% proven', 'commanded'], 'plausible', '"It is plausible that..." = có cơ sở hợp lý rằng...'),
     ],
     relatedVocabSlugs: ['academic-vocabulary'],
@@ -153,7 +153,7 @@ export const PARONYMS_AND_HEDGING_TOPICS: GrammarTopic[] = [
       ex('adv04-2', 'Solar panel costs have fallen _____ over the past decade.', ['markedly', 'very muchly', 'bigly', 'superly'], 'markedly', '"Fallen markedly" = giảm rõ rệt, chuẩn học thuật.'),
       ex('adv04-3', 'Clean water access is _____ a cornerstone of public health.', ['undeniably', 'maybe kind of', 'barely', 'doubtfully'], 'undeniably', '"Undeniably" khẳng định một sự thật hiển nhiên có tính thuyết phục cao.'),
       ex('adv04-4', 'The audit findings _____ the urgent need for tighter cybersecurity.', ['underscore', 'super show', 'really tell', 'just say'], 'underscore', '"Underscore" = nhấn mạnh tầm quan trọng của điều gì.'),
-      ex('adv04-5', 'Replacing "very clear proof" with a C1 academic boosting phrase gives:', ['compelling evidence', 'super clear thing', 'really big proof', 'totally true fact'], 'compelling evidence', '"Compelling evidence" là collocation chuẩn học thuật.'),
+      ex('adv04-5', 'Replacing "very clear proof" with a C1 academic boosting phrase gives: ___', ['compelling evidence', 'super clear thing', 'really big proof', 'totally true fact'], 'compelling evidence', '"Compelling evidence" là collocation chuẩn học thuật.'),
     ],
     relatedVocabSlugs: ['academic-vocabulary'],
     position: 204,
@@ -188,7 +188,7 @@ export const PARONYMS_AND_HEDGING_TOPICS: GrammarTopic[] = [
     exercises: [
       ex('adv05-1', 'Given current trends, hybrid working _____ remain permanent across tech firms.', ['may well', 'well may', 'must well', 'can good'], 'may well', 'Trật tự chuẩn là "may well + V0" (rất có thể).'),
       ex('adv05-2', 'Early prototypes _____ have underestimated battery degradation in cold climates.', ['might well', 'might good', 'well might', 'will well'], 'might well', '"Might well have + V3" suy đoán khả năng cao đã xảy ra trong quá khứ.'),
-      ex('adv05-3', 'What does "She may well accept the fellowship" mean?', ['There is a strong chance she will accept it.', 'She accepted it very skillfully.', 'She is forced to accept it.', 'She refused it politely.'], 'There is a strong chance she will accept it.', '"May well" biểu thị xác suất cao xảy ra.'),
+      ex('adv05-3', '"She may well accept the fellowship" most accurately means: ___', ['There is a strong chance she will accept it.', 'She accepted it very skillfully.', 'She is forced to accept it.', 'She refused it politely.'], 'There is a strong chance she will accept it.', '"May well" biểu thị xác suất cao xảy ra.'),
       ex('adv05-4', 'Automated diagnostics _____ represent the decade’s biggest leap in healthcare.', ['could arguably', 'arguably could to', 'must arguably to', 'can wellly'], 'could arguably', '"Could arguably + V0" = có cơ sở để lập luận rằng...'),
       ex('adv05-5', 'They _____ reconsider the merger once quarterly figures are audited.', ['might well', 'must good', 'should well to', 'may very'], 'might well', '"Might well + V0" diễn đạt khả năng đáng kể một cách tinh tế.'),
     ],
@@ -226,7 +226,7 @@ export const PARONYMS_AND_HEDGING_TOPICS: GrammarTopic[] = [
       ex('adv06-1', 'There _____ be a slight discrepancy between the two invoices.', ['would appear to', 'would appears to', 'appears would', 'would appearing to'], 'would appear to', 'Sau "would" dùng nguyên thể "appear" + "to V".'),
       ex('adv06-2', '_____, the seminar has been moved to Hall B due to high attendance.', ['Presumably', 'Presume', 'Presuming that', 'Presumed'], 'Presumably', 'Trạng từ câu "Presumably," = nhiều khả năng là / có lẽ là.'),
       ex('adv06-3', 'The committee _____ have reached a tentative consensus overnight.', ['would seem to', 'would seems to', 'seem would to', 'is seeming to'], 'would seem to', '"Would seem to have + V3" rào đón lịch sự về sự việc vừa hoàn tất.'),
-      ex('adv06-4', 'Why use "It would seem that..." instead of "You are wrong"?', ['To maintain diplomatic, objective academic tone', 'To express past habits', 'To give a strict command', 'To ask a direct question'], 'To maintain diplomatic, objective academic tone', '"Would seem/appear" tạo sắc thái khách quan, lịch thiệp.'),
+      ex('adv06-4', 'Writers choose "It would seem that..." instead of "You are wrong" primarily ___', ['To maintain diplomatic, objective academic tone', 'To express past habits', 'To give a strict command', 'To ask a direct question'], 'To maintain diplomatic, objective academic tone', '"Would seem/appear" tạo sắc thái khách quan, lịch thiệp.'),
       ex('adv06-5', 'Consumer confidence is _____ to rebound once interest rates stabilize.', ['likely', 'like', 'liking', 'presumably'], 'likely', 'Cấu trúc "be likely to + V0" diễn tả khả năng cao.'),
     ],
     relatedVocabSlugs: ['business-english'],
@@ -264,7 +264,7 @@ export const PARONYMS_AND_HEDGING_TOPICS: GrammarTopic[] = [
       ex('adv07-2', 'Critics _____ that widening highways merely induces additional traffic.', ['contend', 'corroborate to', 'refute that to', 'say about'], 'contend', '"Contend that + Clause" = lập luận, cho rằng.'),
       ex('adv07-3', 'New fossil evidence decisively _____ the earlier migration timeline.', ['refuted', 'declined', 'persuaded', 'adapted'], 'refuted', '"Refute" = bác bỏ một giả thuyết bằng chứng cứ xác đáng.'),
       ex('adv07-4', 'The paper _____ a direct link between walkability and retail revenue.', ['posits', 'refuses', 'compliments', 'borrows'], 'posits', '"Posit" = đặt ra giả định/luận điểm làm cơ sở phân tích.'),
-      ex('adv07-5', 'Which verb signals the writer agrees the claim is supported by evidence?', ['corroborates', 'refutes', 'alleges', 'questions'], 'corroborates', '"Corroborates" thể hiện sự ủng hộ bằng bằng chứng độc lập.'),
+      ex('adv07-5', 'The reporting verb ___ signals that the writer agrees the claim is supported by evidence.', ['corroborates', 'refutes', 'alleges', 'questions'], 'corroborates', '"Corroborates" thể hiện sự ủng hộ bằng bằng chứng độc lập.'),
     ],
     relatedVocabSlugs: ['academic-vocabulary'],
     position: 207,
@@ -286,7 +286,7 @@ export const PARONYMS_AND_HEDGING_TOPICS: GrammarTopic[] = [
       {
         en: 'Operating costs rose only marginally while annual revenue grew substantially.',
         vi: 'Chi phí vận hành chỉ tăng nhẹ trong khi doanh thu năm tăng trưởng đáng kể.',
-        highlight_phrase: 'marginally ... substantially',
+        highlight_phrase: 'rose only marginally while annual revenue grew substantially',
       },
       {
         en: 'Paper boarding passes have become virtually obsolete at major hubs.',

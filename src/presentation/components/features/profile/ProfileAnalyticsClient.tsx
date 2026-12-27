@@ -1,24 +1,15 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import {
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Legend,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import {
   AlertTriangle,
   Award,
   BarChart3,
   BookOpen,
   CheckCircle2,
+  Compass,
   Flame,
   LogOut,
   RotateCcw,
@@ -57,7 +48,6 @@ import {
   saveStudyCatVisible,
 } from '@/presentation/components/features/companion/StudyCatCompanion';
 import { StudyHeatmap365 } from '@/presentation/components/features/profile/StudyHeatmap365';
-import { ForgettingCurvePanel } from '@/presentation/components/features/profile/ForgettingCurvePanel';
 import { StudyEmptyState } from '@/presentation/components/shared/StudyEmptyState';
 import { ChartSkeleton } from '@/presentation/components/shared/StudySkeleton';
 import { OfflineVaultPanel } from '@/presentation/components/features/offline/OfflineVaultPanel';
@@ -71,6 +61,37 @@ import {
   extractCompanionAccessories,
   loadLocalQuestState,
 } from '@/domain/gamification/daily-quests';
+import type { ContentReportRecord } from '@/presentation/actions/content-report.actions';
+import { MyContentReportsPanel } from '@/presentation/components/features/profile/MyContentReportsPanel';
+import { AccountManagementPanel } from '@/presentation/components/features/profile/AccountManagementPanel';
+import { OnboardingWizardModal } from '@/presentation/components/onboarding/OnboardingWizardModal';
+import {
+  getOnboardingGoalMeta,
+  loadLocalOnboardingPrefs,
+  OnboardingPreferences,
+} from '@/shared/constants/onboarding';
+
+const ProfileActivityChart = dynamic(
+  () =>
+    import(
+      '@/presentation/components/features/profile/ProfileActivityChart'
+    ).then((mod) => mod.ProfileActivityChart),
+  {
+    ssr: false,
+    loading: () => <ChartSkeleton className="h-full" />,
+  }
+);
+
+const ForgettingCurvePanel = dynamic(
+  () =>
+    import(
+      '@/presentation/components/features/profile/ForgettingCurvePanel'
+    ).then((mod) => mod.ForgettingCurvePanel),
+  {
+    ssr: false,
+    loading: () => <ChartSkeleton className="min-h-[300px]" />,
+  }
+);
 
 interface ProfileAnalyticsClientProps {
   profile: UserProfile;
@@ -78,6 +99,9 @@ interface ProfileAnalyticsClientProps {
   mastery: MasteryBreakdown;
   todayDateStr: string;
   studiedCards?: FsrsMemoryInput[];
+  contentReports?: ContentReportRecord[];
+  reportsTableReady?: boolean;
+  initialOnboarding?: OnboardingPreferences | null;
 }
 
 const GOALS: ProfileTargetGoal[] = ['IELTS', 'TOEIC', 'Giao tiếp'];
@@ -133,10 +157,16 @@ export function ProfileAnalyticsClient({
   mastery,
   todayDateStr,
   studiedCards = [],
+  contentReports = [],
+  reportsTableReady = true,
+  initialOnboarding = null,
 }: ProfileAnalyticsClientProps) {
   const router = useRouter();
   const [chartRange, setChartRange] = useState<'7' | '30'>('7');
   const [mounted, setMounted] = useState(false);
+  const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
+  const [onboardingPrefs, setOnboardingPrefs] =
+    useState<OnboardingPreferences | null>(initialOnboarding);
 
   // Reset learning progress modal state
   const { accent, setAccent } = useAccentPreference();
@@ -176,7 +206,11 @@ export function ProfileAnalyticsClient({
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    const localOnboarding = loadLocalOnboardingPrefs(profile.id);
+    if (localOnboarding) {
+      setOnboardingPrefs(localOnboarding);
+    }
+  }, [profile.id]);
 
   const todayLog = logs.find((l) => l.studyDate === todayDateStr);
   const todayCards = todayLog?.cardsReviewed ?? 0;
@@ -321,6 +355,16 @@ export function ProfileAnalyticsClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setOnboardingModalOpen(true)}
+            className="border-emerald-200/90 bg-emerald-50/70 font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
+          >
+            <Compass className="h-4 w-4" strokeWidth={1.75} />
+            Chạy lại thiết lập lộ trình
+          </Button>
           <WeeklyWrappedCard data={weeklyWrappedData} />
           <form action={signOutAction}>
             <Button type="submit" variant="outline" size="sm">
@@ -446,86 +490,10 @@ export function ProfileAnalyticsClient({
               }}
             />
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart
-                data={chartData}
-                margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke={isAuroraDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}
-                />
-                <XAxis
-                  dataKey="label"
-                  tick={{
-                    fontSize: 11,
-                    fill: isAuroraDark ? '#94A3B8' : '#64748B',
-                  }}
-                  axisLine={{
-                    stroke: isAuroraDark ? 'rgba(255,255,255,0.16)' : '#CBD5E1',
-                  }}
-                />
-                <YAxis
-                  yAxisId="left"
-                  allowDecimals={false}
-                  tick={{
-                    fontSize: 11,
-                    fill: isAuroraDark ? '#94A3B8' : '#64748B',
-                  }}
-                />
-                <YAxis
-                  yAxisId="right"
-                  orientation="right"
-                  domain={[0, 100]}
-                  tick={{
-                    fontSize: 11,
-                    fill: isAuroraDark ? '#94A3B8' : '#64748B',
-                  }}
-                  unit="%"
-                />
-                <Tooltip
-                  contentStyle={
-                    isAuroraDark
-                      ? {
-                          backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                          borderColor: 'rgba(255, 255, 255, 0.15)',
-                          color: '#F1F5F9',
-                          borderRadius: '14px',
-                          fontSize: '12px',
-                        }
-                      : {
-                          borderRadius: '14px',
-                          borderColor: '#E2E8F0',
-                          fontSize: '12px',
-                        }
-                  }
-                />
-                <Legend
-                  wrapperStyle={{
-                    fontSize: '12px',
-                    color: isAuroraDark ? '#CBD5E1' : '#334155',
-                  }}
-                />
-                <Bar
-                  yAxisId="left"
-                  dataKey="cardsReviewed"
-                  name="Số từ đã ôn"
-                  fill="#10B981"
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={32}
-                />
-                <Line
-                  yAxisId="right"
-                  type="monotone"
-                  dataKey="avgScore"
-                  name="Điểm TB bài test (%)"
-                  stroke={isAuroraDark ? '#818CF8' : '#4F46E5'}
-                  strokeWidth={2.5}
-                  dot={{ r: 3 }}
-                  activeDot={{ r: 5 }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
+            <ProfileActivityChart
+              data={chartData}
+              isAuroraDark={isAuroraDark}
+            />
           )}
         </div>
       </Card>
@@ -625,7 +593,7 @@ export function ProfileAnalyticsClient({
 
           <form onSubmit={handleSaveSettings} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                 Tên hiển thị
               </label>
               <Input
@@ -637,7 +605,7 @@ export function ProfileAnalyticsClient({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                 Mục tiêu học chính
               </label>
               <div className="grid grid-cols-3 gap-2.5">
@@ -660,7 +628,7 @@ export function ProfileAnalyticsClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                   Mục tiêu số từ / ngày
                 </label>
                 <Input
@@ -674,7 +642,7 @@ export function ProfileAnalyticsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                   Múi giờ tính Streak
                 </label>
                 <select
@@ -708,9 +676,9 @@ export function ProfileAnalyticsClient({
               <Button
                 type="submit"
                 disabled={isSaving}
-                className="border-b-4 border-emerald-700 bg-emerald-500 px-6 font-extrabold text-white hover:bg-emerald-600"
+                className="rounded-xl bg-emerald-700 px-6 font-bold text-white shadow-sm hover:bg-emerald-800 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
               >
-                <Save className="h-4 w-4" />
+                <Save className="h-4 w-4" strokeWidth={1.75} />
                 {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
               </Button>
             </div>
@@ -756,7 +724,7 @@ export function ProfileAnalyticsClient({
               onClick={() => setAccent('en-US')}
               className={`rounded-xl px-3.5 py-1.5 transition ${
                 accent === 'en-US'
-                  ? 'bg-white text-indigo-700 shadow-xs dark:border dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                  ? 'bg-white text-indigo-700 shadow-sm dark:border dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -767,7 +735,7 @@ export function ProfileAnalyticsClient({
               onClick={() => setAccent('en-GB')}
               className={`rounded-xl px-3.5 py-1.5 transition ${
                 accent === 'en-GB'
-                  ? 'bg-white text-indigo-700 shadow-xs dark:border dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
+                  ? 'bg-white text-indigo-700 shadow-sm dark:border dark:border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-200'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -840,7 +808,10 @@ export function ProfileAnalyticsClient({
         </div>
       </Card>
 
-      {/* 4. Reset Progress Danger Zone */}
+      {/* 4. Account & Personal Data Center */}
+      <AccountManagementPanel userEmail={profile.email} />
+
+      {/* 5. Reset Progress Danger Zone */}
       <Card className="border-rose-200/80 bg-rose-50/30 p-6 dark:border-rose-400/35 dark:bg-rose-500/10">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-1">
@@ -884,6 +855,11 @@ export function ProfileAnalyticsClient({
           </div>
         )}
       </Card>
+
+      <MyContentReportsPanel
+        reports={contentReports}
+        tableReady={reportsTableReady}
+      />
 
       <Modal
         open={resetModalOpen}
@@ -936,6 +912,20 @@ export function ProfileAnalyticsClient({
           </div>
         </div>
       </Modal>
+
+      <OnboardingWizardModal
+        open={onboardingModalOpen}
+        userId={profile.id}
+        initialPrefs={onboardingPrefs}
+        onClose={() => setOnboardingModalOpen(false)}
+        onCompleted={(prefs) => {
+          setOnboardingPrefs(prefs);
+          const goalMeta = getOnboardingGoalMeta(prefs.learning_goal);
+          setTargetGoal(goalMeta.profileTargetGoal);
+          setDailyWordGoal(String(prefs.daily_word_goal));
+          router.refresh();
+        }}
+      />
     </div>
   );
 }

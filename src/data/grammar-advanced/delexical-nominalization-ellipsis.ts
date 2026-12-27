@@ -42,7 +42,7 @@ export const DELEXICAL_NOMINALIZATION_ELLIPSIS_TOPICS: GrammarTopic[] = [
       ex('adv17-2', 'She decided to _____ the initiative and draft a clearer onboarding guide.', ['take', 'do', 'give', 'go'], 'take', '"Take the initiative" = chủ động tiên phong.'),
       ex('adv17-3', 'We _____ a remarkably constructive conversation with the product team.', ['had', 'did', 'made', 'went'], 'had', '"Have a conversation/discussion/chat" dùng với "have".'),
       ex('adv17-4', 'Wait a moment—let me _____ a deep breath before presenting.', ['take', 'make', 'do', 'give'], 'take', '"Take a deep breath" = hít một hơi thật sâu.'),
-      ex('adv17-5', 'Why do native speakers say "have a warm shower" instead of just "shower"?', ['Adding an adjective to the noun makes the description more vivid and natural', 'Because "shower" cannot be used as a verb', 'Because "have" is always more formal', 'Because verbs cannot take adverbs'], 'Adding an adjective to the noun makes the description more vivid and natural', 'Cấu trúc delexical cho phép thêm tính từ (warm, quick, constructive) mượt mà.'),
+      ex('adv17-5', 'Native speakers prefer "have a warm shower" over "shower" because ___', ['Adding an adjective to the noun makes the description more vivid and natural', 'Because "shower" cannot be used as a verb', 'Because "have" is always more formal', 'Because verbs cannot take adverbs'], 'Adding an adjective to the noun makes the description more vivid and natural', 'Cấu trúc delexical cho phép thêm tính từ (warm, quick, constructive) mượt mà.'),
     ],
     relatedVocabSlugs: ['business-english', 'daily-phrasal-verbs'],
     position: 217,
@@ -143,7 +143,7 @@ export const DELEXICAL_NOMINALIZATION_ELLIPSIS_TOPICS: GrammarTopic[] = [
       {
         en: 'Strict enforcement of noise rules led to a noticeable reduction in complaints.',
         vi: 'Việc thực thi nghiêm ngặt quy định tiếng ồn dẫn đến sự sụt giảm rõ rệt số đơn khiếu nại.',
-        highlight_phrase: 'Strict enforcement ... a noticeable reduction',
+        highlight_phrase: 'Strict enforcement of noise rules led to a noticeable reduction',
       },
     ],
     commonMistakes:
@@ -301,7 +301,7 @@ export const DELEXICAL_NOMINALIZATION_ELLIPSIS_TOPICS: GrammarTopic[] = [
       ex('adv24-2', 'The renovation cost significantly less than initially _____.', ['estimated', 'estimating', 'estimate', 'to estimate'], 'estimated', 'Tỉnh lược so sánh bị động: "than (it was) initially estimated".'),
       ex('adv24-3', 'Unless _____ promptly, minor software bugs can snowball into outages.', ['addressed', 'addressing', 'address', 'be addressed'], 'addressed', '"Unless (they are) addressed promptly" -> dùng quá khứ phân từ V3.'),
       ex('adv24-4', 'Though _____ by budget limits, the clinic expanded its mobile care fleet.', ['constrained', 'constraining', 'constrain', 'was constrained'], 'constrained', '"Though (it was) constrained" giữ lại V3 sau liên từ nhượng bộ.'),
-      ex('adv24-5', 'Which sentence avoids a dangling modifier error?', ['If left unedited, the draft may confuse overseas readers.', 'If left unedited, overseas readers may be confused by the draft.', 'Once written carefully, the teacher praised the essay.', 'While walking to class, the rain soaked her backpack.'], 'If left unedited, the draft may confuse overseas readers.', '"The draft" chính là đối tượng bị "left unedited" nên chủ ngữ hai vế khớp nhau hoàn toàn.'),
+      ex('adv24-5', 'The sentence that cleanly avoids a dangling modifier error is: ___', ['If left unedited, the draft may confuse overseas readers.', 'If left unedited, overseas readers may be confused by the draft.', 'Once written carefully, the teacher praised the essay.', 'While walking to class, the rain soaked her backpack.'], 'If left unedited, the draft may confuse overseas readers.', '"The draft" chính là đối tượng bị "left unedited" nên chủ ngữ hai vế khớp nhau hoàn toàn.'),
     ],
     relatedVocabSlugs: ['academic-vocabulary'],
     position: 224,

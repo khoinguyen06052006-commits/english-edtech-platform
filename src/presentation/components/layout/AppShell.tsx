@@ -105,7 +105,9 @@ export function AppShell({
 
   const isAuthPage =
     Boolean(pathname?.startsWith('/login')) ||
-    Boolean(pathname?.startsWith('/register'));
+    Boolean(pathname?.startsWith('/register')) ||
+    Boolean(pathname?.startsWith('/forgot-password')) ||
+    Boolean(pathname?.startsWith('/reset-password'));
 
   // Mode 1: Guest or Auth Pages (/login, /register, or unauthenticated visitor on /)
   const isMemberShell = isAuthenticated && !isAuthPage;

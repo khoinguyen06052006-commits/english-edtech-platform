@@ -2,8 +2,11 @@ import { redirect } from 'next/navigation';
 import type { CardLearningStatus } from '@/core/entities/flashcard.entity';
 import type { FsrsMemoryInput } from '@/domain/srs/fsrs-engine';
 import { createServerContainer } from '@/infrastructure/di/container';
+import { getCachedAuthUser } from '@/infrastructure/queries/session.queries';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
+import { getMyContentReportsForServer } from '@/presentation/actions/content-report.actions';
 import { ProfileAnalyticsClient } from '@/presentation/components/features/profile/ProfileAnalyticsClient';
+import { parseOnboardingFromUserMetadata } from '@/shared/constants/onboarding';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,14 +74,12 @@ export default async function ProfilePage() {
     redirect('/login?next=/profile');
   }
 
-  const { supabase, repositories } = createServerContainer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const user = await getCachedAuthUser();
   if (!user) {
     redirect('/login?next=/profile');
   }
+
+  const { supabase, repositories } = createServerContainer();
 
   const analytics = await repositories.profileRepository.getProfileAnalytics({
     id: user.id,
@@ -126,6 +127,11 @@ export default async function ProfilePage() {
     }
   }
 
+  const { reports: contentReports, tableReady: reportsTableReady } =
+    await getMyContentReportsForServer(supabase, user.id);
+
+  const initialOnboarding = parseOnboardingFromUserMetadata(user.user_metadata);
+
   return (
     <ProfileAnalyticsClient
       profile={analytics.profile}
@@ -133,6 +139,9 @@ export default async function ProfilePage() {
       mastery={analytics.mastery}
       todayDateStr={analytics.todayDateStr}
       studiedCards={studiedCards}
+      contentReports={contentReports}
+      reportsTableReady={reportsTableReady}
+      initialOnboarding={initialOnboarding}
     />
   );
 }

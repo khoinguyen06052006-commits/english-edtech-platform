@@ -19,6 +19,7 @@ import {
   PART_OF_SPEECH_LABELS,
   PART_OF_SPEECH_VALUES,
 } from '@/core/entities/flashcard.entity';
+import { validateFlashcardQuality } from '@/domain/vocabulary/card-quality-validator';
 import { bulkAddCardsToDeckAction } from '@/presentation/actions/flashcard.actions';
 import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
@@ -68,6 +69,8 @@ const PART_OF_SPEECH_LIST = PART_OF_SPEECH_VALUES;
 
 export function BulkImportModal({
   deckId,
+  deckTopic,
+  deckLevel,
   existingWords,
   onCardsAdded,
 }: BulkImportModalProps) {
@@ -225,18 +228,49 @@ export function BulkImportModal({
       const isDuplicateInBatch =
         Boolean(normalizedWord) && (batchWordCounts.get(normalizedWord) ?? 0) > 1;
 
-      const hasError = missingWord || missingMeaning;
+      const qualityIssues =
+        !missingWord && !missingMeaning
+          ? validateFlashcardQuality(
+              {
+                front_text: row.word,
+                back_text: row.meaningVi,
+                part_of_speech: row.partOfSpeech,
+                ipa: row.ipa || null,
+                example_sentence: row.exampleEn || null,
+                example_translation: row.exampleVi || null,
+                synonyms: row.synonymsText
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+              },
+              { topic: deckTopic, cefr_level: deckLevel }
+            )
+          : [];
+
+      const criticalIssue = qualityIssues.find((i) => i.severity === 'CRITICAL');
+      const highOrMedIssue = qualityIssues.find(
+        (i) => i.severity === 'HIGH' || i.severity === 'MEDIUM'
+      );
+
+      const hasError = missingWord || missingMeaning || Boolean(criticalIssue);
       const isWarning = isDuplicateInDeck || isDuplicateInBatch;
 
       let reason: string | null = null;
       if (missingWord) reason = 'Thiếu từ';
       else if (missingMeaning) reason = 'Thiếu nghĩa';
+      else if (criticalIssue) reason = criticalIssue.message;
       else if (isDuplicateInDeck) reason = 'Đã có trong deck';
       else if (isDuplicateInBatch) reason = 'Trùng trong danh sách';
 
-      return { rowId: row.rowId, hasError, isWarning, reason };
+      return {
+        rowId: row.rowId,
+        hasError,
+        isWarning,
+        reason,
+        qualityHint: !reason && highOrMedIssue ? highOrMedIssue.message : null,
+      };
     });
-  }, [existingWordSet, previewRows]);
+  }, [deckLevel, deckTopic, existingWordSet, previewRows]);
 
   const validSaveableRows = previewRows.filter((_, idx) => {
     const status = rowStatuses[idx];
@@ -528,13 +562,22 @@ export function BulkImportModal({
                           <div>{idx + 1}</div>
                           {status?.reason && (
                             <span
-                              className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              title={status.reason}
+                              className={`mt-1 inline-block max-w-[140px] truncate rounded px-1.5 py-0.5 text-[10px] font-bold ${
                                 status.hasError
                                   ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/25 dark:text-rose-200'
                                   : 'bg-amber-100 text-amber-800 dark:bg-amber-500/25 dark:text-amber-200'
                               }`}
                             >
                               {status.reason}
+                            </span>
+                          )}
+                          {!status?.reason && status?.qualityHint && (
+                            <span
+                              title={status.qualityHint}
+                              className="mt-1 inline-block max-w-[140px] truncate rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 dark:bg-sky-500/20 dark:text-sky-200"
+                            >
+                              Gợi ý chuẩn hóa
                             </span>
                           )}
                         </td>

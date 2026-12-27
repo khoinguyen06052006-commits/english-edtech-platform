@@ -5,3 +5,8 @@ build/
 .vercel/
 .env
 .env*.local
+backups/
+reports/
+playwright-report/
+test-results/
+

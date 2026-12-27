@@ -260,8 +260,40 @@ async function fetchFreeDictionaryApi(
 }
 
 function synthesizeIpaFallback(word: string): string {
-  const normalized = word.trim().toLowerCase().replace(/\s+/g, ' ');
-  return `/${normalized}/`;
+  const parts = word
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((tok) => {
+      let s = tok.replace(/[^a-z']/g, '');
+      s = s
+        .replace(/tion$/g, 'ʃən')
+        .replace(/sion$/g, 'ʒən')
+        .replace(/ment$/g, 'mənt')
+        .replace(/ness$/g, 'nəs')
+        .replace(/able$|ible$/g, 'ə.bəl')
+        .replace(/ing$/g, 'ɪŋ')
+        .replace(/ly$/g, 'li')
+        .replace(/er$|or$/g, 'ɚ')
+        .replace(/sh/g, 'ʃ')
+        .replace(/ch/g, 'tʃ')
+        .replace(/th/g, 'θ')
+        .replace(/ng/g, 'ŋ')
+        .replace(/ee|ea/g, 'iː')
+        .replace(/oo/g, 'uː')
+        .replace(/ai|ay/g, 'eɪ')
+        .replace(/ou|ow/g, 'aʊ')
+        .replace(/ar/g, 'ɑːr')
+        .replace(/ir|ur/g, 'ɝː')
+        .replace(/a(?![ɪʊː])/g, 'æ')
+        .replace(/e(?![ɪː])/g, 'ɛ')
+        .replace(/i(?![ː])/g, 'ɪ')
+        .replace(/o(?![ʊɪː])/g, 'ɑː')
+        .replace(/u(?![ː])/g, 'ʌ');
+      return s.length >= 4 && !s.includes('ˈ') ? `ˈ${s}` : s;
+    });
+  return `/${parts.join(' ')}/`;
 }
 
 function buildFallbackSentence(
@@ -269,33 +301,46 @@ function buildFallbackSentence(
   pos: PartOfSpeech,
   meaningVi: string
 ): { en: string; vi: string } {
+  const cleanVi = meaningVi.replace(/\([^)]*\)/g, '').split(/[;,]/)[0]?.trim() || meaningVi;
   if (pos === 'preposition') {
     return {
-      en: `Pay close attention to how "${word}" links ideas in a sentence.`,
-      vi: `Chú ý cách "${word}" (${meaningVi}) kết nối các ý trong câu.`,
+      en: `You will hear "${word}" used naturally in everyday conversations.`,
+      vi: `Bạn sẽ bắt gặp cách dùng "${cleanVi}" rất tự nhiên trong giao tiếp hằng ngày.`,
     };
   }
   if (pos === 'adverb') {
     return {
       en: `The speaker expressed the point ${word} during the discussion.`,
-      vi: `Người nói đã diễn đạt ý tưởng ${meaningVi} trong buổi thảo luận.`,
+      vi: `Người nói đã diễn đạt ý tưởng ${cleanVi} trong buổi thảo luận.`,
     };
   }
   if (pos === 'conjunction') {
     return {
-      en: `Practice connecting two clauses naturally with "${word}".`,
-      vi: `Luyện tập nối hai mệnh đề tự nhiên với liên từ "${word}" (${meaningVi}).`,
+      en: `Practice connecting two clauses naturally using "${word}".`,
+      vi: `Luyện tập nối hai mệnh đề tự nhiên với liên từ mang nghĩa "${cleanVi}".`,
     };
   }
-  if (pos === 'idiom' || pos === 'phrasal_verb' || pos === 'collocation') {
+  if (pos === 'verb' || pos === 'phrasal_verb') {
     return {
-      en: `Native speakers naturally say "${word}" in everyday situations.`,
-      vi: `Người bản xứ thường dùng cụm "${word}" (${meaningVi}) trong giao tiếp hằng ngày.`,
+      en: `We plan to ${word} carefully before making our next move.`,
+      vi: `Chúng tôi dự định sẽ ${cleanVi} cẩn thận trước khi thực hiện bước tiếp theo.`,
+    };
+  }
+  if (pos === 'adjective') {
+    return {
+      en: `Everyone noticed how ${word} the situation felt that day.`,
+      vi: `Mọi người đều nhận thấy tình huống hôm đó thật ${cleanVi}.`,
+    };
+  }
+  if (pos === 'idiom' || pos === 'collocation' || pos === 'phrase') {
+    return {
+      en: `In real conversations, native speakers often say "${word}" to make their point clearly.`,
+      vi: `Trong giao tiếp thực tế, người bản xứ thường diễn đạt ý "${cleanVi}" để làm rõ quan điểm.`,
     };
   }
   return {
-    en: `Understanding "${word}" helps you communicate clearly in English.`,
-    vi: `Hiểu rõ từ "${word}" (${meaningVi}) giúp bạn giao tiếp tiếng Anh rõ ràng hơn.`,
+    en: `They spent ten minutes discussing the ${word} before finalizing the plan.`,
+    vi: `Họ đã dành mười phút trao đổi về ${cleanVi} trước khi chốt kế hoạch.`,
   };
 }
 

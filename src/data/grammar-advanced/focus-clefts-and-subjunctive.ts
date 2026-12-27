@@ -27,20 +27,20 @@ export const FOCUS_CLEFTS_AND_SUBJUNCTIVE_TOPICS: GrammarTopic[] = [
       {
         en: 'The project was delayed by an unexpected regulatory review of imported components.',
         vi: 'Dự án bị trì hoãn bởi một đợt rà soát pháp lý bất ngờ đối với linh kiện nhập khẩu.',
-        highlight_phrase: 'was delayed by an unexpected regulatory review...',
+        highlight_phrase: 'was delayed by an unexpected regulatory review',
       },
       {
         en: 'It remains uncertain whether the revised treaty will satisfy all coastal states.',
         vi: 'Vẫn chưa chắc chắn liệu hiệp ước sửa đổi có làm hài lòng tất cả quốc gia ven biển hay không.',
-        highlight_phrase: 'It remains uncertain whether...',
+        highlight_phrase: 'It remains uncertain whether',
       },
     ],
     commonMistakes:
       'Đặt một mệnh đề chủ ngữ dài 15–20 chữ ngay đầu câu khiến câu bị "nặng đầu" khó theo dõi ("That the rapidly expanding city failed to upgrade its drainage network surprised nobody" -> nên dùng "It surprised nobody that...").',
     exercises: [
-      ex('adv09-1', 'Which version best applies the End-Weight principle?', ['It amazed investors that the small studio doubled its global user base overnight.', 'That the small studio doubled its global user base overnight amazed investors.', 'Doubled its global user base overnight amazed investors the studio.', 'Investors that the small studio doubled user base amazed.'], 'It amazed investors that the small studio doubled its global user base overnight.', 'Dùng chủ ngữ giả "It" đẩy mệnh đề dài ra cuối câu giúp câu cân đối.'),
-      ex('adv09-2', 'Why is passive voice preferred in "The bridge was designed by a team of Swiss engineers specializing in seismic safety"?', ['To move the long, new agent phrase to the end of the clause', 'Because active voice is grammatically impossible', 'To hide who built the bridge', 'To make the sentence shorter'], 'To move the long, new agent phrase to the end of the clause', 'Nguyên lý End-weight đẩy cụm tác nhân dài và chứa thông tin mới về cuối câu.'),
-      ex('adv09-3', 'Choose the most natural continuation after "Solar adoption grew rapidly last year."', ['This surge was driven primarily by falling battery prices and tax credits.', 'Falling battery prices and tax credits drove this surge primarily.', 'Tax credits and prices falling drove surge this.', 'Driven by falling battery prices was this surge.'], 'This surge was driven primarily by falling battery prices and tax credits.', 'Đặt thông tin cũ "This surge" đầu câu và nguyên nhân mới dài hơn ở cuối câu.'),
+      ex('adv09-1', 'The sentence that best applies the End-Weight principle is: ___', ['It amazed investors that the small studio doubled its global user base overnight.', 'That the small studio doubled its global user base overnight amazed investors.', 'Doubled its global user base overnight amazed investors the studio.', 'Investors that the small studio doubled user base amazed.'], 'It amazed investors that the small studio doubled its global user base overnight.', 'Dùng chủ ngữ giả "It" đẩy mệnh đề dài ra cuối câu giúp câu cân đối.'),
+      ex('adv09-2', 'Passive voice is preferred in "The bridge was designed by a team of Swiss engineers specializing in seismic safety" ___', ['To move the long, new agent phrase to the end of the clause', 'Because active voice is grammatically impossible', 'To hide who built the bridge', 'To make the sentence shorter'], 'To move the long, new agent phrase to the end of the clause', 'Nguyên lý End-weight đẩy cụm tác nhân dài và chứa thông tin mới về cuối câu.'),
+      ex('adv09-3', 'After "Solar adoption grew rapidly last year.", the most natural continuation is: ___', ['This surge was driven primarily by falling battery prices and tax credits.', 'Falling battery prices and tax credits drove this surge primarily.', 'Tax credits and prices falling drove surge this.', 'Driven by falling battery prices was this surge.'], 'This surge was driven primarily by falling battery prices and tax credits.', 'Đặt thông tin cũ "This surge" đầu câu và nguyên nhân mới dài hơn ở cuối câu.'),
       ex('adv09-4', '_____ remains a major challenge for aging rural hospitals.', ['Recruiting experienced specialists who are willing to relocate', 'It is recruiting experienced specialists', 'There is to recruit specialists', 'Recruit specialists'], 'Recruiting experienced specialists who are willing to relocate', 'Khi chưa dùng "It", danh động từ làm chủ ngữ cần đúng dạng V-ing, nhưng End-weight khuyên chuyển thành "It remains a major challenge to recruit...".'),
       ex('adv09-5', 'End-focus means English listeners naturally expect the _____ information at the end of a clause.', ['newest / most important', 'oldest / already known', 'shortest pronoun', 'auxiliary verb'], 'newest / most important', 'End-focus đặt thông tin mới và trọng tâm nhấn mạnh ở cuối mệnh đề.'),
     ],
@@ -64,12 +64,12 @@ export const FOCUS_CLEFTS_AND_SUBJUNCTIVE_TOPICS: GrammarTopic[] = [
       {
         en: 'It was poor time management, not lack of talent, that derailed the launch.',
         vi: 'Chính quản lý thời gian kém, chứ không phải thiếu tài năng, đã làm chệch hướng buổi ra mắt.',
-        highlight_phrase: 'It was poor time management ... that',
+        highlight_phrase: 'It was poor time management, not lack of talent, that',
       },
       {
         en: 'It is only through consistent daily listening that pronunciation becomes intuitive.',
         vi: 'Chính chỉ thông qua việc nghe đều đặn hằng ngày mà phát âm mới trở nên tự nhiên.',
-        highlight_phrase: 'It is only through ... that',
+        highlight_phrase: 'It is only through consistent daily listening that',
       },
     ],
     commonMistakes:
@@ -101,12 +101,12 @@ export const FOCUS_CLEFTS_AND_SUBJUNCTIVE_TOPICS: GrammarTopic[] = [
       {
         en: 'What sets fluent speakers apart is their comfort with natural collocations.',
         vi: 'Điều làm nên sự khác biệt của người nói trôi chảy chính là sự thoải mái với các cụm từ cố định tự nhiên.',
-        highlight_phrase: 'What sets ... apart is',
+        highlight_phrase: 'What sets fluent speakers apart is',
       },
       {
         en: 'What the team needs right now is a clear priority list.',
         vi: 'Điều nhóm cần ngay lúc này là một danh sách ưu tiên rõ ràng.',
-        highlight_phrase: 'What the team needs ... is',
+        highlight_phrase: 'What the team needs right now is',
       },
     ],
     commonMistakes:
@@ -138,12 +138,12 @@ export const FOCUS_CLEFTS_AND_SUBJUNCTIVE_TOPICS: GrammarTopic[] = [
       {
         en: 'All you need to keep your streak alive is ten focused minutes a day.',
         vi: 'Tất cả những gì bạn cần để giữ chuỗi ngày học chỉ là mười phút tập trung mỗi ngày.',
-        highlight_phrase: 'All you need ... is',
+        highlight_phrase: 'All you need to keep your streak alive is',
       },
       {
         en: 'The main reason why learners plateau is that they stop encountering new contexts.',
         vi: 'Lý do chính khiến người học chững lại là họ ngừng tiếp xúc với các ngữ cảnh mới.',
-        highlight_phrase: 'The main reason why ... is that',
+        highlight_phrase: 'The main reason why learners plateau is that',
       },
     ],
     commonMistakes:
@@ -212,7 +212,7 @@ export const FOCUS_CLEFTS_AND_SUBJUNCTIVE_TOPICS: GrammarTopic[] = [
       {
         en: 'It is imperative that public infrastructure remain resilient during extreme storms.',
         vi: 'Điều tối quan trọng là hạ tầng công cộng phải duy trì sức chống chịu trong các cơn bão cực đoan.',
-        highlight_phrase: 'imperative that ... remain',
+        highlight_phrase: 'imperative that public infrastructure remain',
       },
       {
         en: 'The stipulation that all interns attend safety training applies company-wide.',
@@ -254,7 +254,7 @@ export const FOCUS_CLEFTS_AND_SUBJUNCTIVE_TOPICS: GrammarTopic[] = [
       {
         en: 'It takes patience for adult learners to retrain deeply ingrained pronunciation habits.',
         vi: 'Cần sự kiên nhẫn để người học trưởng thành rèn lại những thói quen phát âm đã ăn sâu.',
-        highlight_phrase: 'It takes patience for ... to retrain',
+        highlight_phrase: 'It takes patience for adult learners to retrain',
       },
     ],
     commonMistakes:

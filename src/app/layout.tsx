@@ -1,7 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import { Be_Vietnam_Pro, Inter, JetBrains_Mono } from 'next/font/google';
-import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
-import { createSupabaseServerClient } from '@/infrastructure/supabase/server';
+import { getCachedUserSessionSummary } from '@/infrastructure/queries/session.queries';
+import {
+  getSiteUrl,
+  SITE_DEFAULT_TITLE,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+} from '@/shared/seo/site-config';
 import { CommandPalette } from '@/components/navigation/CommandPalette';
 import { TimeboxSessionRail } from '@/components/timebox/TimeboxSessionRail';
 import { AppShell } from '@/presentation/components/layout/AppShell';
@@ -34,13 +39,43 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'LinguaCore — Nền Tảng Học Tiếng Anh Thông Minh',
-  description:
-    'Học từ vựng, ngữ pháp và luyện thi IELTS/TOEIC với Flashcard SRS 3D, Bài Đọc, Ngữ Pháp, Bài Test Từ Vựng và Hồ sơ phân tích tiến độ.',
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: SITE_DEFAULT_TITLE,
+    template: '%s | LinguaCore',
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    'học tiếng Anh',
+    'tự học tiếng Anh A1-C2',
+    'từ vựng tiếng Anh',
+    'flashcard tiếng Anh',
+    'cây từ vựng mindmap',
+    'bài đọc tiếng Anh phân cấp',
+    'ngữ pháp tiếng Anh',
+    'luyện thi IELTS',
+    'luyện thi TOEIC',
+    'phát âm 44 âm IPA',
+    'LinguaCore',
+  ],
+  openGraph: {
+    type: 'website',
+    locale: 'vi_VN',
+    url: '/',
+    siteName: SITE_NAME,
+    title: SITE_DEFAULT_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_DEFAULT_TITLE,
+    description: SITE_DESCRIPTION,
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'LinguaCore',
+    title: SITE_NAME,
   },
 };
 
@@ -53,40 +88,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  let isAuthenticated = false;
-  let currentStreak = 0;
-  let userDisplayName: string | null = null;
-
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = createSupabaseServerClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (user) {
-        isAuthenticated = true;
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('current_streak, full_name')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        if (profile) {
-          currentStreak = profile.current_streak;
-          userDisplayName = profile.full_name;
-        }
-        if (!userDisplayName) {
-          userDisplayName =
-            typeof user.user_metadata?.full_name === 'string'
-              ? user.user_metadata.full_name
-              : user.email?.split('@')[0] ?? null;
-        }
-      }
-    } catch {
-      // Safe fallback when cookies/Supabase are unavailable
-    }
-  }
+  const session = await getCachedUserSessionSummary();
+  const isAuthenticated = session.isAuthenticated;
+  const currentStreak = session.currentStreak;
+  const userDisplayName = session.displayName;
 
   return (
     <html

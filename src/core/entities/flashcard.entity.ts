@@ -36,7 +36,7 @@ export const PART_OF_SPEECH_LABELS: Record<PartOfSpeech, string> = {
 
 export function formatPartOfSpeechLabel(pos: string | null | undefined): string {
   if (!pos) return '';
-  const key = pos.trim().toLowerCase() as PartOfSpeech;
+  const key = pos.trim().toLowerCase().replace(/\s+/g, '_') as PartOfSpeech;
   return PART_OF_SPEECH_LABELS[key] ?? pos;
 }
 

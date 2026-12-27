@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -28,10 +29,31 @@ import {
   evaluateSpokenSentence,
 } from '@/domain/speaking/word-diff';
 import { SpeakingPracticeSentence } from '@/infrastructure/queries/speaking.queries';
-import { FinalConsonantRadar } from '@/components/speaking/FinalConsonantRadar';
-import { IntonationContourVisualizer } from '@/components/speaking/IntonationContourVisualizer';
+import { ChartSkeleton } from '@/presentation/components/shared/StudySkeleton';
 import { decodeAndResampleTo16kMono } from '@/lib/local-ai/audio-resampler';
 import { useLocalAi } from '@/presentation/components/providers/LocalAiProvider';
+
+const FinalConsonantRadar = dynamic(
+  () =>
+    import('@/components/speaking/FinalConsonantRadar').then(
+      (mod) => mod.FinalConsonantRadar
+    ),
+  {
+    ssr: false,
+    loading: () => <ChartSkeleton className="min-h-[200px]" />,
+  }
+);
+
+const IntonationContourVisualizer = dynamic(
+  () =>
+    import('@/components/speaking/IntonationContourVisualizer').then(
+      (mod) => mod.IntonationContourVisualizer
+    ),
+  {
+    ssr: false,
+    loading: () => <ChartSkeleton className="min-h-[220px]" />,
+  }
+);
 import { recordTargetRangeSessionAction } from '@/presentation/actions/game.actions';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { Button } from '@/presentation/components/ui/button';

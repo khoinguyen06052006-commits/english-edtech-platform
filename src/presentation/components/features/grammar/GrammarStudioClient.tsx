@@ -28,6 +28,7 @@ import {
 } from '@/core/entities/grammar.entity';
 import { GrammarTopicNeighbor } from '@/infrastructure/queries/grammar.queries';
 import { submitGrammarPracticeAction } from '@/presentation/actions/grammar.actions';
+import { ContentReportButton } from '@/presentation/components/shared/ContentReportButton';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { Button } from '@/presentation/components/ui/button';
 import { useSpeech } from '@/presentation/hooks/useSpeech';
@@ -270,6 +271,12 @@ export function GrammarStudioClient({
               Chưa thực hành
             </span>
           )}
+
+          <ContentReportButton
+            contentType="grammar"
+            contentId={topic.id}
+            contentLabel={`${topic.code} · ${topic.titleVi}`}
+          />
         </div>
       </div>
 

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
 import { SeasonalBannerArt } from '@/presentation/components/features/dashboard/SeasonalBannerArt';
+import { GuestInteractivePreview } from '@/presentation/components/landing/GuestInteractivePreview';
 
 const CORE_PILLARS = [
   {
@@ -129,6 +130,9 @@ export function GuestLanding() {
           </div>
         </div>
       </section>
+
+      {/* 30-Second Interactive Guest Preview (Zero Supabase queries) */}
+      <GuestInteractivePreview />
 
       {/* 3 Core Pillars Preview (Zero 0/X numbers for guests) */}
       <section className="space-y-4">

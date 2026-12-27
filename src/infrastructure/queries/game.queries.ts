@@ -2,6 +2,7 @@ import { Card } from '@/core/entities/flashcard.entity';
 import { ReadingParagraph } from '@/core/entities/reading.entity';
 import { SentenceChallengeSource } from '@/domain/games/sentence-builder-engine';
 import { createServerContainer } from '@/infrastructure/di/container';
+import { getCachedUserSessionSummary } from '@/infrastructure/queries/session.queries';
 import { TargetRangeDeckSummary } from '@/presentation/components/features/games/VocabTargetRangeGame';
 import { formatFriendlyDisplayName } from '@/shared/utils/display-name';
 
@@ -40,55 +41,35 @@ export async function loadBasicGamePlayer(): Promise<{
   userId: string;
   userDisplayName: string;
 } | null> {
-  const container = createServerContainer();
-  const {
-    data: { user },
-  } = await container.supabase.auth.getUser();
-
-  if (!user) {
+  const session = await getCachedUserSessionSummary();
+  if (!session.user) {
     return null;
   }
 
-  const profileRes = await container.supabase
-    .from('profiles')
-    .select('full_name')
-    .eq('id', user.id)
-    .maybeSingle();
-
   return {
-    userId: user.id,
-    userDisplayName: resolveFriendlyPlayerName(
-      profileRes.data?.full_name,
-      user
-    ),
+    userId: session.user.id,
+    userDisplayName: resolveFriendlyPlayerName(session.fullName, session.user),
   };
 }
 
 export async function loadTargetRangeLobbyData(options?: {
   deckId?: string;
 }): Promise<TargetRangeLobbyData | null> {
-  const container = createServerContainer();
-  const {
-    data: { user },
-  } = await container.supabase.auth.getUser();
-
+  const session = await getCachedUserSessionSummary();
+  const user = session.user;
   if (!user) {
     return null;
   }
 
+  const container = createServerContainer();
+
   const [
-    profileRes,
     accessibleDecks,
     progressRows,
     masteredRowsRes,
     wrongAttempts,
     distractorPool,
   ] = await Promise.all([
-    container.supabase
-      .from('profiles')
-      .select('full_name')
-      .eq('id', user.id)
-      .maybeSingle(),
     container.repositories.deckRepository.findAccessibleDecks(),
     container.repositories.progressRepository.findWeakOrStudiedProgress(
       user.id,
@@ -107,10 +88,7 @@ export async function loadTargetRangeLobbyData(options?: {
     .map((row) => row.card_id)
     .filter((id): id is string => typeof id === 'string' && id.length > 0);
 
-  const userDisplayName = resolveFriendlyPlayerName(
-    profileRes.data?.full_name,
-    user
-  );
+  const userDisplayName = resolveFriendlyPlayerName(session.fullName, user);
 
   const now = new Date();
   const dueCardIds: string[] = [];
@@ -242,21 +220,15 @@ function splitSentencesPairwise(text: string): string[] {
 }
 
 export async function loadSentenceBuilderData(): Promise<SentenceBuilderLobbyData | null> {
-  const container = createServerContainer();
-  const {
-    data: { user },
-  } = await container.supabase.auth.getUser();
-
+  const session = await getCachedUserSessionSummary();
+  const user = session.user;
   if (!user) {
     return null;
   }
 
-  const [profileRes, cardRowsRes, passageRowsRes] = await Promise.all([
-    container.supabase
-      .from('profiles')
-      .select('full_name')
-      .eq('id', user.id)
-      .maybeSingle(),
+  const container = createServerContainer();
+
+  const [cardRowsRes, passageRowsRes] = await Promise.all([
     container.supabase
       .from('cards')
       .select('id, front_text, example_sentence, example_translation')
@@ -270,10 +242,7 @@ export async function loadSentenceBuilderData(): Promise<SentenceBuilderLobbyDat
       .limit(35),
   ]);
 
-  const userDisplayName = resolveFriendlyPlayerName(
-    profileRes.data?.full_name,
-    user
-  );
+  const userDisplayName = resolveFriendlyPlayerName(session.fullName, user);
 
   const sentencePool: SentenceChallengeSource[] = [];
   const seenEn = new Set<string>();

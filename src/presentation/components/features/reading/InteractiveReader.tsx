@@ -25,6 +25,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { formatPartOfSpeechLabel } from '@/core/entities/flashcard.entity';
+import { ContentReportButton } from '@/presentation/components/shared/ContentReportButton';
 import {
   GrammarHighlightColorTag,
   READING_CATEGORY_LABELS,
@@ -1058,6 +1059,12 @@ export function InteractiveReader({
                 <Sparkles className="h-3.5 w-3.5" />
                 🔍 Soi Ngữ Pháp
               </button>
+
+              <ContentReportButton
+                contentType="reading"
+                contentId={passage.id}
+                contentLabel={`[${passage.cefrLevel}] ${passage.title}`}
+              />
 
               <Button
                 type="button"

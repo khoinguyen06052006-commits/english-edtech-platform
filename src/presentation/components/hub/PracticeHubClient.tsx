@@ -21,6 +21,12 @@ import {
   HubToolItem,
   normalizeVietnameseSearch,
 } from '@/shared/constants/hub-catalog';
+import {
+  getOnboardingGoalMeta,
+  loadLocalOnboardingPrefs,
+  ONBOARDING_UPDATED_EVENT,
+  OnboardingGoalId,
+} from '@/shared/constants/onboarding';
 
 type PracticeTabId =
   | 'all'
@@ -44,6 +50,7 @@ const VALID_CEFR = new Set<CEFRLevel>(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
 function buildWeaknessRecommendations(params: {
   report: WeaknessDiagnosticReport | null;
   placedCefr: CEFRLevel | null;
+  learningGoal: OnboardingGoalId | null;
 }): Array<{ tool: HubToolItem; reason: string }> {
   const picks: Array<{ id: string; reason: string }> = [];
   const added = new Set<string>();
@@ -72,7 +79,28 @@ function buildWeaknessRecommendations(params: {
     push('practice-linter', 'Soi & sửa lỗi diễn đạt');
   }
 
-  // 2. Adapt to Placement Test CEFR level if available
+  // 2. Tailor to Onboarding learning goal if selected
+  if (picks.length < 3 && params.learningGoal) {
+    if (params.learningGoal === 'foundation_a1_a2') {
+      push('practice-ipa-lab', 'Xây gốc 44 âm IPA');
+      push('practice-tense-map', 'Nắm chắc 12 thì cốt lõi');
+      push('practice-numbers-lab', 'Nghe con số & ngày tháng');
+    } else if (params.learningGoal === 'communication') {
+      push('practice-roleplay', 'Hội thoại tình huống thật');
+      push('practice-connected-speech', 'Bắt nhịp nối âm bản xứ');
+      push('practice-speaking', 'Luyện nói phản xạ');
+    } else if (params.learningGoal === 'ielts') {
+      push('practice-mock-exams', 'Thi thử chuẩn cấu trúc IELTS');
+      push('practice-noun-lab', 'Cụm danh từ học thuật');
+      push('practice-register-dj', 'Chuẩn hóa văn phong học thuật');
+    } else if (params.learningGoal === 'work_toeic') {
+      push('practice-subtext-lab', 'Sắc thái lịch sự công sở');
+      push('practice-mock-exams', 'Luyện đề chuẩn nhịp TOEIC');
+      push('practice-realia-lab', 'Giải mã tài liệu & email thật');
+    }
+  }
+
+  // 3. Adapt to Placement Test CEFR level if available
   if (picks.length < 3 && params.placedCefr) {
     if (params.placedCefr === 'A1' || params.placedCefr === 'A2') {
       push('practice-ipa-lab', `Phù hợp bậc ${params.placedCefr}`);
@@ -105,38 +133,54 @@ function buildWeaknessRecommendations(params: {
 export function PracticeHubClient({
   userId,
   weaknessReport,
+  initialLearningGoal = null,
 }: {
   userId: string | null;
   weaknessReport: WeaknessDiagnosticReport | null;
+  initialLearningGoal?: OnboardingGoalId | null;
 }) {
   const [activeTab, setActiveTab] = useState<PracticeTabId>('all');
   const [query, setQuery] = useState('');
   const [placedCefr, setPlacedCefr] = useState<CEFRLevel | null>(null);
+  const [learningGoal, setLearningGoal] = useState<OnboardingGoalId | null>(
+    initialLearningGoal
+  );
   const { mounted, pinnedIds, recentIds, isPinned, togglePin, recordRecent } =
     useHubPreferences();
 
   useEffect(() => {
     if (!userId) return;
-    try {
-      const raw = window.localStorage.getItem(
-        `linguacore_placement_result_${userId}`
-      );
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as {
-        estimatedCefr?: string;
-        cefrLevel?: string;
-      };
-      const lvl = (
-        parsed.estimatedCefr ??
-        parsed.cefrLevel ??
-        ''
-      ).toUpperCase() as CEFRLevel;
-      if (VALID_CEFR.has(lvl)) {
-        setPlacedCefr(lvl);
+    const syncLocal = () => {
+      try {
+        const onboarding = loadLocalOnboardingPrefs(userId);
+        if (onboarding?.learning_goal) {
+          setLearningGoal(onboarding.learning_goal);
+        }
+        const raw = window.localStorage.getItem(
+          `linguacore_placement_result_${userId}`
+        );
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as {
+          estimatedCefr?: string;
+          cefrLevel?: string;
+        };
+        const lvl = (
+          parsed.estimatedCefr ??
+          parsed.cefrLevel ??
+          ''
+        ).toUpperCase() as CEFRLevel;
+        if (VALID_CEFR.has(lvl)) {
+          setPlacedCefr(lvl);
+        }
+      } catch {
+        // Ignore storage errors
       }
-    } catch {
-      // Ignore storage errors
-    }
+    };
+    syncLocal();
+    window.addEventListener(ONBOARDING_UPDATED_EVENT, syncLocal);
+    return () => {
+      window.removeEventListener(ONBOARDING_UPDATED_EVENT, syncLocal);
+    };
   }, [userId]);
 
   const allPracticeTools = useMemo(() => getHubTools('practice'), []);
@@ -146,9 +190,14 @@ export function PracticeHubClient({
       buildWeaknessRecommendations({
         report: weaknessReport,
         placedCefr,
+        learningGoal,
       }),
-    [weaknessReport, placedCefr]
+    [weaknessReport, placedCefr, learningGoal]
   );
+
+  const activeGoalTitle = learningGoal
+    ? getOnboardingGoalMeta(learningGoal).title
+    : null;
 
   const filteredTools = useMemo(() => {
     const norm = normalizeVietnameseSearch(query);
@@ -202,14 +251,18 @@ export function PracticeHubClient({
             </span>
             <div>
               <h2 className="font-heading text-sm font-extrabold text-slate-900 sm:text-base dark:text-slate-50">
-                Gợi ý theo điểm yếu của bạn
+                Gợi ý theo điểm yếu &amp; mục tiêu của bạn
               </h2>
               <p className="text-[11px] text-slate-600 dark:text-slate-400">
                 {weaknessReport && weaknessReport.totalMistakeSignals > 0
-                  ? 'Chọn lọc tự động từ lịch sử lỗi sai gần đây và lộ trình của bạn.'
-                  : placedCefr
-                    ? `Gợi ý tối ưu cho trình độ CEFR ${placedCefr} của bạn.`
-                    : '3 phòng luyện nhập môn tốt nhất để khởi động phản xạ nghe – nói – ngữ pháp.'}
+                  ? activeGoalTitle
+                    ? `Chọn lọc từ lịch sử lỗi sai gần đây và mục tiêu "${activeGoalTitle}".`
+                    : 'Chọn lọc tự động từ lịch sử lỗi sai gần đây và lộ trình của bạn.'
+                  : activeGoalTitle
+                    ? `Tối ưu riêng cho lộ trình "${activeGoalTitle}" của bạn.`
+                    : placedCefr
+                      ? `Gợi ý tối ưu cho trình độ CEFR ${placedCefr} của bạn.`
+                      : '3 phòng luyện nhập môn tốt nhất để khởi động phản xạ nghe – nói – ngữ pháp.'}
               </p>
             </div>
           </div>

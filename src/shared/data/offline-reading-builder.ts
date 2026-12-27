@@ -830,7 +830,7 @@ function buildOfflineParagraphsAndGrammar(
       {
         id: 'p1',
         text: `${p1Phrase1} learning about ${topic} right ${p1Phrase2}. It feels simple, warm, and very helpful for daily life. Neighbors greet each other kindly, share quick stories, and notice pleasant moments along quiet streets.`,
-        translation_vi: `Mỗi buổi sáng, mọi người tận hưởng việc tìm hiểu về "${topic}" ngay trong khu phố. Điều đó thật đơn giản, ấm áp và rất hữu ích cho cuộc sống hằng ngày. Hàng xóm chào hỏi thân thiện, chia sẻ câu chuyện ngắn và nhận ra những khoảnh khắc dễ chịu dọc các con phố yên tĩnh.`,
+        translation_vi: `Mỗi buổi sáng, mọi người tận hưởng việc tìm hiểu về chủ đề bài đọc này ngay trong khu phố. Điều đó thật đơn giản, ấm áp và rất hữu ích cho cuộc sống hằng ngày. Hàng xóm chào hỏi thân thiện, chia sẻ câu chuyện ngắn và nhận ra những khoảnh khắc dễ chịu dọc các con phố yên tĩnh.`,
       },
       {
         id: 'p2',
@@ -840,7 +840,7 @@ function buildOfflineParagraphsAndGrammar(
       {
         id: 'p3',
         text: `${p3Phrase} something bright from ${topic}. You only need ten calm minutes, a pen, and a curious smile to enjoy each new day together.`,
-        translation_vi: `Ai cũng có thể học được điều tươi sáng từ chủ đề "${topic}". Bạn chỉ cần mười phút bình yên, một cây bút và nụ cười tò mò để cùng tận hưởng mỗi ngày mới.`,
+        translation_vi: `Ai cũng có thể học được điều tươi sáng từ chủ đề bài đọc này. Bạn chỉ cần mười phút bình yên, một cây bút và nụ cười tò mò để cùng tận hưởng mỗi ngày mới.`,
       },
     ];
 
@@ -865,12 +865,12 @@ function buildOfflineParagraphsAndGrammar(
       {
         id: 'p1',
         text: `Yesterday evening, ${g1Phrase} how interesting ${topic} truly feels in everyday life. What looked ordinary at first quickly turned into a helpful experience within ${catLabelEn}. Friends talked freely about small lessons, practical routines, and friendly choices that stay clear.`,
-        translation_vi: `Chiều tối hôm qua, tôi đang xem lại sổ tay thì nhận ra chủ đề "${topic}" thực sự thú vị nhường nào trong đời sống hằng ngày. Điều thoạt nhìn bình thường nhanh chóng trở thành trải nghiệm hữu ích thuộc mảng ${READING_CATEGORY_LABELS[category]}. Bạn bè trò chuyện thoải mái về những bài học nhỏ, thói quen thiết thực và lựa chọn thân thiện rõ ràng.`,
+        translation_vi: `Chiều tối hôm qua, tôi đang xem lại sổ tay thì nhận ra chủ đề này thực sự thú vị nhường nào trong đời sống hằng ngày. Điều thoạt nhìn bình thường nhanh chóng trở thành trải nghiệm hữu ích thuộc mảng ${READING_CATEGORY_LABELS[category]}. Bạn bè trò chuyện thoải mái về những bài học nhỏ, thói quen thiết thực và lựa chọn thân thiện rõ ràng.`,
       },
       {
         id: 'p2',
         text: `${g2Phrase} many bright ideas on how to explore ${topic} on a sensible budget. When beginners read carefully without rushing, they remember details much better, notice useful expressions early, and build steady habits day after day with growing joy.`,
-        translation_vi: `Người đọc địa phương đã chia sẻ nhiều ý tưởng sáng tạo về cách khám phá "${topic}" với ngân sách hợp lý. Khi người mới đọc kỹ mà không vội vàng, họ nhớ chi tiết tốt hơn nhiều, nhận ra cách diễn đạt hay và tạo thói quen vững vàng ngày qua ngày.`,
+        translation_vi: `Người đọc địa phương đã chia sẻ nhiều ý tưởng sáng tạo về cách khám phá chủ đề này với ngân sách hợp lý. Khi người mới đọc kỹ mà không vội vàng, họ nhớ chi tiết tốt hơn nhiều, nhận ra cách diễn đạt hay và tạo thói quen vững vàng ngày qua ngày.`,
       },
       {
         id: 'p3',
@@ -905,7 +905,7 @@ function buildOfflineParagraphsAndGrammar(
       {
         id: 'p1',
         text: `Across growing cities and quiet towns alike, ${topic} has sparked thoughtful conversations within ${catLabelEn}. Observers notice that ${g1Phrase} discover lasting benefits much sooner than individuals working in isolation. By turning small everyday challenges into structured teamwork, ordinary residents gradually transform local spaces into welcoming environments for both curious visitors and nearby families who deeply appreciate neighborhood warmth, dependable routines, and open doors.`,
-        translation_vi: `Tại các thành phố đang phát triển lẫn những thị trấn yên bình, "${topic}" đã khơi dậy nhiều cuộc trò chuyện sâu sắc trong lĩnh vực ${READING_CATEGORY_LABELS[category]}. Giới quan sát nhận thấy những cộng đồng hợp tác sớm khám phá lợi ích bền vững nhanh hơn nhiều so với cá nhân làm việc đơn lẻ.`,
+        translation_vi: `Tại các thành phố đang phát triển lẫn những thị trấn yên bình, chủ đề này đã khơi dậy nhiều cuộc trò chuyện sâu sắc trong lĩnh vực ${READING_CATEGORY_LABELS[category]}. Giới quan sát nhận thấy những cộng đồng hợp tác sớm khám phá lợi ích bền vững nhanh hơn nhiều so với cá nhân làm việc đơn lẻ.`,
       },
       {
         id: 'p2',
@@ -920,7 +920,7 @@ function buildOfflineParagraphsAndGrammar(
       {
         id: 'p4',
         text: `${g5Phrase} across every generation and social circle. Moreover, sharing real examples openly helps newcomers avoid common mistakes while keeping energy bright through demanding winter weeks. Ultimately, paying close, patient attention to ${topic} reminds us that consistent daily habits and curious, respectful dialogue yield dependable progress far beyond any quick shortcut or passing trend.`,
-        translation_vi: `Nếu các khu phố đầu tư hằng tuần vào những dự án chung, sự tự tin sẽ lớn mạnh qua từng thế hệ. Sau cùng, việc quan tâm kỹ đến "${topic}" nhắc chúng ta rằng thói quen kiên nhẫn và đối thoại tò mò tạo nên tiến bộ đáng tin cậy.`,
+        translation_vi: `Nếu các khu phố đầu tư hằng tuần vào những dự án chung, sự tự tin sẽ lớn mạnh qua từng thế hệ. Sau cùng, việc quan tâm kỹ đến chủ đề này nhắc chúng ta rằng thói quen kiên nhẫn và đối thoại tò mò tạo nên tiến bộ đáng tin cậy.`,
       },
     ];
 
@@ -945,7 +945,7 @@ function buildOfflineParagraphsAndGrammar(
       {
         id: 'p1',
         text: `Recent debates surrounding ${topic} illustrate vividly how rapidly contemporary perspectives inside ${catLabelEn} continue to evolve across regional associations and international research forums. ${g1Phrase} superficial fixes rarely resolve deeply rooted structural patterns in either everyday public habits or complex modern organizations. Independent analysts examining multi-year municipal data consistently emphasize that forward-looking leaders must prioritize balanced incentives, clear shared standards, credible accountability, and patient field execution over temporary excitement if meaningful progress is genuinely expected to endure reliably well beyond initial launch campaigns, pilot budgets, and short seasonal media cycles.`,
-        translation_vi: `Các cuộc tranh luận gần đây xoay quanh "${topic}" cho thấy góc nhìn trong mảng ${READING_CATEGORY_LABELS[category]} đang biến đổi nhanh chóng ra sao. Người ta công nhận rộng rãi rằng những giải pháp bề nổi hiếm khi xử lý được các mô thức ăn sâu trong thói quen công chúng hay tổ chức hiện đại.`,
+        translation_vi: `Các cuộc tranh luận gần đây xoay quanh chủ đề này cho thấy góc nhìn trong mảng ${READING_CATEGORY_LABELS[category]} đang biến đổi nhanh chóng ra sao. Người ta công nhận rộng rãi rằng những giải pháp bề nổi hiếm khi xử lý được các mô thức ăn sâu trong thói quen công chúng hay tổ chức hiện đại.`,
       },
       {
         id: 'p2',
@@ -960,7 +960,7 @@ function buildOfflineParagraphsAndGrammar(
       {
         id: 'p4',
         text: `${g5Phrase} under ordinary operational pressure and seasonal staff turnover. By examining ${topic} carefully through multiple complementary analytical lenses—economic sustainability, everyday cultural meaning, practical resource allocation, and human decision behavior—thoughtful readers sharpen their ability to weigh competing empirical evidence objectively, separate durable reform from passing marketing slogans, examine hidden trade-offs calmly, verify underlying assumptions carefully, and articulate persuasive, well-reasoned conclusions supported by credible, concrete evidence across varied professional and everyday public contexts.`,
-        translation_vi: `Nếu các điều phối viên đời đầu bỏ qua phản hồi địa phương, những khung vận hành hiện nay vẫn sẽ mong manh dưới áp lực thông thường. Khi xem xét "${topic}" qua nhiều góc độ bổ trợ, người đọc tinh tế sẽ mài sắc khả năng cân đo bằng chứng và diễn đạt kết luận thuyết phục.`,
+        translation_vi: `Nếu các điều phối viên đời đầu bỏ qua phản hồi địa phương, những khung vận hành hiện nay vẫn sẽ mong manh dưới áp lực thông thường. Khi xem xét chủ đề này qua nhiều góc độ bổ trợ, người đọc tinh tế sẽ mài sắc khả năng cân đo bằng chứng và diễn đạt kết luận thuyết phục.`,
       },
     ];
 
@@ -985,7 +985,7 @@ function buildOfflineParagraphsAndGrammar(
       {
         id: 'p1',
         text: `Few contemporary developments capture the quiet analytical tension inside ${catLabelEn} quite as vividly as ${topic}. ${g1Phrase} careful examination clarify structural trade-offs hidden beneath everyday organizational routines, but it also exposes how surprisingly fragile comfortable working assumptions become once operational scale accelerates rapidly across interconnected regional sectors. As seasoned practitioners navigate competing economic, ethical, ecological, and human priorities under tight public budgets, rigorous long-horizon stewardship becomes wholly indispensable to preserving strategic clarity without sacrificing practical local adaptability across diverse regional, municipal, educational, and institutional social contexts worldwide.`,
-        translation_vi: `Ít chuyển biến đương đại nào khắc họa căng thẳng phân tích ngầm bên trong ${READING_CATEGORY_LABELS[category]} sống động như chủ đề "${topic}". Việc khảo sát cẩn thận không chỉ làm rõ những đánh đổi mang tính cấu trúc ẩn sau thói quen thường nhật, mà còn phơi bày mức độ mong manh của các giả định một khi quy mô tăng tốc.`,
+        translation_vi: `Ít chuyển biến đương đại nào khắc họa căng thẳng phân tích ngầm bên trong ${READING_CATEGORY_LABELS[category]} sống động như chủ đề bài đọc này. Việc khảo sát cẩn thận không chỉ làm rõ những đánh đổi mang tính cấu trúc ẩn sau thói quen thường nhật, mà còn phơi bày mức độ mong manh của các giả định một khi quy mô tăng tốc.`,
       },
       {
         id: 'p2',
@@ -1005,7 +1005,7 @@ function buildOfflineParagraphsAndGrammar(
       {
         id: 'p5',
         text: `Looking ahead, ${g5Phrase} even when external commercial, regulatory, or political pressures intensify sharply during periods of unpredictable institutional transition. Engaging critically, honestly, and patiently with ${topic} ultimately equips discerning learners and practitioners to trace nuanced cause-and-effect chains accurately, question unstated background premises beneath competing reports, weigh complex trade-offs transparently, and articulate synthesis grounded in genuine intellectual rigor rather than facile rhetoric or premature certainty. Whenever independent evaluators publish clear analytical assumptions alongside honest methodological limitations, broader communities gain durable tools for collective self-correction and long-term learning.`,
-        translation_vi: `Hướng về phía trước, các nhà phản biện giàu kinh nghiệm nhấn mạnh rằng việc đánh giá cần duy trì minh bạch ngay cả khi áp lực bên ngoài gia tăng. Tiếp cận phê phán chủ đề "${topic}" sau cùng trang bị cho người học sâu sắc khả năng lần theo chuỗi nhân quả tinh tế.`,
+        translation_vi: `Hướng về phía trước, các nhà phản biện giàu kinh nghiệm nhấn mạnh rằng việc đánh giá cần duy trì minh bạch ngay cả khi áp lực bên ngoài gia tăng. Tiếp cận phê phán chủ đề này sau cùng trang bị cho người học sâu sắc khả năng lần theo chuỗi nhân quả tinh tế.`,
       },
     ];
 
@@ -1030,7 +1030,7 @@ function buildOfflineParagraphsAndGrammar(
     {
       id: 'p1',
       text: `Any serious intellectual interrogation of ${topic} within ${catLabelEn} quickly confronts the inherent limits of tidy textbook abstractions. Beneath apparent surface consensus lie competing structural imperatives—operational efficiency versus democratic legibility, market velocity versus deliberate reflection, institutional continuity versus candid structural renewal—whose persistent friction defines modern civic and scholarly practice. ${c2G1} the quiet micro-mechanisms through which everyday human actors negotiate enduring meaning inside imperfect, evolving social systems. Understanding that complex interplay demands patience for unresolved ambiguity alongside disciplined empirical scrutiny of layered historical precedent. When scholars resist the temptation to reduce lived social reality to simple linear models, unexpected avenues for enduring cooperative reform consistently open up across divided communities. Careful historical comparison similarly reminds contemporary analysts that institutional arrangements appearing permanent today often emerged through contingent local negotiation.`,
-      translation_vi: `Bất kỳ cuộc khảo vấn nghiêm túc nào về "${topic}" trong lĩnh vực ${READING_CATEGORY_LABELS[category]} cũng nhanh chóng chạm tới giới hạn của những khái niệm sách giáo khoa gọn gàng. Bên dưới sự đồng thuận bề mặt là các mệnh lệnh đối chọi—hiệu quả đối đầu tính khả đọc, tốc độ đối đầu chiêm nghiệm, tiếp nối định chế đối đầu đổi mới thẳng thắn. Nếu giới quan sát bỏ qua các sắc thái cấu trúc ấy, chẩn đoán của họ sẽ bỏ lỡ những cơ chế âm thầm giúp chủ thể đời thường thương lượng ý nghĩa bên trong hệ thống bất toàn.`,
+      translation_vi: `Bất kỳ cuộc khảo vấn nghiêm túc nào về chủ đề này trong lĩnh vực ${READING_CATEGORY_LABELS[category]} cũng nhanh chóng chạm tới giới hạn của những khái niệm sách giáo khoa gọn gàng. Bên dưới sự đồng thuận bề mặt là các mệnh lệnh đối chọi—hiệu quả đối đầu tính khả đọc, tốc độ đối đầu chiêm nghiệm, tiếp nối định chế đối đầu đổi mới thẳng thắn. Nếu giới quan sát bỏ qua các sắc thái cấu trúc ấy, chẩn đoán của họ sẽ bỏ lỡ những cơ chế âm thầm giúp chủ thể đời thường thương lượng ý nghĩa bên trong hệ thống bất toàn.`,
     },
     {
       id: 'p2',
@@ -1045,12 +1045,12 @@ function buildOfflineParagraphsAndGrammar(
     {
       id: 'p4',
       text: `Crucially, shifting interpretive and conceptual boundaries around ${topic} ${c2G4} for how pluralistic communities allocate public voice, intellectual credit, and institutional accountability. Whose lived testimony registers as authoritative, and which subtle silences go largely unrecorded in official histories, seldom reflect purely neutral accident; they mirror entrenched, self-reinforcing habits of cultural attention that persist undisturbed until deliberately challenged from below. Discerning readers therefore resist taking polished executive summaries at face value, probing instead how framing choices quietly predetermine what counts as plausible evidence in formal scholarly, legal, or public inquiry. Examining those silent editorial exclusions directly empowers readers to question inherited consensus claims constructively and broaden democratic participation across specialized decision forums.`,
-      translation_vi: `Điều cốt tử là việc dịch chuyển ranh giới diễn giải quanh "${topic}" không hề thiếu hệ quả đạo đức sâu rộng đối với cách cộng đồng phân bổ tiếng nói, công trạng và trách nhiệm giải trình. Lời chứng của ai được ghi nhận là có thẩm quyền hiếm khi là ngẫu nhiên thuần túy; chúng phản chiếu thói quen chú ý cố hữu tồn tại mãi cho đến khi bị chất vấn có chủ đích. Người đọc sâu sắc bởi vậy tránh chấp nhận bản tóm lược bóng bẩy một cách máy móc.`,
+      translation_vi: `Điều cốt tử là việc dịch chuyển ranh giới diễn giải quanh chủ đề này không hề thiếu hệ quả đạo đức sâu rộng đối với cách cộng đồng phân bổ tiếng nói, công trạng và trách nhiệm giải trình. Lời chứng của ai được ghi nhận là có thẩm quyền hiếm khi là ngẫu nhiên thuần túy; chúng phản chiếu thói quen chú ý cố hữu tồn tại mãi cho đến khi bị chất vấn có chủ đích. Người đọc sâu sắc bởi vậy tránh chấp nhận bản tóm lược bóng bẩy một cách máy móc.`,
     },
     {
       id: 'p5',
       text: `${c2G5} among competing theoretical strands of argument. Ultimately, studying ${topic} in full depth invites committed learners into a slower, noticeably more demanding mode of critical literacy—one that prizes unvarnished intellectual honesty over decorative academic jargon, weighs sophisticated counterarguments charitably on their strongest terms before refuting them, and recognizes that lasting insight emerges precisely where tidy dogma gives way to sustained, disciplined curiosity. In cultivating this patient interpretive discipline across diverse topics, serious readers sharpen both moral imagination and analytical clarity for complex intellectual, civic, and professional challenges ahead. Such sustained critical attention gradually transforms passive information consumption into genuinely reflective, responsible, and humane civic engagement.`,
-      translation_vi: `Sự chính xác đòi hỏi khiêm nhường; trái lại, sự mạch lạc cần khả năng phân biệt rạch ròi giữa các mạch lập luận đối lập. Sau cùng, nghiên cứu "${topic}" mời gọi người học bước vào phương thức đọc hiểu chậm rãi và đòi hỏi cao hơn—nơi tôn vinh trung thực tri thức hơn biệt ngữ trang trí, cân đo phản biện một cách công tâm và nhận ra rằng tuệ giác bền lâu nảy nở đúng vào điểm sự chắc chắn giản đơn nhường chỗ cho lòng hiếu kỳ kỷ luật.`,
+      translation_vi: `Sự chính xác đòi hỏi khiêm nhường; trái lại, sự mạch lạc cần khả năng phân biệt rạch ròi giữa các mạch lập luận đối lập. Sau cùng, nghiên cứu chủ đề này mời gọi người học bước vào phương thức đọc hiểu chậm rãi và đòi hỏi cao hơn—nơi tôn vinh trung thực tri thức hơn biệt ngữ trang trí, cân đo phản biện một cách công tâm và nhận ra rằng tuệ giác bền lâu nảy nở đúng vào điểm sự chắc chắn giản đơn nhường chỗ cho lòng hiếu kỳ kỷ luật.`,
     },
   ];
 
@@ -1081,7 +1081,7 @@ function buildOfflineQuestions(
         { id: 'D', text: 'Avoiding all group dialogue and written reflection' },
       ],
       correctOptionId: 'A',
-      explanation_vi: `Đoạn văn tập trung phân tích các góc nhìn và bài học xoay quanh "${topic}" thuộc chủ đề ${catLabel}. Các phương án B, C, D đi ngược hoàn toàn với nội dung bài.`,
+      explanation_vi: `Đoạn văn tập trung phân tích các góc nhìn và bài học xoay quanh chủ đề bài đọc thuộc mảng ${catLabel}. Các phương án B, C, D đi ngược hoàn toàn với nội dung bài.`,
     },
     {
       id: 'q2',

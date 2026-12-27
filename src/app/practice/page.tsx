@@ -1,24 +1,29 @@
-import { createServerContainer } from '@/infrastructure/di/container';
 import { loadDashboardPackageCData } from '@/infrastructure/queries/dashboard-extras.queries';
+import { getCachedAuthUser } from '@/infrastructure/queries/session.queries';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
 import { PracticeHubClient } from '@/presentation/components/hub/PracticeHubClient';
 import type { WeaknessDiagnosticReport } from '@/domain/diagnostics/weakness-analyzer';
+import {
+  OnboardingGoalId,
+  parseOnboardingFromUserMetadata,
+} from '@/shared/constants/onboarding';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PracticeHubPage() {
   let userId: string | null = null;
   let weaknessReport: WeaknessDiagnosticReport | null = null;
+  let initialLearningGoal: OnboardingGoalId | null = null;
 
   if (isSupabaseConfigured()) {
     try {
-      const { supabase } = createServerContainer();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCachedAuthUser();
 
       if (user) {
         userId = user.id;
+        initialLearningGoal =
+          parseOnboardingFromUserMetadata(user.user_metadata)?.learning_goal ??
+          null;
         const extras = await loadDashboardPackageCData({ userId: user.id });
         weaknessReport = extras.weaknessReport;
       }
@@ -28,6 +33,10 @@ export default async function PracticeHubPage() {
   }
 
   return (
-    <PracticeHubClient userId={userId} weaknessReport={weaknessReport} />
+    <PracticeHubClient
+      userId={userId}
+      weaknessReport={weaknessReport}
+      initialLearningGoal={initialLearningGoal}
+    />
   );
 }

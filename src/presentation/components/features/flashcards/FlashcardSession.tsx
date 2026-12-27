@@ -23,6 +23,7 @@ import {
   StudyRating,
 } from '@/core/entities/flashcard.entity';
 import { calculateSM2 } from '@/core/services/sm2-algorithm.service';
+import { ContentReportButton } from '@/presentation/components/shared/ContentReportButton';
 import {
   SchedulerMode,
   SRS_PREFS_EVENT,
@@ -1016,18 +1017,25 @@ export function FlashcardSession({
                   )}
                 </div>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handlePronounce(card.frontText);
-                  }}
-                  title="Nghe lại từ vựng"
-                >
-                  <Volume2 className="h-4 w-4" />
-                </Button>
+                <div className="flex items-center gap-1.5">
+                  <ContentReportButton
+                    contentType="card"
+                    contentId={card.id}
+                    contentLabel={`${card.frontText} — ${card.backText}`}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handlePronounce(card.frontText);
+                    }}
+                    title="Nghe lại từ vựng"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
 
               <div className="my-auto space-y-4 py-3">

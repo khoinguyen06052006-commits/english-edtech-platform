@@ -17,7 +17,19 @@
     "seed:reading": "tsx scripts/seed-reading-passages.ts",
     "seed:grammar": "tsx scripts/seed-grammar-curriculum.ts",
     "audit:pos": "tsx scripts/audit-fix-pos-and-synonyms.ts",
-    "fetch:backgrounds": "node scripts/fetch-real-backgrounds.mjs"
+    "fetch:backgrounds": "node scripts/fetch-real-backgrounds.mjs",
+    "vocab:backup": "tsx scripts/backup-flashcards.ts",
+    "vocab:audit": "tsx scripts/audit-all-flashcards.ts",
+    "vocab:fix:dry": "tsx scripts/apply-flashcard-fixes.ts --dry-run",
+    "vocab:fix:apply": "tsx scripts/apply-flashcard-fixes.ts --apply",
+    "content:backup": "tsx scripts/backup-reading-grammar.ts",
+    "content:audit": "tsx scripts/audit-reading-grammar.ts",
+    "content:fix:dry": "tsx scripts/apply-reading-grammar-fixes.ts --dry-run",
+    "content:fix:apply": "tsx scripts/apply-reading-grammar-fixes.ts --apply",
+    "perf:assets": "node scripts/check-assets-size.mjs",
+    "test:unit": "vitest run",
+    "test:smoke": "playwright test",
+    "verify:all": "npm run typecheck && npm run test:unit && npm run build"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
@@ -42,6 +54,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^20.17.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
@@ -53,6 +66,7 @@
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
     "tsx": "^4.19.2",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.9"
   }
 }

@@ -41,7 +41,14 @@ import { SeasonalBannerArt } from '@/presentation/components/features/dashboard/
 import { WordOfTheDayCard } from '@/presentation/components/features/dashboard/WordOfTheDayCard';
 import { DailyQuestsPanel } from '@/presentation/components/features/gamification/DailyQuestsPanel';
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
+import { OnboardingWizardModal } from '@/presentation/components/onboarding/OnboardingWizardModal';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
+import {
+  getOnboardingGoalMeta,
+  loadLocalOnboardingPrefs,
+  ONBOARDING_UPDATED_EVENT,
+  OnboardingPreferences,
+} from '@/shared/constants/onboarding';
 import {
   getDailyMemes,
   getStreakMilestoneMeme,
@@ -234,6 +241,7 @@ export function DashboardOverview({
   packageCData,
   totalCatalogWords,
   serverMistakesCount = 0,
+  initialOnboarding = null,
 }: {
   stats: DashboardStatsProps;
   availableDecks?: FeaturedDeckSummary[];
@@ -242,12 +250,16 @@ export function DashboardOverview({
   packageCData?: DashboardPackageCData;
   totalCatalogWords?: number;
   serverMistakesCount?: number;
+  initialOnboarding?: OnboardingPreferences | null;
 }) {
   const { activeTheme } = useExperiencePreferences();
   const dailyMemePool = useMemo(() => getDailyMemes(), []);
 
   const [localMistakesCount, setLocalMistakesCount] = useState(0);
   const [placedCefr, setPlacedCefr] = useState<CEFRLevel | null>(null);
+  const [onboardingPrefs, setOnboardingPrefs] =
+    useState<OnboardingPreferences | null>(initialOnboarding);
+  const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
   const [showVocabTooltip, setShowVocabTooltip] = useState(false);
   const [showFunDrawer, setShowFunDrawer] = useState(false);
   const [showWotdInsteadOfMistakes, setShowWotdInsteadOfMistakes] =
@@ -275,6 +287,19 @@ export function DashboardOverview({
     try {
       setLocalMistakesCount(loadSavedMistakeCards().length);
       if (userId) {
+        const localOnboarding = loadLocalOnboardingPrefs(userId);
+        const resolvedOnboarding = localOnboarding ?? initialOnboarding;
+        if (resolvedOnboarding) {
+          setOnboardingPrefs(resolvedOnboarding);
+        }
+        // Auto-show Onboarding Wizard strictly ONCE for accounts that haven't completed it
+        const alreadyDone =
+          Boolean(initialOnboarding?.onboarding_completed) ||
+          Boolean(localOnboarding?.onboarding_completed);
+        if (!alreadyDone) {
+          setOnboardingModalOpen(true);
+        }
+
         const rawPlacement = window.localStorage.getItem(
           `linguacore_placement_result_${userId}`
         );
@@ -296,7 +321,19 @@ export function DashboardOverview({
     } catch {
       // Ignore storage access errors safely
     }
-  }, [dailyMemePool.length, userId]);
+
+    const onOnboardingUpdated = () => {
+      if (!userId) return;
+      const latest = loadLocalOnboardingPrefs(userId);
+      if (latest) {
+        setOnboardingPrefs(latest);
+      }
+    };
+    window.addEventListener(ONBOARDING_UPDATED_EVENT, onOnboardingUpdated);
+    return () => {
+      window.removeEventListener(ONBOARDING_UPDATED_EVENT, onOnboardingUpdated);
+    };
+  }, [dailyMemePool.length, initialOnboarding, userId]);
 
   const rawFriendlyName = formatFriendlyDisplayName(stats.userName).trim();
   const greetingHeadline = rawFriendlyName
@@ -384,8 +421,19 @@ export function DashboardOverview({
     [stats.streakDays]
   );
 
-  const readingHref = placedCefr ? `/reading?level=${placedCefr}` : '/reading';
-  const grammarHref = placedCefr ? `/grammar?level=${placedCefr}` : '/grammar';
+  const effectiveCefr: CEFRLevel | null =
+    placedCefr ?? onboardingPrefs?.preferred_cefr ?? null;
+  const effectiveDailyGoal =
+    onboardingPrefs?.daily_word_goal && onboardingPrefs.onboarding_completed
+      ? onboardingPrefs.daily_word_goal
+      : stats.dailyCardsGoal;
+  const preferredMinutes = onboardingPrefs?.daily_minutes ?? null;
+  const goalBadgeLabel = onboardingPrefs?.learning_goal
+    ? getOnboardingGoalMeta(onboardingPrefs.learning_goal).badgeLabel
+    : null;
+
+  const readingHref = effectiveCefr ? `/reading?level=${effectiveCefr}` : '/reading';
+  const grammarHref = effectiveCefr ? `/grammar?level=${effectiveCefr}` : '/grammar';
 
   return (
     <div className="space-y-5">
@@ -407,9 +455,11 @@ export function DashboardOverview({
                 <Sparkles className="h-3 w-3" strokeWidth={1.75} />
                 {activeTheme.seasonBadge}
               </span>
-              {placedCefr && (
+              {effectiveCefr && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200/80 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-800 dark:border-indigo-400/35 dark:bg-indigo-500/15 dark:text-indigo-200">
-                  Trình độ đề xuất: {placedCefr}
+                  {goalBadgeLabel
+                    ? `${goalBadgeLabel} · Gợi ý ${effectiveCefr}`
+                    : `Trình độ đề xuất: ${effectiveCefr}`}
                 </span>
               )}
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200">
@@ -435,7 +485,7 @@ export function DashboardOverview({
             <div className="flex flex-wrap items-center gap-3">
               <DailyGoalRing
                 done={stats.dailyCardsDone}
-                goal={stats.dailyCardsGoal}
+                goal={effectiveDailyGoal}
               />
 
               <div className="flex flex-wrap items-center gap-2">
@@ -478,15 +528,22 @@ export function DashboardOverview({
                 <Timer className="h-3.5 w-3.5" strokeWidth={1.75} />
                 Học nhanh theo quỹ thời gian:
               </span>
-              {([5, 12, 25] as const).map((mins) => (
-                <Link
-                  key={mins}
-                  href={`/timebox?minutes=${mins}`}
-                  className="inline-flex items-center rounded-full border border-slate-200/90 bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800 active:scale-[0.98] dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-400/50 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-200"
-                >
-                  {mins}p
-                </Link>
-              ))}
+              {([5, 12, 25] as const).map((mins) => {
+                const isPreferred = preferredMinutes === mins;
+                return (
+                  <Link
+                    key={mins}
+                    href={`/timebox?minutes=${mins}`}
+                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums transition active:scale-[0.98] ${
+                      isPreferred
+                        ? 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-400/60 dark:bg-emerald-500/20 dark:text-emerald-200'
+                        : 'border-slate-200/90 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800 dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-400/50 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-200'
+                    }`}
+                  >
+                    {mins}p{isPreferred ? ' ★' : ''}
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
@@ -495,7 +552,7 @@ export function DashboardOverview({
             <StudyCatCompanion
               totalWords={totalLearned}
               reviewedToday={stats.dailyCardsDone}
-              dailyWordGoal={stats.dailyCardsGoal}
+              dailyWordGoal={effectiveDailyGoal}
               unlockedAccessories={extractCompanionAccessories(
                 unlockedQuestRewards
               )}
@@ -528,9 +585,9 @@ export function DashboardOverview({
               </div>
 
               <div className="relative flex items-center gap-1.5">
-                {placedCefr && (
+                {effectiveCefr && (
                   <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200">
-                    {placedCefr}
+                    Gợi ý {effectiveCefr}
                   </span>
                 )}
                 <button
@@ -629,9 +686,9 @@ export function DashboardOverview({
                   </p>
                 </div>
               </div>
-              {placedCefr && (
+              {effectiveCefr && (
                 <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-200">
-                  Gợi ý {placedCefr}
+                  Gợi ý {effectiveCefr}
                 </span>
               )}
             </div>
@@ -691,9 +748,9 @@ export function DashboardOverview({
                   </p>
                 </div>
               </div>
-              {placedCefr && (
+              {effectiveCefr && (
                 <span className="rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-800 dark:border-violet-400/35 dark:bg-violet-500/15 dark:text-violet-200">
-                  Gợi ý {placedCefr}
+                  Gợi ý {effectiveCefr}
                 </span>
               )}
             </div>
@@ -949,6 +1006,18 @@ export function DashboardOverview({
           </div>
         )}
       </section>
+
+      {userId && (
+        <OnboardingWizardModal
+          open={onboardingModalOpen}
+          userId={userId}
+          initialPrefs={onboardingPrefs}
+          onClose={() => setOnboardingModalOpen(false)}
+          onCompleted={(prefs) => {
+            setOnboardingPrefs(prefs);
+          }}
+        />
+      )}
     </div>
   );
 }

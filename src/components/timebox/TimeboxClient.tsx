@@ -29,6 +29,7 @@ import {
 } from '@/domain/study/timebox-builder';
 import { recordTargetRangeSessionAction } from '@/presentation/actions/game.actions';
 import { StudyCatCompanion } from '@/presentation/components/features/companion/StudyCatCompanion';
+import { loadLocalOnboardingPrefs } from '@/shared/constants/onboarding';
 
 interface TimeboxClientProps {
   userId: string;
@@ -37,6 +38,7 @@ interface TimeboxClientProps {
   totalLearnedWords: number;
   reviewedToday: number;
   dailyWordGoal: number;
+  initialDefaultMinutes?: TimeboxDuration;
 }
 
 const VALID_CEFR = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
@@ -48,9 +50,10 @@ export function TimeboxClient({
   totalLearnedWords,
   reviewedToday,
   dailyWordGoal,
+  initialDefaultMinutes = 12,
 }: TimeboxClientProps) {
   const router = useRouter();
-  const [duration, setDuration] = useState<TimeboxDuration>(12);
+  const [duration, setDuration] = useState<TimeboxDuration>(initialDefaultMinutes);
   const [mood, setMood] = useState<TimeboxMood>('focused');
   const [estimatedCefr, setEstimatedCefr] = useState<
     TimeboxLearnerContext['estimatedCefr']
@@ -81,6 +84,15 @@ export function TimeboxClient({
       const minParam = Number(params.get('minutes'));
       if (minParam === 5 || minParam === 12 || minParam === 25) {
         setDuration(minParam);
+      } else {
+        const onboarding = loadLocalOnboardingPrefs(userId);
+        if (
+          onboarding?.daily_minutes === 5 ||
+          onboarding?.daily_minutes === 12 ||
+          onboarding?.daily_minutes === 25
+        ) {
+          setDuration(onboarding.daily_minutes);
+        }
       }
       const moodParam = params.get('mood');
       if (

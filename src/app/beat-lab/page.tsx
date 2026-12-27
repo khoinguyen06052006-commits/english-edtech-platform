@@ -1,10 +1,9 @@
 import { redirect } from 'next/navigation';
 import { createServerContainer } from '@/infrastructure/di/container';
+import { getCachedAuthUser } from '@/infrastructure/queries/session.queries';
 import { isSupabaseConfigured } from '@/infrastructure/supabase/config';
-import {
-  BeatLabDeckOption,
-  BeatLabStudio,
-} from '@/components/beat-lab/BeatLabStudio';
+import type { BeatLabDeckOption } from '@/components/beat-lab/BeatLabStudio';
+import { BeatLabLoader } from '@/components/beat-lab/BeatLabLoader';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,14 +12,12 @@ export default async function BeatLabPage() {
     redirect('/login?redirectTo=%2Fbeat-lab');
   }
 
-  const { supabase, repositories } = createServerContainer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const user = await getCachedAuthUser();
   if (!user) {
     redirect('/login?redirectTo=%2Fbeat-lab');
   }
+
+  const { supabase, repositories } = createServerContainer();
 
   const [decksRes, initialCards] = await Promise.all([
     supabase
@@ -40,5 +37,5 @@ export default async function BeatLabPage() {
     cardsCount: d.cards_count ?? 0,
   }));
 
-  return <BeatLabStudio decks={deckOptions} initialCards={initialCards} />;
+  return <BeatLabLoader decks={deckOptions} initialCards={initialCards} />;
 }

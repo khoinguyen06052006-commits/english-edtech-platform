@@ -292,6 +292,8 @@ export function BackgroundStudioPopover() {
                 <img
                   src={customBgThumbUrl || customBgUrl}
                   alt="Ảnh nền riêng đang dùng"
+                  loading="lazy"
+                  decoding="async"
                   className="h-10 w-16 shrink-0 rounded-md object-cover"
                 />
                 <div className="min-w-0 flex-1">

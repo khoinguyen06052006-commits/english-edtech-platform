@@ -494,8 +494,8 @@ const RAW_A1_B1: RawReadingSeed[] = [
     paragraphs: [
       {
         id: 'p1',
-        text: 'When we hear a funny joke, we naturally smile. Did you know that smiling can also make your brain feel happier even on a tiring Monday morning?',
-        translation_vi: 'Khi nghe một câu chuyện cười vui, ta tự nhiên mỉm cười. Bạn có biết mỉm cười cũng giúp não bộ thấy vui hơn ngay cả vào sáng thứ Hai mệt mỏi không?',
+        text: 'When we hear a funny joke, we naturally smile. Did you know that smiling can also make your brain feel happier and lift your mood even on a tiring Monday morning?',
+        translation_vi: 'Khi nghe một câu chuyện cười vui, ta tự nhiên mỉm cười. Bạn có biết mỉm cười cũng giúp não bộ thấy vui hơn và nâng cao tâm trạng ngay cả vào sáng thứ Hai mệt mỏi không?',
       },
       {
         id: 'p2',

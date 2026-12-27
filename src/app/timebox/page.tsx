@@ -3,6 +3,8 @@ import { TimeboxClient } from '@/components/timebox/TimeboxClient';
 import { TimeboxLearnerContext } from '@/domain/study/timebox-builder';
 import { createServerContainer } from '@/infrastructure/di/container';
 import { loadBasicGamePlayer } from '@/infrastructure/queries/game.queries';
+import { getCachedAuthUser } from '@/infrastructure/queries/session.queries';
+import { parseOnboardingFromUserMetadata } from '@/shared/constants/onboarding';
 
 export const dynamic = 'force-dynamic';
 
@@ -108,6 +110,11 @@ export default async function TimeboxPage() {
     nextUnreadPassageTitle: unreadPassage?.title ?? null,
   };
 
+  const authUser = await getCachedAuthUser();
+  const initialDefaultMinutes =
+    parseOnboardingFromUserMetadata(authUser?.user_metadata)?.daily_minutes ??
+    12;
+
   return (
     <TimeboxClient
       userId={player.userId}
@@ -118,6 +125,7 @@ export default async function TimeboxPage() {
       }
       reviewedToday={profileStats?.dailyCardsDone ?? 0}
       dailyWordGoal={profileStats?.dailyCardsGoal ?? 20}
+      initialDefaultMinutes={initialDefaultMinutes}
     />
   );
 }

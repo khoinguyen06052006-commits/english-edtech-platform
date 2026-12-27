@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { loadBasicGamePlayer } from '@/infrastructure/queries/game.queries';
-import { VocabGalaxyCanvas } from '@/components/galaxy/VocabGalaxyCanvas';
+import { VocabGalaxyLoader } from '@/components/galaxy/VocabGalaxyLoader';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,5 +10,5 @@ export default async function GalaxyPage() {
     redirect('/login?redirectTo=%2Fgalaxy');
   }
 
-  return <VocabGalaxyCanvas userDisplayName={player.userDisplayName} />;
+  return <VocabGalaxyLoader userDisplayName={player.userDisplayName} />;
 }

@@ -172,10 +172,10 @@ export function AuthForm({
             <Sparkles className="mr-1.5 h-3.5 w-3.5" />
             LinguaCore Account
           </Badge>
-          <h1 className="text-2xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-50">
             {isRegister ? 'Tạo tài khoản học tập' : 'Chào mừng trở lại'}
           </h1>
-          <p className="text-xs leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             {isRegister
               ? 'Lưu chuỗi Streak, lịch ôn Flashcard SM-2 và phân tích tiến độ mỗi ngày.'
               : 'Đăng nhập để tiếp tục giữ chuỗi Streak và đồng bộ tiến độ trên Supabase.'}
@@ -285,7 +285,7 @@ export function AuthForm({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-700">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
               Mật khẩu
             </label>
             <Input
@@ -296,6 +296,16 @@ export function AuthForm({
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
             />
+            {!isRegister && (
+              <div className="flex justify-end pt-0.5">
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-semibold text-emerald-700 transition hover:underline dark:text-emerald-400"
+                >
+                  Quên mật khẩu?
+                </Link>
+              </div>
+            )}
           </div>
 
           {errorMsg && (
@@ -315,7 +325,7 @@ export function AuthForm({
           <Button
             type="submit"
             disabled={isLoading || isGoogleLoading}
-            className="h-11 w-full rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 font-extrabold text-white hover:bg-emerald-600"
+            className="h-11 w-full rounded-2xl bg-emerald-700 font-bold text-white shadow-sm hover:bg-emerald-800 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 [&_svg]:dark:text-emerald-950"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />

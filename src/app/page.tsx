@@ -1,4 +1,5 @@
 import { createServerContainer } from '@/infrastructure/di/container';
+import { getCachedAuthUser } from '@/infrastructure/queries/session.queries';
 import {
   DashboardPackageCData,
   loadDashboardPackageCData,
@@ -11,6 +12,10 @@ import {
   FeaturedDeckSummary,
 } from '@/presentation/components/features/dashboard/DashboardOverview';
 import { GuestLanding } from '@/presentation/components/features/dashboard/GuestLanding';
+import {
+  OnboardingPreferences,
+  parseOnboardingFromUserMetadata,
+} from '@/shared/constants/onboarding';
 import { createEmptyPillarProgress } from '@/shared/utils/pillar-progress';
 
 export const dynamic = 'force-dynamic';
@@ -23,17 +28,18 @@ export default async function HomePage() {
   let packageCData: DashboardPackageCData | undefined;
   let totalCatalogWords: number | undefined;
   let serverMistakesCount = 0;
+  let initialOnboarding: OnboardingPreferences | null = null;
 
   if (isSupabaseConfigured()) {
     try {
-      const { supabase, repositories } = createServerContainer();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCachedAuthUser();
 
       if (!user) {
         return <GuestLanding />;
       }
+
+      const { supabase, repositories } = createServerContainer();
+      initialOnboarding = parseOnboardingFromUserMetadata(user.user_metadata);
 
       currentUserId = user.id;
       const [loadedStats, decks, cardsCountRes, weakCardsRes] =
@@ -99,6 +105,7 @@ export default async function HomePage() {
       packageCData={packageCData}
       totalCatalogWords={totalCatalogWords}
       serverMistakesCount={serverMistakesCount}
+      initialOnboarding={initialOnboarding}
     />
   );
 }
