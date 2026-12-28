@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, CheckCircle2, Sparkles, Star } from 'lucide-react';
+import Link from 'next/link';
+import { Award, CheckCircle2, Sparkles, Sprout, Star } from 'lucide-react';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
 
 export const STUDY_CAT_VISIBLE_STORAGE_KEY = 'linguacore_study_cat_visible';
@@ -497,6 +498,16 @@ export function StudyCatCompanion({
               ))}
             </div>
           )}
+
+          <div className="pt-1">
+            <Link
+              href="/cat-garden"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50/90 px-3 py-1.5 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
+            >
+              <Sprout className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Thăm Khu vườn Mèo & Đổi Cá Thưởng →
+            </Link>
+          </div>
         </div>
       </div>
     </div>

@@ -1,11 +1,14 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
+  ArrowRight,
   Gamepad2,
   RotateCcw,
   Search,
   Trophy,
+  Users,
 } from 'lucide-react';
 import { HubPinnedRecentBar } from '@/presentation/components/hub/HubPinnedRecentBar';
 import { HubToolCard } from '@/presentation/components/hub/HubToolCard';
@@ -186,6 +189,39 @@ export function GamesHubClient({
         onOpen={recordRecent}
       />
 
+      {/* Featured Multiplayer Party Quiz Banner */}
+      <section className="lc-surface-1 flex flex-col justify-between gap-4 border-emerald-300/70 p-4 sm:flex-row sm:items-center sm:p-5 dark:border-emerald-400/30">
+        <div className="flex items-start gap-3.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-200/90 bg-emerald-50 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300">
+            <Users className="h-5 w-5" strokeWidth={1.75} />
+          </span>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+                Nổi bật · Chơi nhóm 3–12 người
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Mã phòng 4 ký tự · Có 3 Bot luyện tập
+              </span>
+            </div>
+            <h2 className="font-heading text-base font-extrabold text-slate-900 dark:text-slate-50">
+              Phòng Chơi Nhóm Party Quiz kiểu Kahoot
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Thi trắc nghiệm tốc độ từ bất kỳ bộ Flashcard nào hoặc gói Ngữ pháp Bẫy nhanh với bảng xếp hạng trực tiếp.
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/party-quiz"
+          onClick={() => recordRecent('game-party-quiz')}
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-emerald-950 [&_svg]:text-emerald-950"
+        >
+          Mở phòng chơi nhóm
+          <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+        </Link>
+      </section>
+
       {/* Category Tabs + Search */}
       <section className="lc-surface-2 flex flex-col justify-between gap-3 p-3.5 sm:flex-row sm:items-center">
         <div
@@ -253,6 +289,9 @@ export function GamesHubClient({
               onTogglePin={togglePin}
               onOpen={recordRecent}
               extraMeta={getGameMeta(tool.id)}
+              highlightBadge={
+                tool.id === 'game-party-quiz' ? '3–12 người' : null
+              }
             />
           ))}
         </section>

@@ -20,6 +20,7 @@ export type HubIconName =
   | 'Gamepad2'
   | 'Gavel'
   | 'GitBranch'
+  | 'Globe'
   | 'GraduationCap'
   | 'Grid3X3'
   | 'Hash'
@@ -41,10 +42,12 @@ export type HubIconName =
   | 'ScanLine'
   | 'Search'
   | 'Sparkles'
+  | 'Sprout'
   | 'Swords'
   | 'Target'
   | 'Telescope'
   | 'Timer'
+  | 'Users'
   | 'Waves'
   | 'Wrench'
   | 'Zap';
@@ -244,6 +247,19 @@ export const HUB_CATALOG: ReadonlyArray<HubToolItem> = [
     estimatedMinutes: 7,
     keywords: ['noi am', 'nuot am', 'connected speech', 'morph', 'gonna', 'wanna'],
   },
+  {
+    id: 'practice-accent-atlas',
+    hub: 'practice',
+    category: 'real-listening',
+    title: 'Bản Đồ Giọng Tiếng Anh Thế Giới',
+    whenToUseVi: 'Khám phá 6 vùng giọng Anh, Mỹ, Úc, Ireland, Ấn Độ, Canada và đoán vùng miền qua từ địa phương.',
+    href: '/accent-atlas',
+    iconName: 'Globe',
+    accentTone: 'sky',
+    cefrRange: 'A2–C1',
+    estimatedMinutes: 8,
+    keywords: ['accent atlas', 'ban do giong', 'anh my uc', 'ireland', 'an do', 'canada', 'slang'],
+  },
 
   // 2B. Luyện nói (speaking)
   {
@@ -285,6 +301,19 @@ export const HUB_CATALOG: ReadonlyArray<HubToolItem> = [
     estimatedMinutes: 8,
     keywords: ['hoi thoai', 'roleplay', 'giao tiep', 'san bay', 'phong van'],
   },
+  {
+    id: 'practice-interview-sim',
+    hub: 'practice',
+    category: 'speaking',
+    title: 'Phòng Tập Phỏng Vấn & Pitch 60s',
+    whenToUseVi: 'Khi luyện trả lời 28 câu phỏng vấn theo khung STAR 60–120s kèm cảm biến WPM & từ đệm.',
+    href: '/interview-sim',
+    iconName: 'Mic',
+    accentTone: 'emerald',
+    cefrRange: 'B1–C1',
+    estimatedMinutes: 8,
+    keywords: ['phong van', 'interview', 'star', 'elevator pitch', 'wpm', 'filler word', 'thuyet trinh'],
+  },
 
   // 2C. Đọc & Viết (reading-writing)
   {
@@ -312,6 +341,32 @@ export const HUB_CATALOG: ReadonlyArray<HubToolItem> = [
     cefrRange: 'A2–C1',
     estimatedMinutes: 7,
     keywords: ['nhat ky', 'journal', 'luyen viet', 'writing', 'time capsule'],
+  },
+  {
+    id: 'practice-essay-studio',
+    hub: 'practice',
+    category: 'reading-writing',
+    title: 'Xưởng Viết Luận & IELTS Writing',
+    whenToUseVi: 'Khi luyện viết Task 1 biểu đồ & Task 2 học thuật có soi AWL, TTR, Stance và Vietlish.',
+    href: '/essay-studio',
+    iconName: 'FileCheck2',
+    accentTone: 'emerald',
+    cefrRange: 'B1–C1',
+    estimatedMinutes: 25,
+    keywords: ['ielts writing', 'essay', 'viet luan', 'task 1', 'task 2', 'awl', 'hedging'],
+  },
+  {
+    id: 'practice-email-clinic',
+    hub: 'practice',
+    category: 'reading-writing',
+    title: 'Phòng Khám Email Công Sở',
+    whenToUseVi: 'Khi cần viết email công sở khéo léo, đo 2 trục Thẳng thắn ↔ Khéo léo và sửa lỗi gắt/slang.',
+    href: '/email-clinic',
+    iconName: 'FileText',
+    accentTone: 'sky',
+    cefrRange: 'B1–C1',
+    estimatedMinutes: 8,
+    keywords: ['email', 'cong so', 'business email', 'lich su', 'follow up', 'nhac deadline'],
   },
   {
     id: 'practice-linter',
@@ -490,6 +545,48 @@ export const HUB_CATALOG: ReadonlyArray<HubToolItem> = [
     estimatedMinutes: 7,
     keywords: ['noun lab', 'cum danh tu', 'osascomp', 'trat tu tu', 'head noun'],
   },
+  {
+    id: 'practice-verb-patterns',
+    hub: 'practice',
+    category: 'grammar-fixes',
+    subGroup: 'dynamic-grammar',
+    title: 'Mê Cung To-V hay V-ing',
+    whenToUseVi: 'Bật công tắc 2 chiều xem 8 động từ đổi hẳn nghĩa, sửa bẫy Vietlish và thể truyền khiến.',
+    href: '/verb-patterns',
+    iconName: 'GitBranch',
+    accentTone: 'emerald',
+    cefrRange: 'A2–C1',
+    estimatedMinutes: 8,
+    keywords: ['verb patterns', 'to v', 'v ing', 'gerund', 'infinitive', 'causative', 'remember stop try'],
+  },
+  {
+    id: 'practice-reported-studio',
+    hub: 'practice',
+    category: 'grammar-fixes',
+    subGroup: 'dynamic-grammar',
+    title: 'Trạm Câu Gián Tiếp (Reported Speech)',
+    whenToUseVi: 'Lùi thì màu hóa từng từ, giữ trật tự câu hỏi gián tiếp và nâng cấp chữ "said" bằng 28 động từ đắt giá.',
+    href: '/reported-studio',
+    iconName: 'MessageSquare',
+    accentTone: 'indigo',
+    cefrRange: 'A2–C1',
+    estimatedMinutes: 8,
+    keywords: ['reported speech', 'cau gian tiep', 'backshift', 'lui thi', 'reporting verbs', 'said'],
+  },
+  {
+    id: 'practice-what-if-lab',
+    hub: 'practice',
+    category: 'grammar-fixes',
+    subGroup: 'dynamic-grammar',
+    title: 'Đa Vũ Trụ Điều Kiện & Nuối Tiếc',
+    whenToUseVi: 'So sánh Thực tại vs Giả định cho 6 loại câu If, bật đảo ngữ C1–C2 và phân biệt needn’t have done.',
+    href: '/what-if-lab',
+    iconName: 'Sparkles',
+    accentTone: 'amber',
+    cefrRange: 'A2–C2',
+    estimatedMinutes: 8,
+    keywords: ['conditional', 'cau dieu kien', 'if', 'mixed conditional', 'dao ngu', 'wish', 'neednt have'],
+  },
 
   // 2E. Ôn thi (exam-prep)
   {
@@ -600,6 +697,19 @@ export const HUB_CATALOG: ReadonlyArray<HubToolItem> = [
     cefrRange: 'B1–C2',
     estimatedMinutes: 8,
     keywords: ['dau gia', 'grammar auction', 'bay ngu phap', 'dat cuoc'],
+  },
+  {
+    id: 'game-party-quiz',
+    hub: 'games',
+    category: 'strategy-trivia',
+    title: 'Phòng Chơi Nhóm Party Quiz (3–12 Người)',
+    whenToUseVi: 'Tạo mã phòng 4 ký tự thi trắc nghiệm tốc độ kiểu Kahoot cùng bạn bè hoặc 3 Bot luyện tập.',
+    href: '/party-quiz',
+    iconName: 'Users',
+    accentTone: 'emerald',
+    cefrRange: 'A1–C2',
+    estimatedMinutes: 6,
+    keywords: ['party quiz', 'kahoot', 'choi nhom', 'phong choi', 'realtime', 'multiplayer', 'bot'],
   },
   {
     id: 'game-crossword',
@@ -748,6 +858,19 @@ export const HUB_CATALOG: ReadonlyArray<HubToolItem> = [
     cefrRange: 'B1–C2',
     estimatedMinutes: 8,
     keywords: ['goc tu', 'roots', 'etymology', 'lego', 'tien to', 'hau to'],
+  },
+  {
+    id: 'explore-cat-garden',
+    hub: 'explore',
+    category: 'culture-utilities',
+    title: 'Khu Vườn Tiến Hóa Mèo Đồng Hành',
+    whenToUseVi: 'Nuôi Mèo tiến hóa từ A1 lên C2 và đổi Cá Thưởng từ tiến độ học để trang trí căn phòng.',
+    href: '/cat-garden',
+    iconName: 'Sprout',
+    accentTone: 'emerald',
+    cefrRange: 'A1–C2',
+    estimatedMinutes: 4,
+    keywords: ['cat garden', 'khu vuon meo', 'meo dong hanh', 'ca thuong', 'trang tri phong'],
   },
   {
     id: 'explore-weekly-wrapped',

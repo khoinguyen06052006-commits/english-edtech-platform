@@ -381,7 +381,7 @@ export function PracticeHubClient({
                       Ngữ pháp động — Học trực quan bằng tương tác
                     </h2>
                     <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                      6 phòng mô phỏng trực quan giúp hiểu bản chất câu, 12 thì, cụm động từ, bổ ngữ, giới từ và cụm danh từ.
+                      {dynamicGrammarTools.length} phòng mô phỏng trực quan giúp hiểu bản chất câu, 12 thì, To-V/V-ing, Câu gián tiếp, Điều kiện, Phrasal Verbs và Cụm danh từ.
                     </p>
                   </div>
                 </div>

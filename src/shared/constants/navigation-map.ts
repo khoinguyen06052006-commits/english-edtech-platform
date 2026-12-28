@@ -70,6 +70,13 @@ export const NAV_ROUTE_MAP: ReadonlyArray<PrimaryNavItem> = [
       '/punctuation-lab',
       '/drills',
       '/timebox',
+      '/essay-studio',
+      '/interview-sim',
+      '/email-clinic',
+      '/verb-patterns',
+      '/reported-studio',
+      '/what-if-lab',
+      '/accent-atlas',
     ],
   },
   {
@@ -77,7 +84,7 @@ export const NAV_ROUTE_MAP: ReadonlyArray<PrimaryNavItem> = [
     label: 'Game',
     href: '/games',
     description: 'Mini-Game ngôn ngữ, Đối kháng 1v1, Trinh thám & Phiêu lưu RPG',
-    routes: ['/games', '/duel', '/mystery', '/quest-story'],
+    routes: ['/games', '/duel', '/mystery', '/quest-story', '/party-quiz'],
   },
   {
     id: 'explore',
@@ -92,6 +99,7 @@ export const NAV_ROUTE_MAP: ReadonlyArray<PrimaryNavItem> = [
       '/chat-stories',
       '/roots',
       '/study-room',
+      '/cat-garden',
     ],
   },
 ];
