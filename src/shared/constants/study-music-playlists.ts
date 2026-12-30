@@ -26,10 +26,20 @@ export interface StudyYoutubePlaylist {
   isCustom?: boolean;
 }
 
+export const HOMEPAGE_THEME_TRACK: StudyTrack = {
+  id: 'home-theme-phat-mer',
+  title: 'Phật (the Buddha of my life)',
+  artist: 'mer ft. Khoai Lang Thang',
+  youtubeId: '7MrxoDU5PrE',
+  category: 'vpop-chill',
+  moodTag: 'Nhạc nền trang chủ · Dịu nhẹ',
+};
+
 /**
- * A. 68 Verified Vietnamese Tracks (vpop-hot & vpop-chill)
+ * A. 69 Verified Vietnamese Tracks (includes Homepage Theme Track at top of vpop-chill)
  */
 export const STUDY_VPOP_TRACKS: ReadonlyArray<StudyTrack> = [
+  HOMEPAGE_THEME_TRACK,
   { id: 'vp-01', youtubeId: 'CL13X-8o4h0', title: 'Bắc Bling (Bắc Ninh)', artist: 'Hòa Minzy ft. NS Xuân Hinh, Masew, Tuấn Cry', category: 'vpop-hot', moodTag: 'Sôi động' },
   { id: 'vp-02', youtubeId: 'js6JBdLzNn4', title: 'Dù Cho Tận Thế (Vẫn Yêu Em)', artist: 'ERIK', category: 'vpop-hot', moodTag: 'Ballad Hot' },
   { id: 'vp-03', youtubeId: 'ZvbwY5qUYnc', title: 'Chăm Em Một Đời', artist: 'Đức Phúc ft. Kai Đinh & Kewtiie', category: 'vpop-hot', moodTag: 'Ngọt ngào' },

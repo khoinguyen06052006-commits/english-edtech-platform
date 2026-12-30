@@ -393,6 +393,39 @@ a {
   animation: linguacore-laser-flash 0.35s ease-out forwards;
 }
 
+@keyframes lc-eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.4);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.lc-eq-bar-1 {
+  transform-origin: bottom;
+  animation: lc-eq-bar 0.88s ease-in-out infinite;
+}
+
+.lc-eq-bar-2 {
+  transform-origin: bottom;
+  animation: lc-eq-bar 0.72s ease-in-out 0.16s infinite;
+}
+
+.lc-eq-bar-3 {
+  transform-origin: bottom;
+  animation: lc-eq-bar 1.02s ease-in-out 0.3s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-eq-bar-1,
+  .lc-eq-bar-2,
+  .lc-eq-bar-3 {
+    animation: none !important;
+  }
+}
+
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* Clean A4 Paper Print Mode (forces crisp white paper + black ink even in Dark Mode) */
 /* ─────────────────────────────────────────────────────────────────────────── */

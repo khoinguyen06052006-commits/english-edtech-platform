@@ -19,6 +19,7 @@ import {
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
 import { SeasonalBannerArt } from '@/presentation/components/features/dashboard/SeasonalBannerArt';
 import { GuestInteractivePreview } from '@/presentation/components/landing/GuestInteractivePreview';
+import { HomeAmbientMusicBar } from '@/presentation/components/shared/HomeAmbientMusicBar';
 
 const CORE_PILLARS = [
   {
@@ -83,7 +84,7 @@ export function GuestLanding() {
   const { activeTheme } = useExperiencePreferences();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-20 sm:pb-16">
       {/* Hero Section */}
       <section className="lc-surface-1 relative overflow-hidden p-6 sm:p-10">
         {activeTheme.motif !== 'minimal' && (
@@ -232,6 +233,9 @@ export function GuestLanding() {
           })}
         </div>
       </section>
+
+      {/* Default Homepage Ambient Music Pill (Shared single YouTube IFrame) */}
+      <HomeAmbientMusicBar variant="floating" />
     </div>
   );
 }

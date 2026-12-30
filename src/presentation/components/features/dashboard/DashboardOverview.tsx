@@ -43,6 +43,7 @@ import { DailyQuestsPanel } from '@/presentation/components/features/gamificatio
 import { MemeCard } from '@/presentation/components/features/memes/MemeCard';
 import { OnboardingWizardModal } from '@/presentation/components/onboarding/OnboardingWizardModal';
 import { useExperiencePreferences } from '@/presentation/components/providers/ExperiencePreferencesProvider';
+import { HomeAmbientMusicBar } from '@/presentation/components/shared/HomeAmbientMusicBar';
 import {
   getOnboardingGoalMeta,
   loadLocalOnboardingPrefs,
@@ -437,6 +438,9 @@ export function DashboardOverview({
 
   return (
     <div className="space-y-5">
+      {/* Slim Homepage Ambient Music Bar (never overlaps 5-tab mobile bar or Mini-Dock) */}
+      <HomeAmbientMusicBar variant="inline" />
+
       {/* ═══════════════════════════════════════════════════════════════════════ */}
       {/* ROW 1 — HERO ACTION CARD (Fits above the fold with Row 2 on 1366×768)  */}
       {/* ═══════════════════════════════════════════════════════════════════════ */}

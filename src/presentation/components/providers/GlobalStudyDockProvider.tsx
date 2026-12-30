@@ -10,6 +10,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { usePathname } from 'next/navigation';
 import { ExternalLink, EyeOff, Film } from 'lucide-react';
 import {
   AMBIENT_PRESETS,
@@ -31,7 +32,9 @@ import { enqueueOfflineStudyLog } from '@/lib/offline/offline-vault';
 import { recordPomodoroFocusSessionAction } from '@/presentation/actions/study-room.actions';
 import {
   ALL_BUILTIN_STUDY_TRACKS,
+  HOMEPAGE_THEME_TRACK,
   parseYoutubeInput,
+  STUDY_LOFI_TRACKS,
   STUDY_YOUTUBE_PLAYLISTS,
   StudyTrack,
   StudyYoutubePlaylist,
@@ -56,7 +59,43 @@ export interface MusicNoticeState {
 
 const STUDY_ROOM_FOCUS_LOG_KEY = 'linguacore_study_room_focus_log_v1';
 const MUSIC_PREFS_STORAGE_KEY = 'linguacore_study_music_prefs_v1';
+const HOME_BGM_STORAGE_KEY = 'linguacore_home_bgm_v1';
+const DEFAULT_HOME_BGM_VOLUME = 35;
+const HOME_BGM_FADE_IN_MS = 1200;
+const HOME_BGM_FADE_OUT_MS = 500;
 const MAX_CONSECUTIVE_YT_ERRORS = 5;
+
+export type MusicSourceKind = 'none' | 'home-bgm' | 'study-room';
+
+interface StoredHomeBgmPrefs {
+  homeBgmEnabled?: boolean;
+  homeBgmKeepAcrossPages?: boolean;
+  homeBgmVolume?: number;
+}
+
+function loadStoredHomeBgmPrefs(): StoredHomeBgmPrefs {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(HOME_BGM_STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as StoredHomeBgmPrefs;
+  } catch {
+    return {};
+  }
+}
+
+function saveStoredHomeBgmPrefs(prefs: StoredHomeBgmPrefs): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(HOME_BGM_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function isHomepagePath(pathname: string | null): boolean {
+  return pathname === '/' || pathname === '/dashboard';
+}
 
 interface StoredMusicPrefs {
   musicVolume?: number;
@@ -228,6 +267,21 @@ export interface GlobalStudyDockContextValue {
   clearMusicNotice: () => void;
   stopMusicOnly: () => void;
 
+  // Homepage Default Ambient BGM (Shares the single YouTube IFrame above)
+  musicSource: MusicSourceKind;
+  homeBgmEnabled: boolean;
+  homeBgmKeepAcrossPages: boolean;
+  homeBgmVolume: number;
+  homeBgmBlockedByBrowser: boolean;
+  homeBgmEmbedError: boolean;
+  isHomeBgmPlaying: boolean;
+  setHomeBgmEnabled: (enabled: boolean) => void;
+  setHomeBgmKeepAcrossPages: (keep: boolean) => void;
+  setHomeBgmVolume: (val: number) => void;
+  toggleHomeBgmPlay: () => void;
+  playHomeBgmTheme: () => void;
+  playHomeBgmFallbackLofi: () => void;
+
   // Mini-Dock Visibility & Lifecycle
   isDockManuallyOpen: boolean;
   isDockActive: boolean;
@@ -244,6 +298,8 @@ export function GlobalStudyDockProvider({
 }: {
   children: ReactNode;
 }) {
+  const pathname = usePathname();
+  const isHomeRoute = isHomepagePath(pathname);
   const mixerRef = useRef<StudyRoomAmbientMixer | null>(null);
 
   // Ambient audio state
@@ -290,10 +346,22 @@ export function GlobalStudyDockProvider({
   const [musicNotice, setMusicNotice] = useState<MusicNoticeState | null>(null);
   const [isVideoVisible, setIsVideoVisible] = useState(false);
 
+  // Homepage Ambient BGM state (hydrated on client mount to avoid SSR mismatch)
+  const [musicSource, setMusicSource] = useState<MusicSourceKind>('none');
+  const [homeBgmEnabled, setHomeBgmEnabledState] = useState(true);
+  const [homeBgmKeepAcrossPages, setHomeBgmKeepAcrossPagesState] =
+    useState(false);
+  const [homeBgmVolume, setHomeBgmVolumeState] = useState(
+    DEFAULT_HOME_BGM_VOLUME
+  );
+  const [homeBgmBlockedByBrowser, setHomeBgmBlockedByBrowser] = useState(false);
+  const [homeBgmEmbedError, setHomeBgmEmbedError] = useState(false);
+  const [homeBgmHydrated, setHomeBgmHydrated] = useState(false);
+
   // Mini-Dock UI state
   const [isDockManuallyOpen, setIsDockManuallyOpen] = useState(false);
 
-  // YouTube Player Refs (lazy initialized ONLY when user clicks Play)
+  // YouTube Player Refs (lazy initialized ONLY when needed)
   const ytHostRef = useRef<HTMLDivElement | null>(null);
   const ytPlayerRef = useRef<YouTubePlayerInstance | null>(null);
   const ytPlayerReadyRef = useRef(false);
@@ -301,6 +369,10 @@ export function GlobalStudyDockProvider({
     null
   );
   const consecutiveErrorsRef = useRef(0);
+  const fadeIntervalRef = useRef<number | null>(null);
+  const autoplayCheckTimerRef = useRef<number | null>(null);
+  const pendingFadeInRef = useRef(false);
+  const gestureCleanupRef = useRef<(() => void) | null>(null);
 
   // Live refs for YouTube event callbacks (avoids stale closures)
   const currentTrackRef = useRef<StudyTrack | null>(null);
@@ -309,6 +381,13 @@ export function GlobalStudyDockProvider({
   const shuffleRef = useRef(shuffle);
   const repeatModeRef = useRef<MusicRepeatMode>(repeatMode);
   const musicVolumeRef = useRef(musicVolume);
+  const musicSourceRef = useRef<MusicSourceKind>(musicSource);
+  const homeBgmEnabledRef = useRef(homeBgmEnabled);
+  const homeBgmKeepAcrossPagesRef = useRef(homeBgmKeepAcrossPages);
+  const homeBgmVolumeRef = useRef(homeBgmVolume);
+  const homeBgmEmbedErrorRef = useRef(homeBgmEmbedError);
+  const isHomeRouteRef = useRef(isHomeRoute);
+  const isMusicPlayingRef = useRef(isMusicPlaying);
   const isMutedRef = useRef(isMuted);
   const isDuckedRef = useRef(isDucked);
   const blockedTrackIdsRef = useRef<string[]>(blockedTrackIds);
@@ -319,6 +398,13 @@ export function GlobalStudyDockProvider({
   shuffleRef.current = shuffle;
   repeatModeRef.current = repeatMode;
   musicVolumeRef.current = musicVolume;
+  musicSourceRef.current = musicSource;
+  homeBgmEnabledRef.current = homeBgmEnabled;
+  homeBgmKeepAcrossPagesRef.current = homeBgmKeepAcrossPages;
+  homeBgmVolumeRef.current = homeBgmVolume;
+  homeBgmEmbedErrorRef.current = homeBgmEmbedError;
+  isHomeRouteRef.current = isHomeRoute;
+  isMusicPlayingRef.current = isMusicPlaying;
   isMutedRef.current = isMuted;
   isDuckedRef.current = isDucked;
   blockedTrackIdsRef.current = blockedTrackIds;
@@ -363,6 +449,25 @@ export function GlobalStudyDockProvider({
     if (Array.isArray(stored.customPlaylists)) {
       setCustomPlaylists(stored.customPlaylists);
     }
+
+    const homePrefs = loadStoredHomeBgmPrefs();
+    if (typeof homePrefs.homeBgmEnabled === 'boolean') {
+      setHomeBgmEnabledState(homePrefs.homeBgmEnabled);
+      homeBgmEnabledRef.current = homePrefs.homeBgmEnabled;
+    }
+    if (typeof homePrefs.homeBgmKeepAcrossPages === 'boolean') {
+      setHomeBgmKeepAcrossPagesState(homePrefs.homeBgmKeepAcrossPages);
+      homeBgmKeepAcrossPagesRef.current = homePrefs.homeBgmKeepAcrossPages;
+    }
+    if (
+      typeof homePrefs.homeBgmVolume === 'number' &&
+      Number.isFinite(homePrefs.homeBgmVolume)
+    ) {
+      const clamped = Math.max(0, Math.min(100, Math.round(homePrefs.homeBgmVolume)));
+      setHomeBgmVolumeState(clamped);
+      homeBgmVolumeRef.current = clamped;
+    }
+    setHomeBgmHydrated(true);
   }, []);
 
   // Persist music preferences when user changes them
@@ -371,9 +476,34 @@ export function GlobalStudyDockProvider({
     saveStoredMusicPrefs({ ...existing, ...patch });
   }, []);
 
-  // Clean up Web Audio & YouTube Player only when entire app unmounts
+  const persistHomeBgmPrefs = useCallback((patch: Partial<StoredHomeBgmPrefs>) => {
+    const existing = loadStoredHomeBgmPrefs();
+    saveStoredHomeBgmPrefs({ ...existing, ...patch });
+  }, []);
+
+  const clearFadeTimer = useCallback(() => {
+    if (fadeIntervalRef.current !== null) {
+      window.clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
+  }, []);
+
+  const clearAutoplayTimersAndListeners = useCallback(() => {
+    if (autoplayCheckTimerRef.current !== null) {
+      window.clearTimeout(autoplayCheckTimerRef.current);
+      autoplayCheckTimerRef.current = null;
+    }
+    if (gestureCleanupRef.current) {
+      gestureCleanupRef.current();
+      gestureCleanupRef.current = null;
+    }
+  }, []);
+
+  // Clean up Web Audio, timers & YouTube Player only when entire app unmounts
   useEffect(() => {
     return () => {
+      clearFadeTimer();
+      clearAutoplayTimersAndListeners();
       if (mixerRef.current) {
         mixerRef.current.dispose();
         mixerRef.current = null;
@@ -388,26 +518,88 @@ export function GlobalStudyDockProvider({
         ytPlayerReadyRef.current = false;
       }
     };
+  }, [clearAutoplayTimersAndListeners, clearFadeTimer]);
+
+  const getActiveTargetVolume = useCallback((): number => {
+    return musicSourceRef.current === 'home-bgm'
+      ? homeBgmVolumeRef.current
+      : musicVolumeRef.current;
   }, []);
+
+  const computeEffectiveVolume = useCallback(
+    (vol: number, muted: boolean, ducked: boolean): number => {
+      if (muted || vol <= 0) return 0;
+      return ducked ? Math.max(4, Math.round(vol * 0.18)) : Math.round(vol);
+    },
+    []
+  );
 
   const syncYouTubeVolume = useCallback(
     (vol: number, muted: boolean, ducked: boolean) => {
       const player = ytPlayerRef.current;
       if (!player || !ytPlayerReadyRef.current) return;
       try {
-        if (muted || vol <= 0) {
-          player.setVolume(0);
-          return;
-        }
-        const effective = ducked
-          ? Math.max(4, Math.round(vol * 0.18))
-          : Math.round(vol);
-        player.setVolume(effective);
+        player.setVolume(computeEffectiveVolume(vol, muted, ducked));
       } catch {
         // Ignore player state errors
       }
     },
-    []
+    [computeEffectiveVolume]
+  );
+
+  const fadeYouTubeVolume = useCallback(
+    (
+      fromVol: number,
+      toVol: number,
+      durationMs: number,
+      onComplete?: () => void
+    ) => {
+      clearFadeTimer();
+      const player = ytPlayerRef.current;
+      if (!player || !ytPlayerReadyRef.current) {
+        onComplete?.();
+        return;
+      }
+
+      const steps = Math.max(1, Math.round(durationMs / 40));
+      let currentStep = 0;
+
+      try {
+        player.setVolume(Math.max(0, Math.min(100, Math.round(fromVol))));
+      } catch {
+        // Ignore
+      }
+
+      fadeIntervalRef.current = window.setInterval(() => {
+        currentStep += 1;
+        const ratio = Math.min(1, currentStep / steps);
+        const targetNow =
+          toVol > 0
+            ? computeEffectiveVolume(
+                toVol,
+                isMutedRef.current,
+                isDuckedRef.current
+              )
+            : 0;
+        const interpolated = Math.round(
+          fromVol + (targetNow - fromVol) * ratio
+        );
+        try {
+          ytPlayerRef.current?.setVolume(
+            Math.max(0, Math.min(100, interpolated))
+          );
+        } catch {
+          clearFadeTimer();
+          return;
+        }
+
+        if (ratio >= 1) {
+          clearFadeTimer();
+          onComplete?.();
+        }
+      }, 40);
+    },
+    [clearFadeTimer, computeEffectiveVolume]
   );
 
   const duckForSpeech = useCallback(
@@ -417,9 +609,10 @@ export function GlobalStudyDockProvider({
       if (mixerRef.current) {
         mixerRef.current.setDucking(ducked);
       }
-      syncYouTubeVolume(musicVolumeRef.current, isMutedRef.current, ducked);
+      clearFadeTimer();
+      syncYouTubeVolume(getActiveTargetVolume(), isMutedRef.current, ducked);
     },
-    [syncYouTubeVolume]
+    [clearFadeTimer, getActiveTargetVolume, syncYouTubeVolume]
   );
 
   // Listen to global Web Speech API events for automatic audio + YouTube ducking
@@ -473,11 +666,19 @@ export function GlobalStudyDockProvider({
               onReady: (ev) => {
                 ytPlayerRef.current = ev.target;
                 ytPlayerReadyRef.current = true;
-                syncYouTubeVolume(
-                  musicVolumeRef.current,
-                  isMutedRef.current,
-                  isDuckedRef.current
-                );
+                if (pendingFadeInRef.current) {
+                  try {
+                    ev.target.setVolume(0);
+                  } catch {
+                    // Ignore
+                  }
+                } else {
+                  syncYouTubeVolume(
+                    getActiveTargetVolume(),
+                    isMutedRef.current,
+                    isDuckedRef.current
+                  );
+                }
                 resolve(ev.target);
               },
               onStateChange: (ev) => {
@@ -485,21 +686,46 @@ export function GlobalStudyDockProvider({
                 if (state === YT.PlayerState.PLAYING) {
                   consecutiveErrorsRef.current = 0;
                   setIsMusicPlaying(true);
+                  isMusicPlayingRef.current = true;
                   setIsMusicBuffering(false);
-                  syncYouTubeVolume(
-                    musicVolumeRef.current,
-                    isMutedRef.current,
-                    isDuckedRef.current
-                  );
+                  setHomeBgmBlockedByBrowser(false);
+                  clearAutoplayTimersAndListeners();
+                  if (pendingFadeInRef.current) {
+                    pendingFadeInRef.current = false;
+                    fadeYouTubeVolume(
+                      0,
+                      getActiveTargetVolume(),
+                      HOME_BGM_FADE_IN_MS
+                    );
+                  } else {
+                    syncYouTubeVolume(
+                      getActiveTargetVolume(),
+                      isMutedRef.current,
+                      isDuckedRef.current
+                    );
+                  }
                 } else if (state === YT.PlayerState.BUFFERING) {
                   setIsMusicBuffering(true);
                 } else if (state === YT.PlayerState.PAUSED) {
                   setIsMusicPlaying(false);
+                  isMusicPlayingRef.current = false;
                   setIsMusicBuffering(false);
                 } else if (state === YT.PlayerState.ENDED) {
                   setIsMusicBuffering(false);
                   if (currentPlaylistRef.current) {
                     // YouTube native playlist handles advancing automatically
+                    return;
+                  }
+                  // Dedicated repeat-one loop for Homepage BGM without touching Study Room repeatMode
+                  if (
+                    musicSourceRef.current === 'home-bgm' &&
+                    currentTrackRef.current?.id === HOMEPAGE_THEME_TRACK.id
+                  ) {
+                    try {
+                      ev.target.loadVideoById(HOMEPAGE_THEME_TRACK.youtubeId);
+                    } catch {
+                      // Ignore
+                    }
                     return;
                   }
                   if (repeatModeRef.current === 'one' && currentTrackRef.current) {
@@ -510,6 +736,7 @@ export function GlobalStudyDockProvider({
                     }
                   } else if (repeatModeRef.current === 'off') {
                     setIsMusicPlaying(false);
+                    isMusicPlayingRef.current = false;
                   } else {
                     nextTrackCallbackRef.current();
                   }
@@ -525,9 +752,30 @@ export function GlobalStudyDockProvider({
                   code === 150 ||
                   code === 153
                 ) {
-                  consecutiveErrorsRef.current += 1;
                   const failedTrack = currentTrackRef.current;
                   const failedPlaylist = currentPlaylistRef.current;
+
+                  // Dedicated graceful handling for Homepage BGM: never infinite-loop!
+                  if (
+                    musicSourceRef.current === 'home-bgm' &&
+                    failedTrack?.id === HOMEPAGE_THEME_TRACK.id
+                  ) {
+                    pendingFadeInRef.current = false;
+                    clearAutoplayTimersAndListeners();
+                    clearFadeTimer();
+                    setHomeBgmBlockedByBrowser(false);
+                    setHomeBgmEmbedError(true);
+                    homeBgmEmbedErrorRef.current = true;
+                    setIsMusicPlaying(false);
+                    isMusicPlayingRef.current = false;
+                    setMusicNotice({
+                      text: 'Bản nhạc này đang hạn chế phát nhúng',
+                      externalUrl: 'http://www.youtube.com/watch?v=7MrxoDU5PrE',
+                    });
+                    return;
+                  }
+
+                  consecutiveErrorsRef.current += 1;
 
                   if (failedTrack) {
                     setBlockedTrackIds((prev) =>
@@ -552,6 +800,7 @@ export function GlobalStudyDockProvider({
                         ev.target.nextVideo();
                       } catch {
                         setIsMusicPlaying(false);
+                        isMusicPlayingRef.current = false;
                       }
                     } else {
                       window.setTimeout(() => {
@@ -560,6 +809,7 @@ export function GlobalStudyDockProvider({
                     }
                   } else {
                     setIsMusicPlaying(false);
+                    isMusicPlayingRef.current = false;
                     setMusicNotice({
                       text: 'Nhiều bài liên tiếp không hỗ trợ phát nhúng hoặc mất kết nối YouTube. Bạn có thể mở trực tiếp trên YouTube hoặc chọn kênh Lofi Radio.',
                       externalUrl: failedTrack
@@ -569,6 +819,7 @@ export function GlobalStudyDockProvider({
                   }
                 } else {
                   setIsMusicPlaying(false);
+                  isMusicPlayingRef.current = false;
                 }
               },
             },
@@ -588,11 +839,23 @@ export function GlobalStudyDockProvider({
     })();
 
     return ytInitPromiseRef.current;
-  }, [syncYouTubeVolume]);
+  }, [
+    clearAutoplayTimersAndListeners,
+    clearFadeTimer,
+    fadeYouTubeVolume,
+    getActiveTargetVolume,
+    syncYouTubeVolume,
+  ]);
 
   const playTrack = useCallback(
     (track: StudyTrack, customQueue?: StudyTrack[]) => {
       consecutiveErrorsRef.current = 0;
+      clearFadeTimer();
+      clearAutoplayTimersAndListeners();
+      pendingFadeInRef.current = false;
+      setHomeBgmBlockedByBrowser(false);
+      setMusicSource('study-room');
+      musicSourceRef.current = 'study-room';
       setMusicNotice(null);
       setCurrentPlaylist(null);
       setCurrentTrack(track);
@@ -616,7 +879,12 @@ export function GlobalStudyDockProvider({
         }
       });
     },
-    [ensureYouTubePlayer, syncYouTubeVolume]
+    [
+      clearAutoplayTimersAndListeners,
+      clearFadeTimer,
+      ensureYouTubePlayer,
+      syncYouTubeVolume,
+    ]
   );
 
   const playPlaylist = useCallback(
@@ -634,6 +902,12 @@ export function GlobalStudyDockProvider({
           : playlistOrId;
 
       consecutiveErrorsRef.current = 0;
+      clearFadeTimer();
+      clearAutoplayTimersAndListeners();
+      pendingFadeInRef.current = false;
+      setHomeBgmBlockedByBrowser(false);
+      setMusicSource('study-room');
+      musicSourceRef.current = 'study-room';
       setMusicNotice(null);
       setCurrentTrack(null);
       setCurrentPlaylist(playlistObj);
@@ -660,7 +934,13 @@ export function GlobalStudyDockProvider({
         }
       });
     },
-    [customPlaylists, ensureYouTubePlayer, syncYouTubeVolume]
+    [
+      clearAutoplayTimersAndListeners,
+      clearFadeTimer,
+      customPlaylists,
+      ensureYouTubePlayer,
+      syncYouTubeVolume,
+    ]
   );
 
   const nextTrack = useCallback(() => {
@@ -777,12 +1057,19 @@ export function GlobalStudyDockProvider({
   const setMusicVolume = useCallback(
     (val: number) => {
       const clamped = Math.max(0, Math.min(100, Math.round(val)));
-      setMusicVolumeState(clamped);
-      musicVolumeRef.current = clamped;
-      persistMusicPrefs({ musicVolume: clamped });
+      if (musicSourceRef.current === 'home-bgm') {
+        setHomeBgmVolumeState(clamped);
+        homeBgmVolumeRef.current = clamped;
+        persistHomeBgmPrefs({ homeBgmVolume: clamped });
+      } else {
+        setMusicVolumeState(clamped);
+        musicVolumeRef.current = clamped;
+        persistMusicPrefs({ musicVolume: clamped });
+      }
+      clearFadeTimer();
       syncYouTubeVolume(clamped, isMutedRef.current, isDuckedRef.current);
     },
-    [persistMusicPrefs, syncYouTubeVolume]
+    [clearFadeTimer, persistHomeBgmPrefs, persistMusicPrefs, syncYouTubeVolume]
   );
 
   const toggleShuffle = useCallback(() => {
@@ -917,6 +1204,9 @@ export function GlobalStudyDockProvider({
   const clearMusicNotice = useCallback(() => setMusicNotice(null), []);
 
   const stopMusicOnly = useCallback(() => {
+    clearFadeTimer();
+    clearAutoplayTimersAndListeners();
+    pendingFadeInRef.current = false;
     if (ytPlayerRef.current && ytPlayerReadyRef.current) {
       try {
         ytPlayerRef.current.stopVideo();
@@ -925,11 +1215,292 @@ export function GlobalStudyDockProvider({
       }
     }
     setIsMusicPlaying(false);
+    isMusicPlayingRef.current = false;
     setIsMusicBuffering(false);
     setCurrentTrack(null);
     setCurrentPlaylist(null);
+    setMusicSource('none');
+    musicSourceRef.current = 'none';
+    setHomeBgmBlockedByBrowser(false);
     setIsVideoVisible(false);
-  }, []);
+  }, [clearAutoplayTimersAndListeners, clearFadeTimer]);
+
+  // ── Homepage Ambient BGM Controls (Uses single shared YouTube IFrame) ──────
+  const startHomeBgm = useCallback(
+    (opts: { fromUserGesture: boolean }) => {
+      if (homeBgmEmbedErrorRef.current && !opts.fromUserGesture) return;
+
+      clearFadeTimer();
+      clearAutoplayTimersAndListeners();
+      consecutiveErrorsRef.current = 0;
+      setHomeBgmEmbedError(false);
+      homeBgmEmbedErrorRef.current = false;
+      setMusicNotice(null);
+      setCurrentPlaylist(null);
+      setCurrentTrack(HOMEPAGE_THEME_TRACK);
+      currentTrackRef.current = HOMEPAGE_THEME_TRACK;
+      setMusicSource('home-bgm');
+      musicSourceRef.current = 'home-bgm';
+      pendingFadeInRef.current = true;
+
+      if (opts.fromUserGesture) {
+        setHomeBgmBlockedByBrowser(false);
+      }
+
+      void ensureYouTubePlayer().then((player) => {
+        if (!player) return;
+        // Abort if user switched away or disabled home BGM while API loaded
+        if (
+          musicSourceRef.current !== 'home-bgm' ||
+          (!opts.fromUserGesture &&
+            (!homeBgmEnabledRef.current || !isHomeRouteRef.current))
+        ) {
+          return;
+        }
+        try {
+          player.setVolume(0);
+          player.loadVideoById(HOMEPAGE_THEME_TRACK.youtubeId);
+          player.playVideo();
+        } catch {
+          // Silently handle blocked autoplay
+        }
+
+        if (!opts.fromUserGesture) {
+          autoplayCheckTimerRef.current = window.setTimeout(() => {
+            if (
+              !isMusicPlayingRef.current &&
+              !homeBgmEmbedErrorRef.current &&
+              homeBgmEnabledRef.current &&
+              isHomeRouteRef.current &&
+              musicSourceRef.current === 'home-bgm'
+            ) {
+              setHomeBgmBlockedByBrowser(true);
+
+              const handleFirstGesture = (ev: Event) => {
+                // Skip if user clicked directly on a Mute / Pause / Control button
+                const target = ev.target as HTMLElement | null;
+                if (target?.closest?.('[data-home-bgm-ignore-gesture="true"]')) {
+                  return;
+                }
+                clearAutoplayTimersAndListeners();
+                if (
+                  homeBgmEnabledRef.current &&
+                  isHomeRouteRef.current &&
+                  !homeBgmEmbedErrorRef.current &&
+                  musicSourceRef.current !== 'study-room'
+                ) {
+                  startHomeBgm({ fromUserGesture: true });
+                }
+              };
+
+              window.addEventListener('pointerdown', handleFirstGesture, {
+                once: true,
+                passive: true,
+              });
+              window.addEventListener('keydown', handleFirstGesture, {
+                once: true,
+                passive: true,
+              });
+              gestureCleanupRef.current = () => {
+                window.removeEventListener('pointerdown', handleFirstGesture);
+                window.removeEventListener('keydown', handleFirstGesture);
+              };
+            }
+          }, 1500);
+        }
+      });
+    },
+    [
+      clearAutoplayTimersAndListeners,
+      clearFadeTimer,
+      ensureYouTubePlayer,
+    ]
+  );
+
+  const setHomeBgmEnabled = useCallback(
+    (enabled: boolean) => {
+      setHomeBgmEnabledState(enabled);
+      homeBgmEnabledRef.current = enabled;
+      persistHomeBgmPrefs({ homeBgmEnabled: enabled });
+      if (!enabled) {
+        clearAutoplayTimersAndListeners();
+        setHomeBgmBlockedByBrowser(false);
+        if (musicSourceRef.current === 'home-bgm' && ytPlayerRef.current && ytPlayerReadyRef.current) {
+          clearFadeTimer();
+          try {
+            ytPlayerRef.current.pauseVideo();
+          } catch {
+            // Ignore
+          }
+          setIsMusicPlaying(false);
+          isMusicPlayingRef.current = false;
+        }
+      } else if (
+        isHomeRouteRef.current &&
+        musicSourceRef.current !== 'study-room'
+      ) {
+        startHomeBgm({ fromUserGesture: true });
+      }
+    },
+    [
+      clearAutoplayTimersAndListeners,
+      clearFadeTimer,
+      persistHomeBgmPrefs,
+      startHomeBgm,
+    ]
+  );
+
+  const setHomeBgmKeepAcrossPages = useCallback(
+    (keep: boolean) => {
+      setHomeBgmKeepAcrossPagesState(keep);
+      homeBgmKeepAcrossPagesRef.current = keep;
+      persistHomeBgmPrefs({ homeBgmKeepAcrossPages: keep });
+    },
+    [persistHomeBgmPrefs]
+  );
+
+  const setHomeBgmVolume = useCallback(
+    (val: number) => {
+      const clamped = Math.max(0, Math.min(100, Math.round(val)));
+      setHomeBgmVolumeState(clamped);
+      homeBgmVolumeRef.current = clamped;
+      persistHomeBgmPrefs({ homeBgmVolume: clamped });
+      if (musicSourceRef.current === 'home-bgm') {
+        clearFadeTimer();
+        if (clamped > 0 && isMutedRef.current) {
+          setIsMuted(false);
+          isMutedRef.current = false;
+          if (mixerRef.current) mixerRef.current.setMuted(false);
+        }
+        syncYouTubeVolume(clamped, false, isDuckedRef.current);
+      }
+    },
+    [clearFadeTimer, persistHomeBgmPrefs, syncYouTubeVolume]
+  );
+
+  const playHomeBgmTheme = useCallback(() => {
+    setHomeBgmEnabledState(true);
+    homeBgmEnabledRef.current = true;
+    persistHomeBgmPrefs({ homeBgmEnabled: true });
+    if (isMutedRef.current) {
+      setIsMuted(false);
+      isMutedRef.current = false;
+      if (mixerRef.current) mixerRef.current.setMuted(false);
+    }
+    startHomeBgm({ fromUserGesture: true });
+  }, [persistHomeBgmPrefs, startHomeBgm]);
+
+  const toggleHomeBgmPlay = useCallback(() => {
+    // If Study Room track is playing, pause/resume it directly without overwriting
+    if (musicSourceRef.current === 'study-room' && (currentTrackRef.current || currentPlaylistRef.current)) {
+      toggleMusicPlay();
+      return;
+    }
+
+    if (
+      musicSourceRef.current === 'home-bgm' &&
+      isMusicPlayingRef.current
+    ) {
+      // User explicitly paused homepage music -> remember disabled preference
+      setHomeBgmEnabledState(false);
+      homeBgmEnabledRef.current = false;
+      persistHomeBgmPrefs({ homeBgmEnabled: false });
+      clearFadeTimer();
+      clearAutoplayTimersAndListeners();
+      setHomeBgmBlockedByBrowser(false);
+      if (ytPlayerRef.current && ytPlayerReadyRef.current) {
+        try {
+          ytPlayerRef.current.pauseVideo();
+        } catch {
+          // Ignore
+        }
+      }
+      setIsMusicPlaying(false);
+      isMusicPlayingRef.current = false;
+      return;
+    }
+
+    playHomeBgmTheme();
+  }, [
+    clearAutoplayTimersAndListeners,
+    clearFadeTimer,
+    persistHomeBgmPrefs,
+    playHomeBgmTheme,
+    toggleMusicPlay,
+  ]);
+
+  const playHomeBgmFallbackLofi = useCallback(() => {
+    const fallback = STUDY_LOFI_TRACKS[0];
+    if (!fallback) return;
+    setHomeBgmEmbedError(false);
+    homeBgmEmbedErrorRef.current = false;
+    setMusicNotice(null);
+    playTrack(fallback);
+  }, [playTrack]);
+
+  // Route-aware Homepage BGM lifecycle (Auto-start on `/` & `/dashboard`, fade-out on leave)
+  useEffect(() => {
+    if (!homeBgmHydrated) return;
+
+    if (isHomeRoute) {
+      // Never override a track/playlist the user chose in Study Room
+      if (
+        musicSourceRef.current === 'study-room' &&
+        (isMusicPlayingRef.current ||
+          currentTrackRef.current !== null ||
+          currentPlaylistRef.current !== null)
+      ) {
+        return;
+      }
+
+      if (
+        homeBgmEnabledRef.current &&
+        !homeBgmEmbedErrorRef.current &&
+        !(
+          musicSourceRef.current === 'home-bgm' &&
+          isMusicPlayingRef.current
+        )
+      ) {
+        startHomeBgm({ fromUserGesture: false });
+      }
+      return;
+    }
+
+    // Left `/` and `/dashboard`
+    clearAutoplayTimersAndListeners();
+    setHomeBgmBlockedByBrowser(false);
+
+    if (
+      musicSourceRef.current === 'home-bgm' &&
+      !homeBgmKeepAcrossPagesRef.current
+    ) {
+      if (isMusicPlayingRef.current && ytPlayerRef.current && ytPlayerReadyRef.current) {
+        const currentVol = computeEffectiveVolume(
+          homeBgmVolumeRef.current,
+          isMutedRef.current,
+          isDuckedRef.current
+        );
+        fadeYouTubeVolume(currentVol, 0, HOME_BGM_FADE_OUT_MS, () => {
+          if (!isHomeRouteRef.current && musicSourceRef.current === 'home-bgm') {
+            try {
+              ytPlayerRef.current?.pauseVideo();
+            } catch {
+              // Ignore
+            }
+            setIsMusicPlaying(false);
+            isMusicPlayingRef.current = false;
+          }
+        });
+      }
+    }
+  }, [
+    clearAutoplayTimersAndListeners,
+    computeEffectiveVolume,
+    fadeYouTubeVolume,
+    homeBgmHydrated,
+    isHomeRoute,
+    startHomeBgm,
+  ]);
 
   // ── Pomodoro Logic (unchanged) ──────────────────────────────────────────────
   const activeFocusMinutes = useMemo(() => {
@@ -1049,13 +1620,14 @@ export function GlobalStudyDockProvider({
       setVolumes((prev) => ({ ...prev, [channelId]: val }));
       if (isMuted && val > 0) {
         setIsMuted(false);
+        isMutedRef.current = false;
         mixer.setMuted(false);
-        syncYouTubeVolume(musicVolumeRef.current, false, isDuckedRef.current);
+        syncYouTubeVolume(getActiveTargetVolume(), false, isDuckedRef.current);
       }
       mixer.setMasterVolume(masterVolume);
       mixer.setChannelVolume(channelId, val);
     },
-    [getMixer, isMuted, masterVolume, syncYouTubeVolume]
+    [getActiveTargetVolume, getMixer, isMuted, masterVolume, syncYouTubeVolume]
   );
 
   const setMasterVolume = useCallback(
@@ -1120,10 +1692,11 @@ export function GlobalStudyDockProvider({
       const next = !prev;
       isMutedRef.current = next;
       mixer.setMuted(next);
-      syncYouTubeVolume(musicVolumeRef.current, next, isDuckedRef.current);
+      clearFadeTimer();
+      syncYouTubeVolume(getActiveTargetVolume(), next, isDuckedRef.current);
       return next;
     });
-  }, [getMixer, syncYouTubeVolume]);
+  }, [clearFadeTimer, getActiveTargetVolume, getMixer, syncYouTubeVolume]);
 
   const selectPomodoroPreset = useCallback(
     (key: PomodoroPresetKey) => {
@@ -1205,12 +1778,20 @@ export function GlobalStudyDockProvider({
 
   const isAudioActive = activeChannelsCount > 0;
   const hasMusicLoaded = Boolean(currentTrack || currentPlaylist);
+  const isHomeBgmPlaying =
+    musicSource === 'home-bgm' &&
+    currentTrack?.id === HOMEPAGE_THEME_TRACK.id &&
+    isMusicPlaying;
+  // On `/` & `/dashboard`, HomeAmbientMusicBar owns Homepage BGM controls so we don't overlap PersistentStudyMiniDock
+  const shouldShowMusicInMiniDock =
+    musicSource === 'study-room'
+      ? isMusicPlaying || hasMusicLoaded
+      : !isHomeRoute && homeBgmKeepAcrossPages && isMusicPlaying;
   const isDockActive =
     isDockManuallyOpen ||
     isAudioActive ||
     status !== 'idle' ||
-    isMusicPlaying ||
-    hasMusicLoaded;
+    shouldShowMusicInMiniDock;
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -1307,6 +1888,19 @@ export function GlobalStudyDockProvider({
       toggleVideoVisible,
       clearMusicNotice,
       stopMusicOnly,
+      musicSource,
+      homeBgmEnabled,
+      homeBgmKeepAcrossPages,
+      homeBgmVolume,
+      homeBgmBlockedByBrowser,
+      homeBgmEmbedError,
+      isHomeBgmPlaying,
+      setHomeBgmEnabled,
+      setHomeBgmKeepAcrossPages,
+      setHomeBgmVolume,
+      toggleHomeBgmPlay,
+      playHomeBgmTheme,
+      playHomeBgmFallbackLofi,
       isDockManuallyOpen,
       isDockActive,
       openDock,
@@ -1377,6 +1971,19 @@ export function GlobalStudyDockProvider({
       toggleVideoVisible,
       clearMusicNotice,
       stopMusicOnly,
+      musicSource,
+      homeBgmEnabled,
+      homeBgmKeepAcrossPages,
+      homeBgmVolume,
+      homeBgmBlockedByBrowser,
+      homeBgmEmbedError,
+      isHomeBgmPlaying,
+      setHomeBgmEnabled,
+      setHomeBgmKeepAcrossPages,
+      setHomeBgmVolume,
+      toggleHomeBgmPlay,
+      playHomeBgmTheme,
+      playHomeBgmFallbackLofi,
       isDockManuallyOpen,
       isDockActive,
       openDock,
@@ -1514,6 +2121,19 @@ export function useGlobalStudyDock(): GlobalStudyDockContextValue {
       toggleVideoVisible: () => {},
       clearMusicNotice: () => {},
       stopMusicOnly: () => {},
+      musicSource: 'none',
+      homeBgmEnabled: true,
+      homeBgmKeepAcrossPages: false,
+      homeBgmVolume: DEFAULT_HOME_BGM_VOLUME,
+      homeBgmBlockedByBrowser: false,
+      homeBgmEmbedError: false,
+      isHomeBgmPlaying: false,
+      setHomeBgmEnabled: () => {},
+      setHomeBgmKeepAcrossPages: () => {},
+      setHomeBgmVolume: () => {},
+      toggleHomeBgmPlay: () => {},
+      playHomeBgmTheme: () => {},
+      playHomeBgmFallbackLofi: () => {},
       isDockManuallyOpen: false,
       isDockActive: false,
       openDock: () => {},

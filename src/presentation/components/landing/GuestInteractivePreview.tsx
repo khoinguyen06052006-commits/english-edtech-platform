@@ -15,6 +15,11 @@ import {
   XCircle,
 } from 'lucide-react';
 
+import {
+  notifySpeechEnd,
+  notifySpeechStart,
+} from '@/lib/audio/speech-ducking';
+
 interface DemoFlashcard {
   id: string;
   word: string;
@@ -194,6 +199,7 @@ export function GuestInteractivePreview() {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
+      notifySpeechEnd(true);
     };
   }, []);
 
@@ -201,6 +207,7 @@ export function GuestInteractivePreview() {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
+      notifySpeechEnd(true);
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'en-US';
       utterance.rate = 0.94;
@@ -215,11 +222,19 @@ export function GuestInteractivePreview() {
         utterance.voice = preferred;
       }
       setSpeakingId(id);
-      utterance.onend = () => setSpeakingId(null);
-      utterance.onerror = () => setSpeakingId(null);
+      notifySpeechStart();
+      utterance.onend = () => {
+        setSpeakingId(null);
+        notifySpeechEnd();
+      };
+      utterance.onerror = () => {
+        setSpeakingId(null);
+        notifySpeechEnd();
+      };
       window.speechSynthesis.speak(utterance);
     } catch {
       setSpeakingId(null);
+      notifySpeechEnd(true);
     }
   }, []);
 

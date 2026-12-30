@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_BUILTIN_STUDY_TRACKS,
+  HOMEPAGE_THEME_TRACK,
   parseYoutubeInput,
   STUDY_LOFI_TRACKS,
   STUDY_LONG_MIX_TRACKS,
@@ -13,10 +14,19 @@ const YOUTUBE_PLAYLIST_ID_RE = /^[a-zA-Z0-9_-]{12,64}$/;
 
 describe('Study Music Playlists & YouTube URL Parser', () => {
   it('ensures every builtin track has a valid non-empty 11-char youtubeId and unique IDs', () => {
-    expect(STUDY_VPOP_TRACKS.length).toBe(68);
+    expect(HOMEPAGE_THEME_TRACK).toEqual({
+      id: 'home-theme-phat-mer',
+      title: 'Phật (the Buddha of my life)',
+      artist: 'mer ft. Khoai Lang Thang',
+      youtubeId: '7MrxoDU5PrE',
+      category: 'vpop-chill',
+      moodTag: 'Nhạc nền trang chủ · Dịu nhẹ',
+    });
+    expect(STUDY_VPOP_TRACKS[0]).toEqual(HOMEPAGE_THEME_TRACK);
+    expect(STUDY_VPOP_TRACKS.length).toBe(69);
     expect(STUDY_LOFI_TRACKS.length).toBe(27);
     expect(STUDY_LONG_MIX_TRACKS.length).toBe(3);
-    expect(ALL_BUILTIN_STUDY_TRACKS.length).toBe(98);
+    expect(ALL_BUILTIN_STUDY_TRACKS.length).toBe(99);
 
     const seenTrackIds = new Set<string>();
     const seenYoutubeIds = new Set<string>();
